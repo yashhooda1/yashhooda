@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/css/docshield.css" />
     <link rel="stylesheet" href="/css/elections.css" />
     <link rel="stylesheet" href="/css/flight-log.css" />
+    <link rel="stylesheet" href="/css/watch-compare.css" />
     <script>
     /* Theme boot — runs before first paint so there is no flash of the wrong theme.
        Full switcher lives in js/ui-shell.js. */
@@ -4275,6 +4276,7 @@
                 <button class="nav-drop-trigger" onclick="toggleNavDrop(event, this)" aria-expanded="false" aria-haspopup="true">Running <span class="caret">▾</span></button>
                 <div class="nav-drop-menu">
                     <a href="#running">Running</a>
+                    <a href="#watches">Why Apple Watch Ultra 4 ⌚</a>
                     <a href="#hoodarun">HoodaRun Workout Builder ⌚</a>
                     <a href="#heat-pace">Running Heat Adjustment Calculator</a>
                     <a href="#wind-cold">Wind &amp; Cold Adjustment</a>
@@ -6450,6 +6452,89 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             <li>Mile Personal Record: 4:58 (timed, unofficial) — run on a Nike Run Club account I've since lost, before I had Strava, so there's no activity link for it</li>
         </ul>
         <p style="margin-top: 1rem;">My runs are on Strava: <a href="https://www.strava.com/athletes/89409717" target="_blank">here</a>.</p>
+    </section>
+
+    <!-- WATCHES — COROS Pace 2/3 vs Forerunner 970 vs Apple Watch Ultra 4 -->
+    <section id="watches">
+        <h2>⌚ Why I Switched to the Apple Watch Ultra 4</h2>
+        <p class="wc-lede">I've owned three kinds of running watches: COROS Pace 2 and Pace 3 (every one of my race PRs was recorded on COROS), a Garmin Forerunner 970, and now the Apple Watch Ultra 4. They're all great running watches. Here's how they stack up for me, and why the Ultra 4 is the one I wear now.</p>
+
+        <div class="wc-scroll" role="region" aria-label="Watch comparison table" tabindex="0">
+            <table class="wc-table">
+                <thead>
+                    <tr>
+                        <th scope="col"><span class="sr-only">Feature</span></th>
+                        <th scope="col">COROS Pace 2 / Pace 3<small>Where my PRs were set</small></th>
+                        <th scope="col">Garmin Forerunner 970<small>Garmin era</small></th>
+                        <th scope="col" class="wc-pick">Apple Watch Ultra 4<small>My daily driver ✓</small></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">Emergency help</th>
+                        <td><span class="wc-no">No automatic incident detection</span></td>
+                        <td>Incident Detection texts my live location to contacts during select activities (needs my phone nearby)</td>
+                        <td class="wc-pick"><span class="wc-yes">Fall Detection calls 911</span> if I don't respond, then alerts my emergency contacts with my location</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Getting home / finding things</th>
+                        <td>Breadcrumb navigation</td>
+                        <td>Full maps and routing</td>
+                        <td class="wc-pick">Backtrack retraces my route if I get lost, Find My pings my iPhone, and Compass saves where I parked</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Tap to pay</th>
+                        <td><span class="wc-no">None</span></td>
+                        <td>Garmin Pay, but it wouldn't take one of my credit cards</td>
+                        <td class="wc-pick"><span class="wc-yes">Apple Pay with cards from both my banks</span>, accepted almost everywhere</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Calls &amp; texts</th>
+                        <td>Notifications only</td>
+                        <td>Take calls through the built-in speaker/mic (phone must be nearby)</td>
+                        <td class="wc-pick"><span class="wc-yes">Calls and texts with no phone</span> over cellular, with a real keyboard to type replies</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Battery (claimed)</th>
+                        <td>Pace 2: up to 20 days, 30 h GPS · Pace 3: up to 24 days, 38 h GPS</td>
+                        <td>Up to 15 days smartwatch, 26 h GPS</td>
+                        <td class="wc-pick">Up to 50 h normal, 84 h Low Power · <strong>2+ days for me with every smart feature on</strong></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Where it wins</th>
+                        <td>Featherweight, huge battery, simple and reliable for racing</td>
+                        <td>Deepest training metrics and battery</td>
+                        <td class="wc-pick">Safety, payments and phone-free connectivity in one watch</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>The 4 reasons I chose the Ultra 4</h3>
+        <div class="wc-reasons">
+            <div class="wc-reason">
+                <span class="wc-num">01 · SAFETY</span>
+                <h3>🚑 It calls for help when I can't</h3>
+                <p>If I'm hit by a car, collapse, or take a hard fall on a run, Fall Detection calls 911 for me and sends my location to my emergency contacts. Backtrack gets me back if I get lost on a run, hike or walk, and Find My helps me track down my iPhone and my car.</p>
+            </div>
+            <div class="wc-reason">
+                <span class="wc-num">02 · PAYMENTS</span>
+                <h3>💳 Apple Pay beats Garmin Pay</h3>
+                <p>Apple Pay works with cards from both of my banks and just works at checkout everywhere I go, including when I travel. With Garmin Pay, my bank wouldn't accept one of my credit cards, and I couldn't count on it outside the US.</p>
+            </div>
+            <div class="wc-reason">
+                <span class="wc-num">03 · CONNECTIVITY</span>
+                <h3>📱 Calls and texts without my phone</h3>
+                <p>I can leave my phone at home and still answer calls and reply to texts. And I can actually type on the Ultra 4, not just pick canned replies.</p>
+            </div>
+            <div class="wc-reason">
+                <span class="wc-num">04 · BATTERY</span>
+                <h3>🔋 The best battery of any Apple Watch</h3>
+                <p>The Ultra 4 lasts far longer than other Apple Watch models. Mine went over 2 days without a charge with all the smartwatch features turned on, which is plenty for my training.</p>
+            </div>
+        </div>
+
+        <p class="wc-fine">Battery numbers are each maker's claims (COROS, Garmin, Apple), and real-world life depends on settings and use. Cellular calls and texts need a cellular plan for the watch. Fall Detection calls emergency services only after a hard fall with no response.</p>
     </section>
 
     <!-- RUNNING ANALYTICS -->

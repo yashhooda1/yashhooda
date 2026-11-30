@@ -154,6 +154,7 @@
     'datacenters': 'AI data centers, energy, water, footprint',
     'apple-lab': 'apple silicon, local LLM benchmark, iOS apps, RunOS, siri shortcuts, M-series',
     'running': 'running journey, marathon, half marathon, races, PRs, training',
+    'watches': 'watch comparison, COROS Pace 2, COROS Pace 3, Garmin Forerunner 970, Apple Watch Ultra 4, why apple watch, gear, fall detection, apple pay',
     'running-analytics': 'strava intelligence, running stats, analytics',
     'hoodarun': 'apple watch workout builder, HoodaRun, watchOS',
     'heat-pace': 'heat adjusted pace, humidity, dew point, hot weather running calculator',

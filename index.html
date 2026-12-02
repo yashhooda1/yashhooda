@@ -7116,13 +7116,17 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 var list = $('hr-list');
                 if (!db) return;
                 try {
+                    // `date` is a String (YYYY-MM-DD): CloudKit sorts Strings but won't
+                    // range-filter them, so drop past days here. Text order = date order.
                     var res = await db.performQuery({
                         recordType: CK.recordType,
-                        filterBy: [{ fieldName: 'date', comparator: 'GREATER_THAN_OR_EQUALS', fieldValue: { value: today() } }],
                         sortBy: [{ fieldName: 'date', ascending: true }]
                     });
                     if (res.hasErrors) throw res.errors[0];
-                    var recs = res.records || [];
+                    var from = today();
+                    var recs = (res.records || []).filter(function (r) {
+                        return r.fields && r.fields.date && r.fields.date.value >= from;
+                    });
                     if (!recs.length) { list.innerHTML = '<li class="hr-empty">Nothing scheduled yet.</li>'; return; }
                     list.innerHTML = recs.map(function (r) {
                         var f = r.fields, v = function (k) { return f[k] ? f[k].value : ''; };

@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="/css/elections.css" />
     <link rel="stylesheet" href="/css/flight-log.css" />
     <link rel="stylesheet" href="/css/watch-compare.css" />
+    <link rel="stylesheet" href="/css/watch-pair.css" />
     <script>
     /* Theme boot — runs before first paint so there is no flash of the wrong theme.
        Full switcher lives in js/ui-shell.js. */
@@ -4277,6 +4278,7 @@
                 <div class="nav-drop-menu">
                     <a href="#running">Running</a>
                     <a href="#watches">Why Apple Watch Ultra 4 ⌚</a>
+                    <a href="#watch">HoodaAgents on Apple Watch ⌚</a>
                     <a href="#hoodarun">HoodaRun Workout Builder ⌚</a>
                     <a href="#heat-pace">Running Heat Adjustment Calculator</a>
                     <a href="#wind-cold">Wind &amp; Cold Adjustment</a>
@@ -6553,6 +6555,47 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
         </div>
 
         <p class="wc-fine">Battery numbers are each maker's claims (COROS, Garmin, Apple), and real-world life depends on settings and use. Cellular calls and texts need a cellular plan for the watch. Fall Detection calls emergency services only after a hard fall with no response.</p>
+    </section>
+
+    <!-- HOODAAGENTS ON APPLE WATCH — pair a Watch, manage API keys (api/watch.js, api/api-keys.js) -->
+    <section id="watch">
+        <h2>⌚ HoodaAgents on Apple Watch</h2>
+        <p class="wp-lede">HoodaAgents now runs as its own watchOS app. Ask by voice or Scribble from your wrist and get a short, plain-text answer, over LTE with no iPhone nearby. The Watch signs in with a revocable API key linked to your yashhooda.ai account, so you never type a password on a 49 mm screen.</p>
+
+        <div class="wp-grid">
+            <div class="wp-card">
+                <h3>Pair your Watch</h3>
+                <ol class="wp-steps">
+                    <li>Open HoodaAgents on your Apple Watch and tap <strong>Pair</strong>.</li>
+                    <li>Enter the 8-character code it shows below, while logged in here. Only enter a code from a Watch on your own wrist. Anyone who gets you to enter their code gets access to your account's Watch quota.</li>
+                    <li>The Watch finishes signing in by itself within a few seconds.</li>
+                </ol>
+                <form id="wp-form" class="wp-form" autocomplete="off">
+                    <input id="wp-code" class="wp-code" inputmode="text" maxlength="9" placeholder="ABCD-EFGH" aria-label="Pairing code from your Watch" spellcheck="false" />
+                    <button id="wp-approve" class="wp-btn" type="submit">Pair</button>
+                    <input id="wp-name" class="wp-name" maxlength="40" placeholder="Name this Watch (e.g. Ultra 4)" aria-label="Watch name" />
+                </form>
+                <div id="wp-msg" class="wp-msg" role="status" aria-live="polite"></div>
+            </div>
+
+            <div class="wp-card">
+                <h3>Your paired Watches</h3>
+                <p id="wp-keys-status">Log in to see the Watches paired with your account.</p>
+                <ul id="wp-keys" class="wp-keys"></ul>
+            </div>
+
+            <div class="wp-card">
+                <h3>Limits</h3>
+                <table class="wp-limits">
+                    <thead><tr><th scope="col">Plan</th><th scope="col">Per minute</th><th scope="col">Per day</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Free</th><td>3</td><td>10*</td></tr>
+                        <tr><th scope="row">Pro</th><td>15</td><td>300</td></tr>
+                    </tbody>
+                </table>
+                <p class="wp-fine">*Free accounts also share the site's 20 messages a month across the chat and the Watch. Answers are kept short for the wrist. Up to 5 Watches per account. Revoking a key signs that Watch out right away.</p>
+            </div>
+        </div>
     </section>
 
     <!-- RUNNING ANALYTICS -->
@@ -9090,6 +9133,7 @@ document.addEventListener('DOMContentLoaded', applyAuthGating);
 function onAuthSuccess(user, usage) {
     AUTH_USER  = user;
     applyAuthGating();
+    window.dispatchEvent(new Event('hooda-auth-change'));   // #watch key list refreshes on login
     // Update chat header
     const sub = document.querySelector('.chat-header-info span');
     if (sub) sub.textContent = `${user.name} · ${user.plan === 'admin' ? '👑 Admin' : user.plan === 'premium' ? '⚡ Pro' : `${usage?.remaining ?? 20} msgs left`}`;
@@ -9369,6 +9413,7 @@ function logout() {
     applyAuthGating();
     AUTH_USER  = null;
     localStorage.removeItem('hooda_auth_token');
+    window.dispatchEvent(new Event('hooda-auth-change'));   // #watch key list clears on logout
     showAuthModal('login');
     showAuthMessage('You have been signed out.', 'success');
 }
@@ -18124,5 +18169,6 @@ if (buildlogSection) buildlogObserver.observe(buildlogSection);
 <script src="/js/elections.js" defer></script>
 <script src="/js/elections-races.js" defer></script>
 <script src="/js/flight-log.js" defer></script>
+<script src="/js/watch-pair.js" defer></script>
 </body>
 </html>

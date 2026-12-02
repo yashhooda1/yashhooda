@@ -1,0 +1,61 @@
+# XcodeGen spec. The .xcodeproj is generated, not committed:
+#   brew install xcodegen && cd apple/watch && xcodegen generate && open HoodaAgents.xcodeproj
+#
+# A watch-only app: the iOS "container" target exists only because the App Store
+# ships watch-only apps inside one. Run the "HoodaAgents Watch App" scheme on the Ultra.
+name: HoodaAgents
+options:
+  bundleIdPrefix: ai.yashhooda
+  deploymentTarget:
+    watchOS: "11.0"
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""          # pick your team in Xcode > Signing & Capabilities
+    GENERATE_INFOPLIST_FILE: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  HoodaAgents Watch App:
+    type: application
+    platform: watchOS
+    sources:
+      - App
+    dependencies:
+      - target: HoodaAgents Widget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.yashhooda.hoodaagents.watchkitapp
+        INFOPLIST_KEY_CFBundleDisplayName: HoodaAgents
+        INFOPLIST_KEY_WKApplication: YES
+        INFOPLIST_KEY_WKWatchOnly: YES
+        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  HoodaAgents Widget:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - Widget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.yashhooda.hoodaagents.watchkitapp.widget
+        INFOPLIST_KEY_CFBundleDisplayName: HoodaAgents
+    info:
+      path: Widget/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  HoodaAgents:
+    type: application.watchapp2-container
+    platform: iOS
+    dependencies:
+      - target: HoodaAgents Watch App
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.yashhooda.hoodaagents
+        INFOPLIST_KEY_CFBundleDisplayName: HoodaAgents

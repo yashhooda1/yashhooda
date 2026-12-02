@@ -18,6 +18,17 @@ const ALLOWED_ORIGINS = new Set([
 // ── STATIC SHIPPED MILESTONES (always shown, most recent first) ──────────────
 const SHIPPED_MILESTONES = [
   {
+    date:    '2026-12-01',
+    title:   'HoodaRun — First Build in TestFlight',
+    body:    'HoodaRun, my Apple Watch Ultra workout app, has its first build (0.1.0) uploaded to App Store Connect for TestFlight after I joined the Apple Developer Program. That unlocks the paid-team capabilities the free account could not use, starting with iCloud and CloudKit, which the yashhooda.ai web builder relies on to put workouts in each user\'s own iCloud. Testing is internal for now, with an App Store release planned. The source is public on GitHub.',
+    tags:    ['apple-watch', 'ios', 'testflight', 'cloudkit', 'swift'],
+    type:    'shipped',
+    links:   [
+      { label: 'Workout builder', url: 'https://www.yashhooda.ai/#hoodarun' },
+      { label: 'Source', url: 'https://github.com/yashhooda1/HoodaRun' },
+    ],
+  },
+  {
     date:    '2026-11-09',
     title:   'US Elections 2016–2026 — Nationwide, Statewide & County Drill-Down',
     body:    'A nonpartisan elections dashboard covering six elections (2016, 2020, 2024 presidential; 2018, 2022, 2026 midterms) across all 50 states, DC and 3,100+ counties. It runs on a stdlib-Python medallion pipeline. Bronze is MIT Election Lab precinct returns, certified 2016 county totals, 2020/2024 county returns, OpenElections and hand-entered 2026 statewide results with source URLs. Silver normalizes to county FIPS, and gold is compact JSON drawn with vendored D3 and us-atlas, with no third-party calls at runtime. The cleaning was the real work. Precincts that report a TOTAL row next to their early/election-day/mail breakdown were double-counting. Fusion-party lines had New York 2022 Republican Senate votes 20% short until Conservative-line votes were credited to the candidate. The common 2016 county file turned out to be an election-night scrape about 2 million votes short in slow-counting western states, so it was replaced with certified totals. Undervote rows and mislabeled parties are dropped or corrected. A GitHub Actions gate checks the gold totals against 24 certified statewide and national results within ±1.5%, and most land within 0.1%. The page has an election picker, margin or swing view, state and county maps with click-to-drill, each county’s six-election history with ACS demographics, a sortable table, a potential-factors scatter (association, not cause) and a Texas 2016→2026 spotlight. 2026 is statewide-only and unofficial until certified county files are dropped in.',

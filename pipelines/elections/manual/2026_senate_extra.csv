@@ -1,3 +1,24 @@
 state,seat,special,candidate,party,votes,winner,status,as_of,source_url
 # 2026 Senate races not in 2026_statewide.csv (non D-vs-R matchups or not yet entered): AK, ID, MT, NE, SD.
 # One row per candidate. seat = Senate class (II for regular 2026 races). party: D, R, I_D, I_R or O.
+AK,II,false,Mary Peltola,D,144583,true,certified (AP count),2026-12-01,https://www.elections.alaska.gov/
+AK,II,false,Dan S. Sullivan,R,132022,false,certified (AP count),2026-12-01,https://www.elections.alaska.gov/
+AK,II,false,Gerald L. Heikes,R,6107,false,certified (AP count),2026-12-01,https://www.elections.alaska.gov/
+AK,II,false,Daniel J. Sullivan Jr.,O,4767,false,certified (AP count),2026-12-01,https://www.elections.alaska.gov/
+AK,II,false,Write-ins,O,886,false,certified (AP count),2026-12-01,https://www.elections.alaska.gov/
+ID,II,false,Jim Risch,R,402983,true,certified (AP count),2026-12-01,https://sos.idaho.gov/elections-division/
+ID,II,false,Todd Achilles,O,239422,false,certified (AP count),2026-12-01,https://sos.idaho.gov/elections-division/
+ID,II,false,Natalie M. Fleming,O,50134,false,certified (AP count),2026-12-01,https://sos.idaho.gov/elections-division/
+ID,II,false,Matt Loesby,O,20742,false,certified (AP count),2026-12-01,https://sos.idaho.gov/elections-division/
+MT,II,false,Kurt Alme,R,235693,true,certified (AP count),2026-12-01,https://sosmt.gov/elections/
+MT,II,false,Seth Bodnar,O,184574,false,certified (AP count),2026-12-01,https://sosmt.gov/elections/
+MT,II,false,Alani Bankhead,D,59984,false,certified (AP count),2026-12-01,https://sosmt.gov/elections/
+MT,II,false,Kyle Austin,O,9018,false,certified (AP count),2026-12-01,https://sosmt.gov/elections/
+MT,II,false,Write-ins,O,261,false,certified (AP count),2026-12-01,https://sosmt.gov/elections/
+NE,II,false,Pete Ricketts,R,382401,true,certified (AP count),2026-12-01,https://sos.nebraska.gov/elections
+NE,II,false,Dan Osborn,O,338741,false,certified (AP count),2026-12-01,https://sos.nebraska.gov/elections
+NE,II,false,Robin Richards,O,20045,false,certified (AP count),2026-12-01,https://sos.nebraska.gov/elections
+NE,II,false,Mike Marvin,O,16737,false,certified (AP count),2026-12-01,https://sos.nebraska.gov/elections
+NE,II,false,Chuck Conboy,O,9278,false,certified (AP count),2026-12-01,https://sos.nebraska.gov/elections
+SD,II,false,Mike Rounds,R,184590,true,certified (AP count),2026-12-01,https://sdsos.gov/elections-voting/
+SD,II,false,Brian L. Bengs,O,120513,false,certified (AP count),2026-12-01,https://sdsos.gov/elections-voting/

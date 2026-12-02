@@ -355,6 +355,7 @@ def main():
         {'name': 'FiveThirtyEight election-results (certified Senate, House, governor and presidential results)', 'url': 'https://github.com/fivethirtyeight/election-results'},
         {'name': 'MIT Election Data + Science Lab, constituency returns (2016 US House)', 'url': 'https://github.com/MEDSL/constituency-returns'},
         {'name': '2026: unofficial statewide results (manual/2026_statewide.csv, per-race source links)', 'url': 'https://github.com/yashhooda1/yashhooda/blob/main/pipelines/elections/manual/2026_statewide.csv'},
+        {'name': '2026: unofficial US House results by district and non D-vs-R Senate races (manual/2026_house.csv, manual/2026_senate_extra.csv, per-race source links)', 'url': 'https://github.com/yashhooda1/yashhooda/blob/main/pipelines/elections/manual/2026_house.csv'},
     ], 'caveats': [
         '2026 results are unofficial until each state certifies them.',
         'Seat totals count the latest election for every seat, including seats not up this cycle; independents who caucus with Democrats (Sanders, King) are counted with the Democrats.',

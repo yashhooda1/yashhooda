@@ -290,6 +290,7 @@
     if (S.race === 'president') n.push('Maine and Nebraska split electoral votes by congressional district. 2016 shows electoral votes as won; seven faithless electors changed the certified count to 304–227.');
     if (S.year === 2018 && S.race === 'house') n.push('NC-9 (2018) was never certified and stayed vacant until a 2019 re-run, so it counts as undecided.');
     if (S.year === 2026 && S.race === 'house' && b.seats.pending === 435) n.push('2026 district results haven\'t been loaded yet. They go in pipelines/elections/manual/2026_house.csv and appear here on the next build.');
+    if (S.year === 2026 && S.race === 'house' && b.seats.pending && b.seats.pending < 435) n.push(`${b.seats.pending} district${b.seats.pending > 1 ? 's' : ''} still pending: Louisiana's 5th and 6th go to runoffs, so they show the first-round vote and count for neither party yet. District results are unofficial, compiled from state returns, and the closest races were checked against the AP count.`);
     if (S.year === 2026 && S.race === 'senate' && b.seats.pending) n.push(`${b.seats.pending} 2026 Senate races aren't loaded yet; their seats count as pending, not for the previous holder.`);
     $('#elr-notes').innerHTML = n.map(x => `<p>${x}</p>`).join('');
   }

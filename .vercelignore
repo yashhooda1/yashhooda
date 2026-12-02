@@ -4,3 +4,5 @@ apple/
 # Local-only tooling. scripts/ingest.mjs RESETS the vector index when run; it must
 # never ship (it used to live in api/, where Vercel deploys every file as a function).
 scripts/
+# Node tests (npm run test:watch) — not part of the site.
+tests/

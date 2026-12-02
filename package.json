@@ -7,6 +7,7 @@
     "eval:smoke": "node evals/run-evals.js --no-judge",
     "eval:baseline": "node evals/run-evals.js --update-baseline",
     "test:docshield": "node --test docshield/test/*.test.js",
+    "test:watch": "node --test tests/watch.test.js",
     "eval:docshield": "node docshield/eval.js --check",
     "docshield": "node docshield/cli.js",
     "ingest": "node --env-file=.env.local scripts/ingest.mjs"

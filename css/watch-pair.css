@@ -1,0 +1,24 @@
+/* #watch — HoodaAgents for Apple Watch: pair a Watch + manage API keys */
+#watch .wp-lede { max-width: 66ch; }
+#watch .wp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+#watch .wp-card { border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.2rem; background: rgba(var(--fg-rgb), .03); min-width: 0; }
+#watch .wp-card h3 { margin: 0 0 .6rem; font-size: .98rem; }
+#watch .wp-card p { margin: 0 0 .75rem; font-size: .86rem; line-height: 1.55; }
+#watch .wp-steps { margin: 0 0 .5rem; padding-left: 1.2rem; font-size: .86rem; line-height: 1.6; }
+#watch .wp-form { display: flex; gap: .5rem; flex-wrap: wrap; }
+#watch .wp-code { flex: 1 1 10rem; min-width: 0; font-family: 'Space Mono', monospace; font-size: 1.15rem; letter-spacing: .12em; text-transform: uppercase; text-align: center; padding: .6rem .7rem; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--text); }
+#watch .wp-name { flex: 1 1 100%; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--text); font-size: .85rem; }
+#watch .wp-btn { padding: .6rem 1rem; border-radius: 10px; border: 1px solid rgb(var(--accent-rgb)); background: rgba(var(--accent-rgb), .12); color: rgb(var(--accent-rgb)); font-family: 'Space Mono', monospace; font-size: .8rem; cursor: pointer; }
+#watch .wp-btn:disabled { opacity: .5; cursor: default; }
+#watch .wp-btn.wp-danger { border-color: var(--border); background: transparent; color: var(--text-muted); padding: .3rem .6rem; font-size: .72rem; }
+#watch .wp-msg { min-height: 1.2em; margin-top: .6rem; font-size: .82rem; }
+#watch .wp-msg.ok  { color: var(--green); }
+#watch .wp-msg.err { color: #f87171; }
+#watch .wp-keys { list-style: none; margin: 0; padding: 0; }
+#watch .wp-keys li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .55rem 0; border-bottom: 1px solid var(--border); font-size: .84rem; }
+#watch .wp-keys li:last-child { border-bottom: 0; }
+#watch .wp-keys small { display: block; color: var(--text-muted); font-size: .72rem; }
+#watch .wp-limits { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: .25rem; }
+#watch .wp-limits th, #watch .wp-limits td { padding: .4rem .5rem; border-bottom: 1px solid var(--border); text-align: left; }
+#watch .wp-limits thead th { font-family: 'Space Mono', monospace; font-size: .7rem; color: var(--text-muted); }
+#watch .wp-fine { margin-top: 1rem; font-size: .74rem; color: var(--text-muted); max-width: 80ch; }

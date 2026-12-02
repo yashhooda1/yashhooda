@@ -84,6 +84,9 @@
     },
     "api/docshield.js": {
       "maxDuration": 15
+    },
+    "api/watch.js": {
+      "maxDuration": 30
     }
   },
   "rewrites": [

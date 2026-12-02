@@ -6807,11 +6807,12 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             'use strict';
 
             // ---- configuration: CloudKit container + web API token for HoodaRun ----
-            // Create the token in CloudKit Console › API Access (allowed origin: https://yashhooda.ai).
+            // Token from CloudKit Console › Tokens & Keys (Production). An empty token = preview mode.
             // Web API tokens are designed to be public; access is limited to each user's own data.
             var CK = {
                 container: 'iCloud.ai.yashhooda.HoodaRun',
-                apiToken: '',                 // set to enable sign-in; empty = preview mode
+                // "yashhooda.ai web builder" token, Production; origins yashhooda.ai + www.yashhooda.ai
+                apiToken: '1782658082fcca3b9da06a922b8edd1e916e9f73da57df0874e760c5b876ccba',
                 environment: 'production',
                 recordType: 'PlannedWorkout'
             };

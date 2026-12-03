@@ -1,42 +1,21 @@
 {
   "schema_version": 1,
   "status": "ok",
-  "generated_at": "2026-11-16T20:08:33Z",
+  "generated_at": "2026-12-03T22:43:37Z",
   "source": "Apple Health export",
-  "export_date": "2026-11-16 14:06:42 -0600",
+  "export_date": "2026-12-03 16:36:25 -0600",
   "pipeline": {
-    "bronze": 87,
-    "silver": 85,
+    "bronze": 104,
+    "silver": 102,
     "duplicates_removed": 0,
     "rejected": {
       "distance_out_of_range": 2
     }
   },
   "includes_vitals": false,
-  "data_through": "2026-11-15",
+  "data_through": "2026-12-02",
   "first_run": "2026-08-25",
   "weekly": [
-    {
-      "week_start": "2025-11-17",
-      "miles": 0,
-      "runs": 0,
-      "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
-    },
-    {
-      "week_start": "2025-11-24",
-      "miles": 0,
-      "runs": 0,
-      "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
-    },
-    {
-      "week_start": "2025-12-01",
-      "miles": 0,
-      "runs": 0,
-      "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
-    },
     {
       "week_start": "2025-12-08",
       "miles": 0,
@@ -379,51 +358,72 @@
       "runs": 5,
       "long_run_mi": 8.1,
       "avg_pace_s_per_mi": 469.3
+    },
+    {
+      "week_start": "2026-11-16",
+      "miles": 30.7,
+      "runs": 7,
+      "long_run_mi": 10.0,
+      "avg_pace_s_per_mi": 471.1
+    },
+    {
+      "week_start": "2026-11-23",
+      "miles": 30.1,
+      "runs": 6,
+      "long_run_mi": 10.4,
+      "avg_pace_s_per_mi": 462.8
+    },
+    {
+      "week_start": "2026-11-30",
+      "miles": 10.3,
+      "runs": 4,
+      "long_run_mi": 3.1,
+      "avg_pace_s_per_mi": 467.0
     }
   ],
   "load": {
-    "acute_7d_mi": 26.2,
-    "chronic_28d_weekly_mi": 30.5,
-    "acwr": 0.86
+    "acute_7d_mi": 32.8,
+    "chronic_28d_weekly_mi": 30.0,
+    "acwr": 1.09
   },
   "yearly": [
     {
       "year": 2026,
-      "miles": 362.8,
-      "runs": 85,
-      "avg_pace_s_per_mi": 473.8
+      "miles": 433.9,
+      "runs": 102,
+      "avg_pace_s_per_mi": 472.7
     }
   ],
   "totals": {
-    "runs": 85,
-    "miles": 362.8,
-    "hours": 47.8,
+    "runs": 102,
+    "miles": 433.9,
+    "hours": 57.0,
     "longest_run_mi": 13.5
   },
   "pace_by_temperature": [
     {
       "band": "< 50\u00b0F",
-      "runs": 4,
-      "miles": 17.0,
-      "avg_pace_s_per_mi": 433.2
+      "runs": 6,
+      "miles": 24.6,
+      "avg_pace_s_per_mi": 438.8
     },
     {
       "band": "50s",
-      "runs": 4,
-      "miles": 19.4,
-      "avg_pace_s_per_mi": 455.1
+      "runs": 7,
+      "miles": 33.1,
+      "avg_pace_s_per_mi": 465.5
     },
     {
       "band": "60s",
-      "runs": 3,
-      "miles": 24.5,
-      "avg_pace_s_per_mi": 448.7
+      "runs": 10,
+      "miles": 42.4,
+      "avg_pace_s_per_mi": 452.6
     },
     {
       "band": "70s",
-      "runs": 5,
-      "miles": 20.2,
-      "avg_pace_s_per_mi": 467.5
+      "runs": 7,
+      "miles": 30.9,
+      "avg_pace_s_per_mi": 473.0
     },
     {
       "band": "80s",
@@ -457,15 +457,15 @@
     "date": "2027-01-17",
     "distance": "Half",
     "goal_time": "1:24:30",
-    "days_to_go": 63,
-    "weeks_to_go": 9,
+    "days_to_go": 46,
+    "weeks_to_go": 6,
     "components": [
       {
         "label": "Average week, last 4 weeks",
-        "value": 28.5,
+        "value": 28.9,
         "target": 40,
         "unit": "mi",
-        "pct": 71
+        "pct": 72
       },
       {
         "label": "Peak week, last 16 weeks",
@@ -482,7 +482,7 @@
         "pct": 96
       }
     ],
-    "readiness_pct": 86,
+    "readiness_pct": 87,
     "predicted_time": "1:25:09",
     "gap_to_goal_s": 39
   },
@@ -495,29 +495,49 @@
       },
       {
         "month": "2026-11",
-        "median": 279.0,
-        "n": 12004
+        "median": 271.0,
+        "n": 23670
+      },
+      {
+        "month": "2026-12",
+        "median": 285.0,
+        "n": 1302
       }
     ],
     "stride_m": [
       {
         "month": "2026-11",
-        "median": 1.2,
-        "n": 3573
+        "median": 1.18,
+        "n": 8976
+      },
+      {
+        "month": "2026-12",
+        "median": 1.15,
+        "n": 556
       }
     ],
     "ground_contact_ms": [
       {
         "month": "2026-11",
-        "median": 230.0,
-        "n": 3547
+        "median": 233.0,
+        "n": 8881
+      },
+      {
+        "month": "2026-12",
+        "median": 239.0,
+        "n": 542
       }
     ],
     "vertical_osc_cm": [
       {
         "month": "2026-11",
         "median": 8.7,
-        "n": 3593
+        "n": 9031
+      },
+      {
+        "month": "2026-12",
+        "median": 8.9,
+        "n": 561
       }
     ]
   }

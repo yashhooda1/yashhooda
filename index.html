@@ -6380,6 +6380,8 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                     <div class="cp-kpi-cell"><span class="cp-kpi-val" id="al-r-total">—</span><span class="cp-kpi-label">Lifetime miles</span></div>
                     <div class="cp-kpi-cell"><span class="cp-kpi-val" id="al-r-runs">—</span><span class="cp-kpi-label">Runs after dedup</span></div>
                     <div class="cp-kpi-cell"><span class="cp-kpi-val hot" id="al-r-days">—</span><span class="cp-kpi-label" id="al-r-days-label">Days to race</span></div>
+                    <div class="cp-kpi-cell" id="al-r-vo2-cell" style="display:none;"><span class="cp-kpi-val" id="al-r-vo2">—</span><span class="cp-kpi-label">VO2 max (latest month)</span></div>
+                    <div class="cp-kpi-cell" id="al-r-rhr-cell" style="display:none;"><span class="cp-kpi-val" id="al-r-rhr">—</span><span class="cp-kpi-label">Resting HR (latest month)</span></div>
                 </div>
                 <div class="cp-controls">
                     <label for="al-r-view">View</label>
@@ -15850,6 +15852,21 @@ window.cpUpdateSignal = function (tab) {
         set('al-r-total', num((r.totals || {}).miles, 0));
         set('al-r-runs', num((r.totals || {}).runs, 0));
 
+        // Vitals appear only when the gold file was built with --include-vitals.
+        const vit = r.vitals_monthly || {};
+        const latest = (k) => { const s = vit[k] || []; return s.length ? s[s.length - 1] : null; };
+        const vo2 = latest('vo2max'), rhr = latest('resting_hr');
+        $('al-r-vo2-cell').style.display = vo2 ? '' : 'none';
+        $('al-r-rhr-cell').style.display = rhr ? '' : 'none';
+        set('al-r-vo2', vo2 ? num(vo2.median, 1) : '—');
+        set('al-r-rhr', rhr ? num(rhr.median, 0) + ' bpm' : '—');
+        const sel = $('al-r-view');
+        [['vo2', 'VO2 max, monthly median', vo2], ['rhr', 'Resting heart rate, monthly median', rhr]].forEach(([v, label, has]) => {
+            let opt = sel.querySelector(`option[value="${v}"]`);
+            if (has && !opt) { opt = document.createElement('option'); opt.value = v; opt.textContent = label; sel.appendChild(opt); }
+            if (!has && opt) { if (sel.value === v) sel.value = 'weekly'; opt.remove(); }
+        });
+
         const g = r.goal_race;
         if (g) {
             set('al-r-days', g.days_to_go >= 0 ? g.days_to_go : '—');
@@ -15898,7 +15915,8 @@ window.cpUpdateSignal = function (tab) {
         });
         if (view === 'weekly') {
             const w = r.weekly || [];
-            leg.innerHTML = dot('#4caf50', 'Weekly miles') + dot('#38bdf8', 'Long run');
+            const hasHr = w.some(x => x.avg_hr);
+            leg.innerHTML = dot('#4caf50', 'Weekly miles') + dot('#38bdf8', 'Long run') + (hasHr ? dot('#f87171', 'Avg HR (bpm, right axis)') : '');
             AL.charts.runos = new Chart($('al-r-chart'), {
                 data: {
                     labels: w.map(x => x.week_start.slice(5)),
@@ -15906,9 +15924,17 @@ window.cpUpdateSignal = function (tab) {
                         { type: 'bar', label: 'Weekly miles', data: w.map(x => x.miles), backgroundColor: 'rgba(76,175,80,0.75)', borderRadius: 3, order: 2 },
                         { type: 'line', label: 'Long run', data: w.map(x => x.long_run_mi || null), borderColor: '#38bdf8', backgroundColor: '#38bdf8',
                           borderWidth: 2, pointRadius: 0, tension: 0.3, spanGaps: true, order: 1 },
+                        ...(hasHr ? [{ type: 'line', label: 'Avg HR', data: w.map(x => x.avg_hr ?? null), borderColor: '#f87171', backgroundColor: '#f87171',
+                          borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, tension: 0.3, spanGaps: true, yAxisID: 'y1', order: 0 }] : []),
                     ],
                 },
-                options: base({}),
+                options: base(hasHr ? {
+                    scales: {
+                        x: { ticks: { ...TICK, maxTicksLimit: 13 }, grid: GRID },
+                        y: { beginAtZero: true, ticks: TICK, grid: GRID },
+                        y1: { position: 'right', beginAtZero: false, ticks: TICK, grid: { display: false } },
+                    },
+                } : {}),
             });
             const active = w.filter(x => x.miles > 0);
             const peak = active.reduce((a, c) => c.miles > a.miles ? c : a, active[0] || { miles: 0, week_start: '' });
@@ -15932,6 +15958,27 @@ window.cpUpdateSignal = function (tab) {
                 ? `<strong>Signal:</strong> average pace runs from ${pace(cool.avg_pace_s_per_mi)} /mi in the ${esc(cool.band)} band to ${pace(hot.avg_pace_s_per_mi)} /mi in the ${esc(hot.band)} band. ` +
                   `This is association, not a controlled comparison: easy days and hard days are not spread evenly across temperatures.`
                 : 'Not enough outdoor runs with recorded weather to compare temperature bands.';
+        } else if (view === 'vo2' || view === 'rhr') {
+            const isVo2 = view === 'vo2';
+            const s = (r.vitals_monthly || {})[isVo2 ? 'vo2max' : 'resting_hr'] || [];
+            const color = isVo2 ? '#a78bfa' : '#f87171';
+            const unit = isVo2 ? 'mL/kg/min' : 'bpm';
+            const name = isVo2 ? 'VO2 max' : 'Resting HR';
+            leg.innerHTML = dot(color, `${name} (${unit}), monthly median`);
+            AL.charts.runos = new Chart($('al-r-chart'), {
+                type: 'line',
+                data: { labels: s.map(x => x.month), datasets: [{ label: name, data: s.map(x => x.median), borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 3, tension: 0.3 }] },
+                options: base({
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${num(c.parsed.y, 1)} ${unit} · ${s[c.dataIndex].n} readings` } } },
+                    scales: { x: { ticks: { ...TICK, maxTicksLimit: 13 }, grid: GRID }, y: { beginAtZero: false, ticks: TICK, grid: GRID } },
+                }),
+            });
+            const first = s[0], last = s[s.length - 1];
+            sig.innerHTML = s.length > 1
+                ? `<strong>Signal:</strong> ${name} went from ${num(first.median, 1)} ${unit} (${esc(first.month)}) to ${num(last.median, 1)} ${unit} (${esc(last.month)}) across ${s.length} months. ` +
+                  (isVo2 ? 'Apple Watch estimates VO2 max from outdoor walks and runs; it is not a lab test.'
+                         : 'Lower usually tracks aerobic fitness, but sleep, heat, stress and illness move it too.')
+                : `Not enough months of ${name} data to show a trend.`;
         } else {
             const y = r.yearly || [];
             leg.innerHTML = dot('#4caf50', 'Miles per year');

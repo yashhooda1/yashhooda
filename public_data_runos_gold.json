@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "status": "ok",
-  "generated_at": "2026-12-03T22:43:37Z",
+  "generated_at": "2026-12-03T22:50:00Z",
   "source": "Apple Health export",
   "export_date": "2026-12-03 16:36:25 -0600",
   "pipeline": {
@@ -12,7 +12,7 @@
       "distance_out_of_range": 2
     }
   },
-  "includes_vitals": false,
+  "includes_vitals": true,
   "data_through": "2026-12-02",
   "first_run": "2026-08-25",
   "weekly": [
@@ -21,364 +21,416 @@
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2025-12-15",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2025-12-22",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2025-12-29",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-01-05",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-01-12",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-01-19",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-01-26",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-02-02",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-02-09",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-02-16",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-02-23",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-03-02",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-03-09",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-03-16",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-03-23",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-03-30",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-04-06",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-04-13",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-04-20",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-04-27",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-05-04",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-05-11",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-05-18",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-05-25",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-06-01",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-06-08",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-06-15",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-06-22",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-06-29",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-07-06",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-07-13",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-07-20",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-07-27",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-08-03",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-08-10",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-08-17",
       "miles": 0,
       "runs": 0,
       "long_run_mi": 0,
-      "avg_pace_s_per_mi": null
+      "avg_pace_s_per_mi": null,
+      "avg_hr": null
     },
     {
       "week_start": "2026-08-24",
       "miles": 17.7,
       "runs": 4,
       "long_run_mi": 7.1,
-      "avg_pace_s_per_mi": 507.5
+      "avg_pace_s_per_mi": 507.5,
+      "avg_hr": null
     },
     {
       "week_start": "2026-08-31",
       "miles": 40.7,
       "runs": 9,
       "long_run_mi": 8.0,
-      "avg_pace_s_per_mi": 484.1
+      "avg_pace_s_per_mi": 484.1,
+      "avg_hr": null
     },
     {
       "week_start": "2026-09-07",
       "miles": 35.2,
       "runs": 10,
       "long_run_mi": 7.1,
-      "avg_pace_s_per_mi": 475.6
+      "avg_pace_s_per_mi": 475.6,
+      "avg_hr": null
     },
     {
       "week_start": "2026-09-14",
       "miles": 20.7,
       "runs": 6,
       "long_run_mi": 7.0,
-      "avg_pace_s_per_mi": 463.9
+      "avg_pace_s_per_mi": 463.9,
+      "avg_hr": null
     },
     {
       "week_start": "2026-09-21",
       "miles": 41.3,
       "runs": 10,
       "long_run_mi": 12.0,
-      "avg_pace_s_per_mi": 465.8
+      "avg_pace_s_per_mi": 465.8,
+      "avg_hr": null
     },
     {
       "week_start": "2026-09-28",
       "miles": 31.4,
       "runs": 6,
       "long_run_mi": 9.2,
-      "avg_pace_s_per_mi": 493.7
+      "avg_pace_s_per_mi": 493.7,
+      "avg_hr": null
     },
     {
       "week_start": "2026-10-05",
       "miles": 35.4,
       "runs": 9,
       "long_run_mi": 12.0,
-      "avg_pace_s_per_mi": 490.2
+      "avg_pace_s_per_mi": 490.2,
+      "avg_hr": null
     },
     {
       "week_start": "2026-10-12",
       "miles": 18.2,
       "runs": 3,
       "long_run_mi": 7.1,
-      "avg_pace_s_per_mi": 490.2
+      "avg_pace_s_per_mi": 490.2,
+      "avg_hr": null
     },
     {
       "week_start": "2026-10-19",
       "miles": 35.0,
       "runs": 7,
       "long_run_mi": 13.5,
-      "avg_pace_s_per_mi": 455.3
+      "avg_pace_s_per_mi": 455.3,
+      "avg_hr": 153
     },
     {
       "week_start": "2026-10-26",
       "miles": 32.2,
       "runs": 8,
       "long_run_mi": 12.1,
-      "avg_pace_s_per_mi": 448.2
+      "avg_pace_s_per_mi": 448.2,
+      "avg_hr": 158
     },
     {
       "week_start": "2026-11-02",
       "miles": 28.7,
       "runs": 8,
       "long_run_mi": 6.2,
-      "avg_pace_s_per_mi": 458.3
+      "avg_pace_s_per_mi": 458.3,
+      "avg_hr": 158
     },
     {
       "week_start": "2026-11-09",
       "miles": 26.2,
       "runs": 5,
       "long_run_mi": 8.1,
-      "avg_pace_s_per_mi": 469.3
+      "avg_pace_s_per_mi": 469.3,
+      "avg_hr": 156
     },
     {
       "week_start": "2026-11-16",
       "miles": 30.7,
       "runs": 7,
       "long_run_mi": 10.0,
-      "avg_pace_s_per_mi": 471.1
+      "avg_pace_s_per_mi": 471.1,
+      "avg_hr": 161
     },
     {
       "week_start": "2026-11-23",
       "miles": 30.1,
       "runs": 6,
       "long_run_mi": 10.4,
-      "avg_pace_s_per_mi": 462.8
+      "avg_pace_s_per_mi": 462.8,
+      "avg_hr": 156
     },
     {
       "week_start": "2026-11-30",
       "miles": 10.3,
       "runs": 4,
       "long_run_mi": 3.1,
-      "avg_pace_s_per_mi": 467.0
+      "avg_pace_s_per_mi": 467.0,
+      "avg_hr": 159
     }
   ],
   "load": {
@@ -538,6 +590,42 @@
         "month": "2026-12",
         "median": 8.9,
         "n": 561
+      }
+    ]
+  },
+  "vitals_monthly": {
+    "vo2max": [
+      {
+        "month": "2026-10",
+        "median": 58.16,
+        "n": 16
+      },
+      {
+        "month": "2026-11",
+        "median": 61.95,
+        "n": 41
+      },
+      {
+        "month": "2026-12",
+        "median": 61.81,
+        "n": 4
+      }
+    ],
+    "resting_hr": [
+      {
+        "month": "2026-10",
+        "median": 53.0,
+        "n": 13
+      },
+      {
+        "month": "2026-11",
+        "median": 51.0,
+        "n": 29
+      },
+      {
+        "month": "2026-12",
+        "median": 55.0,
+        "n": 3
       }
     ]
   }

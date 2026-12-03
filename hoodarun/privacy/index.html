@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HoodaRun Privacy Policy</title>
+  <meta name="description" content="How HoodaRun handles Apple Health data, iCloud workouts, the optional Claude plans server, and Strava.">
+  <link rel="canonical" href="https://www.yashhooda.ai/hoodarun/privacy">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <style>
+    :root { color-scheme: dark; --bg:#050b17; --card:#0b1526; --text:#e2e8f0; --muted:#94a3b8; --accent:#22d3ee; --line:#1e2d47; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+    header { max-width:760px; margin:0 auto; padding:24px 20px 0; display:flex; justify-content:space-between; align-items:center; font-size:14px; }
+    header a { color:var(--muted); text-decoration:none; } header a:hover { color:var(--accent); }
+    main { max-width:760px; margin:16px auto 64px; padding:32px 28px; background:var(--card); border:1px solid var(--line); border-radius:16px; }
+    h1 { margin:0 0 4px; font-size:30px; line-height:1.2; }
+    h2 { margin:32px 0 8px; font-size:20px; color:var(--accent); }
+    p em:only-child { color:var(--muted); font-style:normal; font-size:14px; }
+    a { color:var(--accent); } ul { padding-left:22px; } li { margin:6px 0; }
+    strong { color:#fff; }
+    footer { max-width:760px; margin:0 auto 40px; padding:0 20px; color:var(--muted); font-size:13px; }
+    @media (max-width:600px) { main { margin:12px; padding:22px 18px; } h1 { font-size:25px; } }
+  </style>
+</head>
+<body>
+  <header><a href="/#hoodarun">← HoodaRun on yashhooda.ai</a><a href="https://github.com/yashhooda1/HoodaRun/blob/main/PRIVACY.md">Source</a></header>
+  <main>
+<h1>HoodaRun Privacy Policy</h1>
+<p><em>Last updated: December 3, 2026</em></p>
+<p>HoodaRun helps you plan structured runs, send them to your Apple Watch, and review your splits and lactate threshold. It's built so that your data stays on your device unless you turn on one of the optional features below.</p>
+<h2>What HoodaRun reads and writes</h2>
+<ul>
+<li><strong>Apple Health:</strong> with your permission, HoodaRun reads your running workouts, distance, heart rate, running speed and cardio fitness (VO₂ max). It uses them to show splits, match runs to your plan, and estimate your lactate threshold and training paces.</li>
+<li><strong>Apple Watch workouts:</strong> with your permission, HoodaRun schedules the workouts you plan to the Workout app on your paired Apple Watch.</li>
+<li><strong>Calendar:</strong> with your permission, HoodaRun adds your planned runs to your calendar and updates them when you reschedule.</li>
+</ul>
+<h2>Workouts from yashhooda.ai (iCloud, optional)</h2>
+<p>The workout builder at yashhooda.ai/#hoodarun lets you sign in with your Apple ID and send a workout to your Watch. That workout is saved in <strong>your own private iCloud database</strong> for HoodaRun (Apple's CloudKit), under your Apple ID. HoodaRun reads it from there, schedules it, and marks it as scheduled.</p>
+<ul>
+<li>Only workout plans are stored there: the name, date, time, sport and steps. No health data.</li>
+<li>Your private iCloud database is visible only to you. The developer cannot see it.</li>
+<li>You can delete a workout from the builder's "Upcoming" list. You can also stop HoodaRun from using iCloud in <strong>Settings → [your name] → iCloud</strong>.</li>
+</ul>
+<h2>Claude plans server (optional)</h2>
+<p>In <strong>Claude plans</strong>, you can connect HoodaRun to a training-plan server: either your own, or mcp.yashhooda.ai. Plans you build with Claude or ChatGPT then arrive in HoodaRun and on your Watch.</p>
+<ul>
+<li>HoodaRun downloads your planned workouts from the server. It uses an app token that's stored in your iPhone's Keychain.</li>
+<li>If you turn on <strong>Share completed workouts</strong>, HoodaRun also sends a summary of each finished workout so your plan can adapt: the workout type, start and end time, duration, distance, average and maximum heart rate, elevation gain, and the name of the device that recorded it. It never sends routes or individual heart-rate samples.</li>
+</ul>
+<p>If you use mcp.yashhooda.ai, you create an account there with an email and password or with Sign in with Apple. For each account, the server keeps:</p>
+<ul>
+<li>your email, and either a hashed password or your Sign in with Apple account ID;</li>
+<li>your runner profile, if you save one (for example weekly mileage, a recent race, and the days and times you like to run);</li>
+<li>your planned workouts;</li>
+<li>your completed-workout summaries, kept for up to 400 days and 1,500 workouts.</li>
+</ul>
+<p>Each account's data is kept separate and is never shared with other accounts, sold, or used for advertising. To delete your account and everything stored with it, sign in at <strong>mcp.yashhooda.ai/account</strong> and choose <strong>Delete account</strong>. If you signed in with Apple, this also removes HoodaRun from your Apple ID. Connecting Claude or ChatGPT is your choice, and what you send to them is governed by their own privacy policies.</p>
+<h2>Strava (optional)</h2>
+<p>Strava is off until you connect your account in Settings. Once you do, HoodaRun uploads each run you record on your Apple Watch straight from your iPhone to your Strava account. Each upload includes the GPS route, distance, time, heart rate, laps, and the name of the workout you planned. After that, Strava's own privacy policy governs the activity.</p>
+<ul>
+<li>The sign-in tokens Strava issues are stored in your iPhone's Keychain.</li>
+<li>To finish sign-in, HoodaRun sends the one-time Strava authorization code, and later a refresh token, to a small service at yashhooda.ai. That service adds HoodaRun's app credentials and passes the request on to Strava. It never receives your workout or health data, and it does not store tokens.</li>
+<li>You can turn off auto-upload or disconnect at any time in <strong>Settings → Strava</strong>. You can also revoke access on strava.com under <strong>Settings → My Apps</strong>.</li>
+</ul>
+<h2>What HoodaRun does not do</h2>
+<ul>
+<li>HoodaRun has no analytics, advertising or tracking. The app itself has no account; an account exists only if you choose to use mcp.yashhooda.ai.</li>
+<li>Your health data leaves your iPhone only when you turn on Strava (to your Strava account) or <strong>Share completed workouts</strong> (as the summaries described above, to the plan server you chose). It is never sold or used for advertising or marketing.</li>
+<li>HoodaRun does not store health data in iCloud.</li>
+</ul>
+<p>Apart from the optional features above, your workouts, plans and threshold history are stored only in the app on your iPhone. Deleting the app deletes them. You can turn off any permission at any time in <strong>Settings → Health → Data Access &amp; Devices → HoodaRun</strong>, or in <strong>Settings → Privacy &amp; Security → Calendars</strong>.</p>
+<h2>Health disclaimer</h2>
+<p>HoodaRun gives training estimates for informational purposes only. It is not a medical device and does not give medical advice. Check with a doctor before starting a new training program.</p>
+<h2>Children</h2>
+<p>HoodaRun is not directed at children under 13.</p>
+<h2>Changes</h2>
+<p>If this policy changes, the updated version will be posted here with a new date.</p>
+<h2>Contact</h2>
+<p>Questions? Email yash.hooda6@gmail.com.</p>
+  </main>
+  <footer>Generated from PRIVACY.md in the HoodaRun repository.</footer>
+</body>
+</html>

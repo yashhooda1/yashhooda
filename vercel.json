@@ -93,6 +93,10 @@
     {
       "source": "/solutions/ai-governance",
       "destination": "/solutions/ai-governance/index.html"
+    },
+    {
+      "source": "/hoodarun/privacy",
+      "destination": "/hoodarun/privacy/index.html"
     }
   ],
   "headers": [

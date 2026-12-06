@@ -32,6 +32,7 @@ const KEY_UID = "if:uid";          // IF userId for IF_USERNAME                (
 const KEY_LOGBOOK = "if:logbook";  // shaped last-N logbook payload            (5m)
 const REPLAY_TTL = 60 * 60 * 24 * 180;
 const LOGBOOK_SIZE = 5;
+const KEY_LIVERIES = "if:liveries"; // liveryId -> aircraft name             (24h)
 
 /* ------------------------------------------------------------------ redis */
 
@@ -446,6 +447,31 @@ async function fetchRemoteReplay(entry) {
   return null;
 }
 
+// The user-flights logbook reports aircraftId as all zeros (IF plans to drop it in
+// favour of liveryId), so resolve the aircraft type from the livery instead.
+const ZERO_ID = /^0{8}-0{4}-0{4}-0{4}-0{12}$/;
+async function liveryMap() {
+  let map = await rGet(KEY_LIVERIES);
+  if (map) return map;
+  try {
+    const list = await ifGet("/aircraft/liveries");
+    map = {};
+    for (const l of list || []) {
+      const name = l.aircraftName || l.aircraft || null;
+      if (l.id && name) map[l.id] = name;
+    }
+    if (Object.keys(map).length) await rSet(KEY_LIVERIES, map, 86400);
+  } catch {
+    map = {};
+  }
+  return map;
+}
+
+function logbookAircraft(f, fleet, liveries) {
+  const byType = f.aircraftId && !ZERO_ID.test(f.aircraftId) ? fleet[f.aircraftId] : null;
+  return byType || (f.liveryId ? liveries[f.liveryId] : null) || null;
+}
+
 function matchMeta(entry, metas) {
   const exact = metas.find((m) => m.id === entry.id);
   if (exact) return exact;
@@ -495,7 +521,7 @@ async function buildLogbook() {
       if (uid) {
         const page = await ifGet(`/users/${uid}/flights?page=1`);
         const list = Array.isArray(page) ? page : page?.data || [];
-        const fleet = await fleetMap();
+        const [fleet, liveries] = await Promise.all([fleetMap(), liveryMap()]);
         entries = list
           .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))
           .slice(0, LOGBOOK_SIZE)
@@ -504,7 +530,7 @@ async function buildLogbook() {
             date: f.created,
             origin: f.originAirport || null,
             destination: f.destinationAirport || null,
-            aircraft: fleet[f.aircraftId] || null,
+            aircraft: logbookAircraft(f, fleet, liveries),
             callsign: f.callsign || null,
             server: f.server || null,
             durationMin: f.totalTime != null ? Math.round(f.totalTime)

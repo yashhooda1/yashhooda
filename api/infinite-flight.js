@@ -15,6 +15,8 @@
 //   UPSTASH_REDIS_REST_URL   (already set on this project)
 //   UPSTASH_REDIS_REST_TOKEN (already set on this project)
 
+import AIRPORT_CITIES from "../lib/airport-cities.js";
+
 const API = "https://api.infiniteflight.com/public/v2";
 // Accepts either env var name — INFINITE_FLIGHT_API_KEY is what's set on Vercel.
 const IF_KEY = process.env.INFINITE_FLIGHT_API_KEY || process.env.IF_API_KEY;
@@ -130,6 +132,32 @@ function endpointsFrom(leaves) {
     leaves[leaves.length - 1] ||
     null;
   return { origin, dest: dest === origin ? null : dest };
+}
+
+/* ---------------------------------------------------------- city names */
+
+// "KIAH" -> "Houston". Overrides win over the OurAirports table (lib/airport-cities.js),
+// e.g. Sugar Land Regional is listed under Houston but reads better as Houston-Sugar Land.
+const CITY_OVERRIDES = {
+  KSGR: "Houston-Sugar Land",
+  EDDF: "Frankfurt",
+};
+function cityOf(icao) {
+  const k = String(icao || "").trim().toUpperCase();
+  if (!isIcao(k)) return null;
+  return CITY_OVERRIDES[k] || AIRPORT_CITIES[k] || null;
+}
+
+// Adds city names to a live / last-flight payload without touching what's cached.
+function withCities(p) {
+  if (!p || typeof p !== "object") return p;
+  const out = { ...p };
+  if (p.origin && typeof p.origin === "object") out.origin = { ...p.origin, city: cityOf(p.origin.icao) };
+  if (p.destination && typeof p.destination === "object") out.destination = { ...p.destination, city: cityOf(p.destination.icao) };
+  if (Array.isArray(p.waypoints)) {
+    out.waypoints = p.waypoints.map((w) => (w && isIcao(w.name) ? { ...w, city: cityOf(w.name) } : w));
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------ fleet names */
@@ -535,7 +563,12 @@ async function handleLogbook(res) {
     await rSet(KEY_LOGBOOK, payload, 300);
   }
   res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
-  return res.status(200).json(payload);
+  return res.status(200).json({
+    ...payload,
+    flights: (payload.flights || []).map((f) => ({
+      ...f, originCity: cityOf(f.origin), destinationCity: cityOf(f.destination),
+    })),
+  });
 }
 
 async function handleReplay(res, id) {
@@ -553,7 +586,11 @@ async function handleReplay(res, id) {
   res.setHeader("Cache-Control", recent
     ? "public, s-maxage=20, stale-while-revalidate=60"
     : "public, s-maxage=3600, stale-while-revalidate=86400");
-  return res.status(200).json({ id, ...(meta || {}), samples });
+  return res.status(200).json({
+    id, ...(meta || {}),
+    originCity: cityOf(meta && meta.origin), destinationCity: cityOf(meta && meta.destination),
+    samples,
+  });
 }
 
 /* -------------------------------------------------------------- handlers */
@@ -673,7 +710,7 @@ export default async function handler(req, res) {
   const cached = await rGet(KEY_LIVE);
   if (cached) {
     res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=45");
-    return res.status(200).json({ ...cached, cached: true });
+    return res.status(200).json(withCities({ ...cached, cached: true }));
   }
 
   try {
@@ -685,7 +722,7 @@ export default async function handler(req, res) {
       // Keep a copy so the site still has something to show after landing.
       await rSet(KEY_LAST, { ...payload, status: "last", endedAt: null }, 60 * 60 * 24 * 60);
       res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=45");
-      return res.status(200).json(payload);
+      return res.status(200).json(withCities(payload));
     }
 
     // Not airborne online. Show whichever record is newer: the last live flight
@@ -704,11 +741,11 @@ export default async function handler(req, res) {
 
     await rSet(KEY_LIVE, payload, 60);
     res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
-    return res.status(200).json(payload);
+    return res.status(200).json(withCities(payload));
   } catch (e) {
     const fallback = (await rGet(KEY_LAST)) || (await rGet(KEY_MANUAL));
     if (fallback) {
-      return res.status(200).json({ ...fallback, status: "last", degraded: e.message });
+      return res.status(200).json(withCities({ ...fallback, status: "last", degraded: e.message }));
     }
     return res.status(502).json({ error: e.message });
   }

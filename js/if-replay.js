@@ -23,6 +23,10 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  // "Houston (KIAH)" when the API knows the city (lib/airport-cities.js), else just the ICAO
+  function apt(icao, city) { return city ? city + " (" + (icao || "????") + ")" : (icao || "????"); }
+  // knots + statute mph: "421 kt (484 mph)"
+  function ktMph(kt) { return kt == null || isNaN(kt) ? "—" : Math.round(kt).toLocaleString() + " kt (" + Math.round(kt * 1.15078).toLocaleString() + " mph)"; }
   function num(v, suf) { return v == null || isNaN(v) ? "—" : Math.round(v).toLocaleString() + (suf || ""); }
   function pad(n) { return String(n).padStart(2, "0"); }
   function hm(min) {
@@ -75,7 +79,7 @@
       return;
     }
     box.innerHTML = flights.map(function (f) {
-      var o = f.origin || "????", d = f.destination || "????";
+      var o = apt(f.origin, f.originCity), d = apt(f.destination, f.destinationCity);
       var tag = f.inProgress ? '<span class="tag live">live</span>'
         : f.source === "offline" ? '<span class="tag">solo</span>' : "";
       var act = f.replayId
@@ -168,7 +172,7 @@
     flownLine = L.polyline([], { color: "#ffb020", weight: 3, opacity: 0.95, lineJoin: "round" }).addTo(map);
     mapLayers.push(flownLine);
     [["origin", S[0]], ["destination", S[S.length - 1]]].forEach(function (p) {
-      var name = meta[p[0]];
+      var name = meta[p[0]] ? apt(meta[p[0]], meta[p[0] + "City"]) : null;
       var c = L.circleMarker([p[1][1], p[1][2]], { radius: 4.5, color: "#e6ebf0", fillColor: "#e6ebf0", fillOpacity: 1, weight: 1 });
       if (name) c.bindTooltip(esc(name), { permanent: true, direction: "top", className: "if-tip" });
       mapLayers.push(c.addTo(map));
@@ -203,7 +207,7 @@
       g += '<line x1="' + (W / 6) * k + '" y1="0" x2="' + (W / 6) * k + '" y2="' + H + '" stroke="#1a2027"/>';
       g += '<line x1="0" y1="' + (H / 5) * k + '" x2="' + W + '" y2="' + (H / 5) * k + '" stroke="#1a2027"/>';
     }
-    function apt(s, name) {
+    function aptMark(s, name) {
       if (!name) return "";
       var x = svgProj.x(s[2]), y = svgProj.y(s[1]);
       return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5" fill="#e6ebf0"/>' +
@@ -212,7 +216,8 @@
     el.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flight replay map">' + g +
       '<polyline points="' + pts + '" fill="none" stroke="#7d8894" stroke-width="1.5" stroke-dasharray="5 6"/>' +
       '<polyline id="ifr-svg-flown" fill="none" stroke="#ffb020" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
-      apt(S[0], meta.origin) + apt(S[S.length - 1], meta.origin === meta.destination ? null : meta.destination) +
+      aptMark(S[0], meta.origin && apt(meta.origin, meta.originCity)) +
+      aptMark(S[S.length - 1], meta.origin === meta.destination || !meta.destination ? null : apt(meta.destination, meta.destinationCity)) +
       '<g id="ifr-svg-plane">' + PLANE.replace("<path", '<path transform="scale(1.4)"') + "</g></svg>";
     svgFlown = el.querySelector("#ifr-svg-flown");
     svgPlane = el.querySelector("#ifr-svg-plane");
@@ -276,7 +281,7 @@
     $("ifr-time").textContent = localClock(tAbs) + " · " + zClock(tAbs);
     $("ifr-elapsed").textContent = hms(cur / 1000);
     $("ifr-alt").textContent = num(p.alt, " ft");
-    $("ifr-gs").textContent = num(p.gs, " kt");
+    $("ifr-gs").textContent = ktMph(p.gs);
     var vsEl = $("ifr-vs");
     vsEl.textContent = Math.abs(p.vs) < 100 ? "level" : (p.vs > 0 ? "↑ " : "↓ ") + num(Math.abs(p.vs), " fpm");
     vsEl.className = "if-v" + (p.vs >= 100 ? " up" : p.vs <= -100 ? " down" : "");
@@ -301,7 +306,7 @@
       var now = performance.now();
       if (now - lastLabel > 200 || !playing) {
         lastLabel = now;
-        planeMk.setTooltipContent(esc(meta.callsign || "") + " " + esc(meta.aircraft || "") + "<br>" + num(p.alt, " ft") + " · " + num(p.gs, " kt"));
+        planeMk.setTooltipContent(esc(meta.callsign || "") + " " + esc(meta.aircraft || "") + "<br>" + num(p.alt, " ft") + " · " + ktMph(p.gs));
       }
       if (follow && (now - lastPan > 400 || !playing)) { lastPan = now; map.panTo([p.lat, p.lon], { animate: false }); }
     } else if (svgPlane && svgProj) {
@@ -322,8 +327,8 @@
       var cg = $("ifr-cur-g"); if (cg) { cg.setAttribute("cx", x); cg.setAttribute("cy", chartScale.yg(p.gs || 0)); }
       var ct = $("ifr-cur-t");
       if (ct) {
-        ct.setAttribute("x", Math.max(CH.L + 70, Math.min(CH.W - CH.R - 70, +x)));
-        ct.innerHTML = '<tspan fill="#38d17a">' + num(p.alt, " ft") + '</tspan><tspan fill="#cfe0f5"> | </tspan><tspan fill="#facc15">' + num(p.gs, " kt") + "</tspan>";
+        ct.setAttribute("x", Math.max(CH.L + 110, Math.min(CH.W - CH.R - 110, +x)));
+        ct.innerHTML = '<tspan fill="#38d17a">' + num(p.alt, " ft") + '</tspan><tspan fill="#cfe0f5"> | </tspan><tspan fill="#facc15">' + ktMph(p.gs) + "</tspan>";
       }
     }
   }
@@ -391,7 +396,7 @@
         for (var i = 1; i < S.length; i++) CUM.push(CUM[i - 1] + nmDist(S[i - 1][1], S[i - 1][2], S[i][1], S[i][2]));
         T0 = S[0][0]; T = S[S.length - 1][0] - T0; cur = 0; lastIdx = -1;
 
-        $("ifr-title").textContent = (d.origin || "????") + " → " + (d.destination || "????") + " · " +
+        $("ifr-title").textContent = apt(d.origin, d.originCity) + " → " + apt(d.destination, d.destinationCity) + " · " +
           (d.aircraft || "aircraft") + (d.callsign ? " · " + d.callsign : "") + " · " + day(T0);
 
         var el = $("ifr-map");

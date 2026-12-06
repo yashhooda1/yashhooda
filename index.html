@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/css/docshield.css" />
     <link rel="stylesheet" href="/css/elections.css" />
     <link rel="stylesheet" href="/css/flight-log.css" />
+    <link rel="stylesheet" href="/css/if-replay.css" />
     <link rel="stylesheet" href="/css/watch-compare.css" />
     <link rel="stylesheet" href="/css/watch-pair.css" />
     <script>
@@ -5250,6 +5251,72 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 <div class="if-map" id="if-map"></div>
                 <div class="if-wpts" id="if-wpts"></div>
                 <div class="if-note" id="if-track-note"></div>
+
+                <!-- Infinite Flight logbook + replay — rendered by /js/if-replay.js (styles: /css/if-replay.css) -->
+                <div id="if-logreplay" aria-live="off">
+                    <div class="ifr-block">
+                        <div class="ifr-head">
+                            <h3>Logbook</h3>
+                            <span class="ifr-sub">Last 5 Infinite Flight flights</span>
+                        </div>
+                        <div class="ifr-logwrap" id="ifr-logwrap">
+                            <table class="ifr-log">
+                                <thead>
+                                    <tr><th>Date</th><th>Route</th><th>Aircraft</th><th>Callsign</th><th class="num">Time</th><th>Server</th><th><span class="fl-sr">Replay</span></th></tr>
+                                </thead>
+                                <tbody id="ifr-logbody">
+                                    <tr><td colspan="7" class="dim">Loading logbook…</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="ifr-src" id="ifr-src"></p>
+                    </div>
+
+                    <div class="ifr-block" id="ifr-replay" hidden tabindex="-1">
+                        <div class="ifr-head">
+                            <h3>Flight Replay</h3>
+                            <span class="ifr-sub" id="ifr-title"></span>
+                        </div>
+
+                        <div class="if-strip ifr-strip">
+                            <div class="if-cell"><span class="if-k">Time</span><div class="if-v" id="ifr-time">—</div></div>
+                            <div class="if-cell"><span class="if-k">Elapsed</span><div class="if-v" id="ifr-elapsed">—</div></div>
+                            <div class="if-cell"><span class="if-k">Altitude</span><div class="if-v" id="ifr-alt">—</div></div>
+                            <div class="if-cell"><span class="if-k">Ground speed</span><div class="if-v" id="ifr-gs">—</div></div>
+                            <div class="if-cell"><span class="if-k">Vertical speed</span><div class="if-v" id="ifr-vs">—</div></div>
+                            <div class="if-cell"><span class="if-k">Heading</span><div class="if-v" id="ifr-hdg">—</div></div>
+                            <div class="if-cell"><span class="if-k">Position</span><div class="if-v" id="ifr-pos">—</div></div>
+                            <div class="if-cell"><span class="if-k">Distance flown</span><div class="if-v" id="ifr-dist">—</div></div>
+                        </div>
+
+                        <div class="if-map ifr-map" id="ifr-map"></div>
+
+                        <div class="ifr-bar" role="group" aria-label="Replay controls">
+                            <button type="button" class="ifr-btn primary" id="ifr-playbtn" aria-label="Play replay">&#9654; Play</button>
+                            <button type="button" class="ifr-btn" id="ifr-back" aria-label="Back one minute">&minus;1 min</button>
+                            <button type="button" class="ifr-btn" id="ifr-fwd" aria-label="Forward one minute">+1 min</button>
+                            <span class="ifr-seg-k">Speed</span>
+                            <span class="ifr-seg">
+                                <button type="button" class="ifr-btn" data-speed="1">1&times;</button>
+                                <button type="button" class="ifr-btn" data-speed="10">10&times;</button>
+                                <button type="button" class="ifr-btn" data-speed="30">30&times;</button>
+                                <button type="button" class="ifr-btn" data-speed="60">60&times;</button>
+                                <button type="button" class="ifr-btn" data-speed="120">120&times;</button>
+                            </span>
+                            <button type="button" class="ifr-btn" id="ifr-loop" aria-pressed="false">Loop</button>
+                            <button type="button" class="ifr-btn" id="ifr-follow" aria-pressed="false">Follow</button>
+                            <span class="ifr-clock" id="ifr-clock">T+0:00:00</span>
+                        </div>
+                        <input type="range" class="ifr-scrub" id="ifr-scrub" min="0" max="1000" value="0" step="1" aria-label="Replay position">
+
+                        <div class="ifr-chart" id="ifr-chart"></div>
+                        <div class="ifr-legend">
+                            <span><i style="background:#38d17a"></i>Altitude (ft)</span>
+                            <span><i style="background:#facc15"></i>Ground speed (kt)</span>
+                            <span>Drag the chart or slider to scrub · Space plays/pauses · &larr;/&rarr; steps a minute</span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
         </div><!-- /.journey-wrap -->      
@@ -18228,6 +18295,7 @@ if (buildlogSection) buildlogObserver.observe(buildlogSection);
 <script src="/js/elections.js" defer></script>
 <script src="/js/elections-races.js" defer></script>
 <script src="/js/flight-log.js" defer></script>
+<script src="/js/if-replay.js" defer></script>
 <script src="/js/watch-pair.js" defer></script>
 </body>
 </html>

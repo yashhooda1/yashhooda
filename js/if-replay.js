@@ -1,0 +1,465 @@
+/* js/if-replay.js — Infinite Flight logbook (last 5 flights) + FlightAware-style replay.
+ *
+ * Data:  GET /api/infinite-flight?view=logbook   -> { flights:[...], source }
+ *        GET /api/infinite-flight?replay=<id>    -> { samples:[[epochMs, lat, lon, altFt, gsKts, trk]], ... }
+ *
+ * The replay interpolates between recorded fixes, so the aircraft moves smoothly at any
+ * playback speed, and the altitude / ground-speed profile follows the same clock.
+ * Leaflet map on desktop (same CARTO tiles as the live panel), inline SVG on phones.
+ */
+(function () {
+  "use strict";
+
+  var EP = "/api/infinite-flight";
+  var SPEEDS = [1, 10, 30, 60, 120];
+  var $ = function (id) { return document.getElementById(id); };
+  var host = $("if-logreplay");
+  if (!host) return;
+
+  /* ------------------------------------------------ helpers */
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function num(v, suf) { return v == null || isNaN(v) ? "—" : Math.round(v).toLocaleString() + (suf || ""); }
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function hm(min) {
+    if (min == null) return "—";
+    return Math.floor(min / 60) + "h " + pad(Math.round(min % 60)) + "m";
+  }
+  function hms(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    return Math.floor(sec / 3600) + ":" + pad(Math.floor((sec % 3600) / 60)) + ":" + pad(sec % 60);
+  }
+  function localClock(ms) { var d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); }
+  function zClock(ms) { var d = new Date(ms); return pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + "Z"; }
+  function day(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return "—";
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  var RAD = Math.PI / 180, R_NM = 3440.065;
+  function nmDist(a1, o1, a2, o2) {
+    var dLat = (a2 - a1) * RAD, dLon = (o2 - o1) * RAD;
+    var h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(a1 * RAD) * Math.cos(a2 * RAD) * Math.pow(Math.sin(dLon / 2), 2);
+    return 2 * R_NM * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function bearing(a1, o1, a2, o2) {
+    var y = Math.sin((o2 - o1) * RAD) * Math.cos(a2 * RAD);
+    var x = Math.cos(a1 * RAD) * Math.sin(a2 * RAD) - Math.sin(a1 * RAD) * Math.cos(a2 * RAD) * Math.cos((o2 - o1) * RAD);
+    return (Math.atan2(y, x) / RAD + 360) % 360;
+  }
+  function lerpAngle(a, b, f) { var d = ((b - a + 540) % 360) - 180; return (a + d * f + 360) % 360; }
+  function niceMax(v) {
+    if (!v || v <= 0) return 1000;
+    var p = Math.pow(10, Math.floor(Math.log10(v)));
+    var steps = [1, 2, 2.5, 5, 10];
+    for (var i = 0; i < steps.length; i++) if (steps[i] * p >= v * 1.05) return steps[i] * p;
+    return 10 * p;
+  }
+
+  var PLANE = '<path d="M0,-10 C-0.8,-10 -1.5,-9.2 -1.5,-7.5 L-1.5,-2.5 L-9,3 L-9,5 L-1.5,2 L-1.5,7 L-4,8.5 L-4,10 L0,9 L4,10 L4,8.5 L1.5,7 L1.5,2 L9,5 L9,3 L1.5,-2.5 L1.5,-7.5 C1.5,-9.2 0.8,-10 0,-10 Z" fill="#38d17a" stroke="#0d1114" stroke-width="0.8"/>';
+
+  /* ------------------------------------------------ logbook */
+
+  var flights = [], selectedId = null;
+
+  function renderLog(data) {
+    flights = (data && data.flights) || [];
+    var box = $("ifr-logbody");
+    if (!flights.length) {
+      $("ifr-logwrap").innerHTML = '<div class="ifr-empty">No flights logged yet — the logbook fills in after the next Infinite Flight session.</div>';
+      return;
+    }
+    box.innerHTML = flights.map(function (f) {
+      var o = f.origin || "????", d = f.destination || "????";
+      var tag = f.inProgress ? '<span class="tag live">live</span>'
+        : f.source === "offline" ? '<span class="tag">solo</span>' : "";
+      var act = f.replayId
+        ? '<button type="button" class="ifr-play" data-id="' + esc(f.replayId) + '" aria-label="Replay ' + esc(o + " to " + d) + '">&#9654; Replay</button>'
+        : '<span class="dim" title="No position track was recorded for this flight">no track</span>';
+      return '<tr data-id="' + esc(f.replayId || "") + '"' + (f.replayId && f.replayId === selectedId ? ' class="on"' : "") + '>' +
+        '<td class="c-date" data-k="Date">' + esc(day(f.date)) + '</td>' +
+        '<td class="c-route">' + esc(o) + '<span class="arrow">→</span>' + esc(d) + tag + '</td>' +
+        '<td data-k="Aircraft">' + esc(f.aircraft || "—") + '</td>' +
+        '<td data-k="Callsign">' + esc(f.callsign || "—") + '</td>' +
+        '<td class="num" data-k="Time">' + esc(hm(f.durationMin)) + '</td>' +
+        '<td class="dim" data-k="Server">' + esc((f.server || "—").replace(/ Server$/i, "")) + '</td>' +
+        '<td class="c-act">' + act + '</td></tr>';
+    }).join("");
+
+    $("ifr-src").textContent = data.source === "if"
+      ? "Logbook from the Infinite Flight Live API. Replays use the position track recorded during each flight."
+      : "Flights recorded by this site while they were in the air.";
+
+    // Pre-load the newest replayable flight (paused) so the replay panel is never empty.
+    if (!selectedId) {
+      var first = flights.find(function (f) { return f.replayId; });
+      if (first) loadReplay(first.replayId, false);
+    }
+  }
+
+  function loadLog() {
+    fetch(EP + "?view=logbook", { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d.error) throw new Error(d.error); renderLog(d); })
+      .catch(function () {
+        $("ifr-logwrap").innerHTML = '<div class="ifr-empty">Logbook unavailable right now.</div>';
+      });
+  }
+
+  host.addEventListener("click", function (e) {
+    var b = e.target.closest(".ifr-play");
+    if (!b) return;
+    loadReplay(b.getAttribute("data-id"), true);
+    var rp = $("ifr-replay");
+    if (rp && rp.scrollIntoView) rp.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  /* ------------------------------------------------ replay state */
+
+  var S = [], CUM = [], T0 = 0, T = 0, cur = 0, playing = false, speed = 30, loop = false, follow = false;
+  var raf = null, lastNow = 0, lastIdx = -1, lastLabel = 0, lastPan = 0, meta = {};
+  var map = null, mapLayers = [], flownLine = null, planeMk = null, useLeaflet = false;
+  var svgFlown = null, svgPlane = null, svgProj = null;
+
+  function sampleAt(tAbs) {
+    var lo = 0, hi = S.length - 1;
+    if (tAbs <= S[0][0]) return interp(0, 0);
+    if (tAbs >= S[hi][0]) return interp(hi - 1, 1);
+    while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (S[mid][0] <= tAbs) lo = mid; else hi = mid; }
+    return interp(lo, (tAbs - S[lo][0]) / ((S[lo + 1][0] - S[lo][0]) || 1));
+  }
+  function interp(i, f) {
+    var a = S[i], b = S[i + 1] || a;
+    var lat = a[1] + (b[1] - a[1]) * f, lon = a[2] + (b[2] - a[2]) * f;
+    var alt = a[3] == null ? null : a[3] + ((b[3] == null ? a[3] : b[3]) - a[3]) * f;
+    var gs = a[4] == null ? null : a[4] + ((b[4] == null ? a[4] : b[4]) - a[4]) * f;
+    var brg = (a[1] === b[1] && a[2] === b[2]) ? null : bearing(a[1], a[2], b[1], b[2]);
+    var ta = a[5] != null ? a[5] : brg, tb = b[5] != null ? b[5] : ta;
+    var trk = ta == null ? 0 : lerpAngle(ta, tb == null ? ta : tb, f);
+    var dtMin = (b[0] - a[0]) / 60000;
+    var vs = dtMin > 0 && a[3] != null && b[3] != null ? (b[3] - a[3]) / dtMin : 0;
+    return { i: i, lat: lat, lon: lon, alt: alt, gs: gs, trk: trk, vs: vs, dist: CUM[i] + (CUM[i + 1] != null ? (CUM[i + 1] - CUM[i]) * f : 0) };
+  }
+
+  /* ------------------------------------------------ map: Leaflet */
+
+  function planeIcon() {
+    return L.divIcon({ className: "ifr-plane", iconSize: [30, 30], iconAnchor: [15, 15],
+      html: '<svg width="30" height="30" viewBox="-15 -15 30 30">' + PLANE + "</svg>" });
+  }
+
+  function buildLeaflet(el) {
+    if (!map) {
+      el.innerHTML = "";
+      map = L.map(el, { zoomControl: true, attributionControl: false, scrollWheelZoom: false });
+      L.tileLayer(window.CARTO_DARK || "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+        { maxZoom: 13, attribution: "&copy; OpenStreetMap, &copy; CARTO" }).addTo(map);
+      L.control.attribution({ prefix: false }).addTo(map);
+    }
+    mapLayers.forEach(function (l) { map.removeLayer(l); });
+    mapLayers = [];
+    var all = S.map(function (s) { return [s[1], s[2]]; });
+    mapLayers.push(L.polyline(all, { color: "#7d8894", weight: 1.5, dashArray: "5 6", opacity: 0.8 }).addTo(map));
+    flownLine = L.polyline([], { color: "#ffb020", weight: 3, opacity: 0.95, lineJoin: "round" }).addTo(map);
+    mapLayers.push(flownLine);
+    [["origin", S[0]], ["destination", S[S.length - 1]]].forEach(function (p) {
+      var name = meta[p[0]];
+      var c = L.circleMarker([p[1][1], p[1][2]], { radius: 4.5, color: "#e6ebf0", fillColor: "#e6ebf0", fillOpacity: 1, weight: 1 });
+      if (name) c.bindTooltip(esc(name), { permanent: true, direction: "top", className: "if-tip" });
+      mapLayers.push(c.addTo(map));
+    });
+    planeMk = L.marker(all[0], { icon: planeIcon(), zIndexOffset: 1000 })
+      .bindTooltip("", { permanent: true, direction: "right", offset: [14, 0], className: "ifr-label" })
+      .addTo(map);
+    mapLayers.push(planeMk);
+    map.fitBounds(all, { padding: [30, 30] });
+    setTimeout(function () { if (map) map.invalidateSize(); }, 0);
+  }
+
+  /* ------------------------------------------------ map: SVG (phones) */
+
+  function buildSvg(el) {
+    if (map) { map.remove(); map = null; mapLayers = []; }
+    var W = 800, H = 420, PAD = 30;
+    var lats = S.map(function (s) { return s[1]; }), lons = S.map(function (s) { return s[2]; });
+    var minLat = Math.min.apply(null, lats), maxLat = Math.max.apply(null, lats);
+    var minLon = Math.min.apply(null, lons), maxLon = Math.max.apply(null, lons);
+    var latSpan = Math.max(maxLat - minLat, 0.1), lonSpan = Math.max(maxLon - minLon, 0.1);
+    var cosLat = Math.cos(((minLat + maxLat) / 2) * RAD), target = (W - 2 * PAD) / (H - 2 * PAD);
+    if ((lonSpan * cosLat) / latSpan < target) lonSpan = (target * latSpan) / cosLat; else latSpan = (lonSpan * cosLat) / target;
+    var cLat = (minLat + maxLat) / 2, cLon = (minLon + maxLon) / 2;
+    svgProj = {
+      x: function (lon) { return PAD + ((lon - (cLon - lonSpan / 2)) / lonSpan) * (W - 2 * PAD); },
+      y: function (lat) { return H - PAD - ((lat - (cLat - latSpan / 2)) / latSpan) * (H - 2 * PAD); }
+    };
+    var pts = S.map(function (s) { return svgProj.x(s[2]).toFixed(1) + "," + svgProj.y(s[1]).toFixed(1); }).join(" ");
+    var g = "";
+    for (var k = 1; k < 6; k++) {
+      g += '<line x1="' + (W / 6) * k + '" y1="0" x2="' + (W / 6) * k + '" y2="' + H + '" stroke="#1a2027"/>';
+      g += '<line x1="0" y1="' + (H / 5) * k + '" x2="' + W + '" y2="' + (H / 5) * k + '" stroke="#1a2027"/>';
+    }
+    function apt(s, name) {
+      if (!name) return "";
+      var x = svgProj.x(s[2]), y = svgProj.y(s[1]);
+      return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5" fill="#e6ebf0"/>' +
+        '<text x="' + (x + 8).toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" fill="#e6ebf0" font-family="Space Mono, monospace" font-size="14">' + esc(name) + "</text>";
+    }
+    el.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flight replay map">' + g +
+      '<polyline points="' + pts + '" fill="none" stroke="#7d8894" stroke-width="1.5" stroke-dasharray="5 6"/>' +
+      '<polyline id="ifr-svg-flown" fill="none" stroke="#ffb020" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
+      apt(S[0], meta.origin) + apt(S[S.length - 1], meta.origin === meta.destination ? null : meta.destination) +
+      '<g id="ifr-svg-plane">' + PLANE.replace("<path", '<path transform="scale(1.4)"') + "</g></svg>";
+    svgFlown = el.querySelector("#ifr-svg-flown");
+    svgPlane = el.querySelector("#ifr-svg-plane");
+  }
+
+  /* ------------------------------------------------ profile chart */
+
+  var CH = { W: 800, H: 180, L: 56, R: 52, T: 22, B: 30 }, chartScale = null;
+
+  function buildChart() {
+    var el = $("ifr-chart");
+    var maxAlt = 0, maxGs = 0;
+    S.forEach(function (s) { if (s[3] > maxAlt) maxAlt = s[3]; if (s[4] > maxGs) maxGs = s[4]; });
+    var aMax = niceMax(maxAlt), gMax = niceMax(maxGs);
+    var iw = CH.W - CH.L - CH.R, ih = CH.H - CH.T - CH.B;
+    chartScale = {
+      x: function (tAbs) { return CH.L + ((tAbs - T0) / (T || 1)) * iw; },
+      ya: function (a) { return CH.T + ih - (a / aMax) * ih; },
+      yg: function (g) { return CH.T + ih - (g / gMax) * ih; },
+      t: function (px) { return Math.max(0, Math.min(T, ((px - CH.L) / iw) * T)); }
+    };
+    var grid = "";
+    for (var k = 0; k <= 4; k++) {
+      var y = CH.T + (ih / 4) * k;
+      grid += '<line x1="' + CH.L + '" x2="' + (CH.W - CH.R) + '" y1="' + y + '" y2="' + y + '" stroke="#1e3354" stroke-dasharray="' + (k === 4 ? "0" : "4 4") + '"/>';
+      grid += '<text x="' + (CH.L - 6) + '" y="' + (y + 3) + '" text-anchor="end" fill="#8fb4e6" font-size="10">' + Math.round(aMax * (1 - k / 4)).toLocaleString() + "</text>";
+      grid += '<text x="' + (CH.W - CH.R + 6) + '" y="' + (y + 3) + '" fill="#8fb4e6" font-size="10">' + Math.round(gMax * (1 - k / 4)) + "</text>";
+    }
+    function path(ix, sy) {
+      return S.map(function (s, i) { return (i ? "L" : "M") + chartScale.x(s[0]).toFixed(1) + "," + sy(s[ix] || 0).toFixed(1); }).join("");
+    }
+    el.innerHTML = '<svg viewBox="0 0 ' + CH.W + " " + CH.H + '" font-family="Space Mono, monospace" aria-label="Altitude and ground speed profile">' + grid +
+      '<text x="12" y="' + (CH.T + ih / 2) + '" fill="#8fb4e6" font-size="10" transform="rotate(-90 12 ' + (CH.T + ih / 2) + ')" text-anchor="middle">ALTITUDE (FT)</text>' +
+      '<text x="' + (CH.W - 8) + '" y="' + (CH.T + ih / 2) + '" fill="#8fb4e6" font-size="10" transform="rotate(90 ' + (CH.W - 8) + " " + (CH.T + ih / 2) + ')" text-anchor="middle">GROUND SPEED (KT)</text>' +
+      '<path d="' + path(3, chartScale.ya) + '" fill="none" stroke="#38d17a" stroke-width="2"/>' +
+      '<path d="' + path(4, chartScale.yg) + '" fill="none" stroke="#facc15" stroke-width="1.6"/>' +
+      '<text x="' + CH.L + '" y="' + (CH.H - 10) + '" fill="#cfe0f5" font-size="10">' + esc(localClock(T0).slice(0, 5)) + " local · " + zClock(T0) + "</text>" +
+      '<text x="' + (CH.W - CH.R) + '" y="' + (CH.H - 10) + '" fill="#cfe0f5" font-size="10" text-anchor="end">' + esc(localClock(T0 + T).slice(0, 5)) + " local · " + zClock(T0 + T) + "</text>" +
+      '<line id="ifr-cur" y1="' + (CH.T - 6) + '" y2="' + (CH.T + ih) + '" stroke="#fff" stroke-width="1.5"/>' +
+      '<circle id="ifr-cur-a" r="3.5" fill="#38d17a"/><circle id="ifr-cur-g" r="3.5" fill="#facc15"/>' +
+      '<text id="ifr-cur-t" y="' + (CH.T - 9) + '" font-size="11" text-anchor="middle"></text>' +
+      "</svg>";
+  }
+
+  function seekFromPointer(e) {
+    var svg = $("ifr-chart").querySelector("svg");
+    if (!svg || !chartScale) return;
+    var r = svg.getBoundingClientRect();
+    var px = ((e.clientX - r.left) / r.width) * CH.W;
+    cur = chartScale.t(px);
+    draw();
+  }
+
+  /* ------------------------------------------------ draw one frame */
+
+  function draw() {
+    if (!S.length) return;
+    var tAbs = T0 + cur, p = sampleAt(tAbs);
+
+    // strip readouts
+    $("ifr-time").textContent = localClock(tAbs) + " · " + zClock(tAbs);
+    $("ifr-elapsed").textContent = hms(cur / 1000);
+    $("ifr-alt").textContent = num(p.alt, " ft");
+    $("ifr-gs").textContent = num(p.gs, " kt");
+    var vsEl = $("ifr-vs");
+    vsEl.textContent = Math.abs(p.vs) < 100 ? "level" : (p.vs > 0 ? "↑ " : "↓ ") + num(Math.abs(p.vs), " fpm");
+    vsEl.className = "if-v" + (p.vs >= 100 ? " up" : p.vs <= -100 ? " down" : "");
+    $("ifr-hdg").textContent = String(Math.round(p.trk) % 360).padStart(3, "0") + "°";
+    $("ifr-pos").textContent = p.lat.toFixed(4) + ", " + p.lon.toFixed(4);
+    $("ifr-dist").textContent = num(p.dist, " nm");
+
+    // transport
+    $("ifr-clock").innerHTML = "<b>T+" + hms(cur / 1000) + "</b> / " + hms(T / 1000);
+    $("ifr-scrub").value = T ? Math.round((cur / T) * 1000) : 0;
+
+    // map
+    if (useLeaflet && map && planeMk) {
+      if (p.i !== lastIdx) {
+        flownLine.setLatLngs(S.slice(0, p.i + 1).map(function (s) { return [s[1], s[2]]; }).concat([[p.lat, p.lon]]));
+      } else {
+        var ll = flownLine.getLatLngs(); ll[ll.length - 1] = L.latLng(p.lat, p.lon); flownLine.setLatLngs(ll);
+      }
+      planeMk.setLatLng([p.lat, p.lon]);
+      var ic = planeMk.getElement() && planeMk.getElement().querySelector("svg");
+      if (ic) ic.style.transform = "rotate(" + p.trk + "deg)";
+      var now = performance.now();
+      if (now - lastLabel > 200 || !playing) {
+        lastLabel = now;
+        planeMk.setTooltipContent(esc(meta.callsign || "") + " " + esc(meta.aircraft || "") + "<br>" + num(p.alt, " ft") + " · " + num(p.gs, " kt"));
+      }
+      if (follow && (now - lastPan > 400 || !playing)) { lastPan = now; map.panTo([p.lat, p.lon], { animate: false }); }
+    } else if (svgPlane && svgProj) {
+      {
+        svgFlown.setAttribute("points", S.slice(0, p.i + 1).map(function (s) {
+          return svgProj.x(s[2]).toFixed(1) + "," + svgProj.y(s[1]).toFixed(1);
+        }).concat([svgProj.x(p.lon).toFixed(1) + "," + svgProj.y(p.lat).toFixed(1)]).join(" "));
+      }
+      svgPlane.setAttribute("transform", "translate(" + svgProj.x(p.lon).toFixed(1) + "," + svgProj.y(p.lat).toFixed(1) + ") rotate(" + p.trk.toFixed(0) + ")");
+    }
+    lastIdx = p.i;
+
+    // chart cursor
+    if (chartScale) {
+      var x = chartScale.x(tAbs).toFixed(1);
+      var c = $("ifr-cur"); if (c) { c.setAttribute("x1", x); c.setAttribute("x2", x); }
+      var ca = $("ifr-cur-a"); if (ca) { ca.setAttribute("cx", x); ca.setAttribute("cy", chartScale.ya(p.alt || 0)); }
+      var cg = $("ifr-cur-g"); if (cg) { cg.setAttribute("cx", x); cg.setAttribute("cy", chartScale.yg(p.gs || 0)); }
+      var ct = $("ifr-cur-t");
+      if (ct) {
+        ct.setAttribute("x", Math.max(CH.L + 70, Math.min(CH.W - CH.R - 70, +x)));
+        ct.innerHTML = '<tspan fill="#38d17a">' + num(p.alt, " ft") + '</tspan><tspan fill="#cfe0f5"> | </tspan><tspan fill="#facc15">' + num(p.gs, " kt") + "</tspan>";
+      }
+    }
+  }
+
+  /* ------------------------------------------------ playback loop */
+
+  function frame(now) {
+    if (!playing) return;
+    var dt = lastNow ? Math.min(now - lastNow, 250) : 0;
+    lastNow = now;
+    cur += dt * speed;
+    if (cur >= T) {
+      if (loop) cur = 0;
+      else { cur = T; setPlaying(false); draw(); return; }
+    }
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+
+  function setPlaying(on) {
+    playing = !!on && S.length > 1;
+    var b = $("ifr-playbtn");
+    b.innerHTML = playing ? "&#10074;&#10074; Pause" : "&#9654; Play";
+    b.setAttribute("aria-label", playing ? "Pause replay" : "Play replay");
+    cancelAnimationFrame(raf);
+    if (playing) {
+      if (cur >= T) cur = 0;
+      lastNow = 0;
+      raf = requestAnimationFrame(frame);
+    }
+  }
+
+  function step(deltaMs) {
+    cur = Math.max(0, Math.min(T, cur + deltaMs));
+    draw();
+  }
+
+  function setSpeed(v) {
+    speed = v;
+    Array.prototype.forEach.call(host.querySelectorAll("[data-speed]"), function (b) {
+      b.setAttribute("aria-pressed", String(+b.getAttribute("data-speed") === v));
+    });
+  }
+
+  /* ------------------------------------------------ load a flight */
+
+  function loadReplay(id, autoplay) {
+    if (!id) return;
+    selectedId = id;
+    Array.prototype.forEach.call(host.querySelectorAll("#ifr-logbody tr"), function (tr) {
+      tr.classList.toggle("on", tr.getAttribute("data-id") === id);
+    });
+    setPlaying(false);
+    var panel = $("ifr-replay");
+    panel.hidden = false;
+    $("ifr-title").textContent = "Loading…";
+
+    fetch(EP + "?replay=" + encodeURIComponent(id), { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.error || !d.samples || d.samples.length < 2) throw new Error(d.error || "No track");
+        meta = d;
+        S = d.samples.slice().sort(function (a, b) { return a[0] - b[0]; });
+        CUM = [0];
+        for (var i = 1; i < S.length; i++) CUM.push(CUM[i - 1] + nmDist(S[i - 1][1], S[i - 1][2], S[i][1], S[i][2]));
+        T0 = S[0][0]; T = S[S.length - 1][0] - T0; cur = 0; lastIdx = -1;
+
+        $("ifr-title").textContent = (d.origin || "????") + " → " + (d.destination || "????") + " · " +
+          (d.aircraft || "aircraft") + (d.callsign ? " · " + d.callsign : "") + " · " + day(T0);
+
+        var el = $("ifr-map");
+        useLeaflet = typeof window.L !== "undefined" && window.innerWidth >= 768;
+        if (useLeaflet) { try { buildLeaflet(el); } catch (e) { useLeaflet = false; } }
+        if (!useLeaflet) buildSvg(el);
+        buildChart();
+        draw();
+        if (autoplay) setPlaying(true);
+      })
+      .catch(function () {
+        $("ifr-title").textContent = "No recorded track for this flight.";
+        S = [];
+      });
+  }
+
+  /* ------------------------------------------------ controls */
+
+  host.addEventListener("click", function (e) {
+    var t = e.target.closest("button");
+    if (!t || !host.contains(t)) return;
+    if (t.id === "ifr-playbtn") setPlaying(!playing);
+    else if (t.id === "ifr-back") step(-60000);
+    else if (t.id === "ifr-fwd") step(60000);
+    else if (t.hasAttribute("data-speed")) setSpeed(+t.getAttribute("data-speed"));
+    else if (t.id === "ifr-loop") { loop = !loop; t.setAttribute("aria-pressed", String(loop)); }
+    else if (t.id === "ifr-follow") { follow = !follow; t.setAttribute("aria-pressed", String(follow)); draw(); }
+  });
+
+  $("ifr-scrub").addEventListener("input", function (e) {
+    cur = (e.target.value / 1000) * T;
+    draw();
+  });
+
+  var dragging = false, chartEl = $("ifr-chart");
+  chartEl.addEventListener("pointerdown", function (e) {
+    dragging = true;
+    if (chartEl.setPointerCapture) chartEl.setPointerCapture(e.pointerId);
+    seekFromPointer(e);
+  });
+  chartEl.addEventListener("pointermove", function (e) { if (dragging) seekFromPointer(e); });
+  chartEl.addEventListener("pointerup", function () { dragging = false; });
+  chartEl.addEventListener("pointercancel", function () { dragging = false; });
+
+  // Keyboard: Space = play/pause, ←/→ = ∓1 minute (only while focus is inside the replay)
+  $("ifr-replay").addEventListener("keydown", function (e) {
+    if (e.target.tagName === "INPUT" && e.key !== " ") return;
+    if (e.key === " ") { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); step(-60000); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); step(60000); }
+  });
+
+  document.addEventListener("visibilitychange", function () { if (document.hidden) setPlaying(false); });
+
+  setSpeed(speed);
+
+  /* ------------------------------------------------ start when visible */
+
+  function start() {
+    loadLog();
+    setInterval(function () { if (!document.hidden) loadLog(); }, 5 * 60 * 1000);
+  }
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      if (entries.some(function (e) { return e.isIntersecting; })) { io.disconnect(); start(); }
+    }, { rootMargin: "300px 0px" });
+    io.observe(host);
+  } else {
+    start();
+  }
+})();

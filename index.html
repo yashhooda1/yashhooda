@@ -3561,7 +3561,9 @@
         #if-flight .if-v.route {
           font-size: 1.15rem;
           letter-spacing: 0.06em;
+          white-space: normal;
         }
+        #if-flight .if-v.route .icao { color: var(--strip-dim); font-size: 0.85em; }
         #if-flight .if-v .arrow { color: var(--amber); padding: 0 0.35rem; }
  
         /* progress bar spans the full strip */
@@ -14306,6 +14308,15 @@ window.cpUpdateSignal = function (tab) {
     var h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.pow(Math.sin(dLon / 2), 2);
     return 2 * R_NM * Math.asin(Math.min(1, Math.sqrt(h)));
   }
+  // "KIAH" + "Houston" -> "Houston (KIAH)"; the API adds .city from lib/airport-cities.js
+  function escTxt(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function aptLabel(icao, city) { return city ? city + " (" + icao + ")" : (icao || "????"); }
+  function aptHtml(a) {
+    var icao = (a && a.icao) || "????";
+    return a && a.city ? escTxt(a.city) + ' <span class="icao">(' + escTxt(icao) + ')</span>' : escTxt(icao);
+  }
+  // knots + statute mph: "421 kt (484 mph)"
+  function ktMph(kt) { return kt == null || isNaN(kt) ? "—" : Math.round(kt).toLocaleString() + " kt (" + Math.round(kt * 1.15078).toLocaleString() + " mph)"; }
   function clk(ms) { var t = new Date(ms); return String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0"); }
   function mmss(sec) { sec = Math.max(0, Math.round(sec)); return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"); }
  
@@ -14375,7 +14386,7 @@ window.cpUpdateSignal = function (tab) {
            (isApt ? 4.5 : 2.5) + '" fill="' + (isApt ? "#e6ebf0" : "#5a6672") + '"/>';
       if (isApt) {
         s += '<text x="' + (X(w.lon) + 8).toFixed(1) + '" y="' + (Y(w.lat) - 8).toFixed(1) +
-             '" fill="#e6ebf0" font-family="Space Mono, monospace" font-size="13" letter-spacing="1">' + w.name + '</text>';
+             '" fill="#e6ebf0" font-family="Space Mono, monospace" font-size="13" letter-spacing="1">' + escTxt(aptLabel(w.name, w.city)) + '</text>';
       }
     });
     // aircraft — pulsing range ring + tappable plane (parity with Leaflet popup/ring)
@@ -14425,9 +14436,9 @@ window.cpUpdateSignal = function (tab) {
               : vs < -100 ? "↓ " + Math.abs(Math.round(vs)) + " fpm" : "level");
     return '<div class="if-pop"><h4>' + (data.callsign || "Flight") + '</h4><table>' +
       popRow("Aircraft", data.aircraft || "—") +
-      popRow("Route", (o.icao || "?") + " → " + (d.icao || "?")) +
+      popRow("Route", escTxt(aptLabel(o.icao, o.city)) + " → " + escTxt(aptLabel(d.icao, d.city))) +
       popRow("Altitude", num(p.altitudeFt, " ft")) +
-      popRow("Ground spd", num(p.groundSpeedKts, " kt")) +
+      popRow("Ground spd", ktMph(p.groundSpeedKts)) +
       popRow("Vert spd", vsTxt) +
       popRow("Track", p.trackDeg != null ? Math.round(p.trackDeg) + "°" : "—") +
       popRow("Remaining", data.distanceNm && data.distanceNm.remaining != null ? num(data.distanceNm.remaining, " nm") : "—") +
@@ -14493,7 +14504,7 @@ window.cpUpdateSignal = function (tab) {
            radius: isApt ? 5 : 3, color: isApt ? "#e6ebf0" : "#5a6672",
 
            fillColor: isApt ? "#e6ebf0" : "#5a6672", fillOpacity: 1, weight: 1
-        }).bindTooltip(w.name || "", { permanent: isApt, direction: "top", className: "if-tip" }).addTo(leafletMap)
+        }).bindTooltip(escTxt(isApt ? aptLabel(w.name, w.city) : (w.name || "")), { permanent: isApt, direction: "top", className: "if-tip" }).addTo(leafletMap)
       );
     });
      // aircraft — persistent marker, tweened between polls, click for detail
@@ -14533,7 +14544,7 @@ window.cpUpdateSignal = function (tab) {
     if (!wpts.length) { box.innerHTML = ""; return; }
     box.innerHTML = wpts.map(function (w) {
       var apt = /^[A-Z]{4}$/.test(w.name || "");
-      return '<span class="if-wpt' + (apt ? " apt" : "") + '">' + (w.name || "•") + "</span>";
+      return '<span class="if-wpt' + (apt ? " apt" : "") + '">' + escTxt(apt ? aptLabel(w.name, w.city) : (w.name || "•")) + "</span>";
     }).join("");
   }
  
@@ -14558,15 +14569,13 @@ window.cpUpdateSignal = function (tab) {
       return;
     }
  
-    var o = (data.origin && data.origin.icao) || "????";
-    var d = (data.destination && data.destination.icao) || "????";
-    $("if-route").innerHTML = o + '<span class="arrow">→</span>' + d;
+    $("if-route").innerHTML = aptHtml(data.origin) + '<span class="arrow">→</span>' + aptHtml(data.destination);
     $("if-callsign").textContent = data.callsign || "—";
     $("if-aircraft").textContent = data.aircraft || "—";
  
     var p = data.position || {};
     $("if-alt").textContent = num(p.altitudeFt, " ft");
-    $("if-gs").textContent = num(p.groundSpeedKts, " kt");
+    $("if-gs").textContent = ktMph(p.groundSpeedKts);
     $("if-remaining").textContent =
       data.distanceNm && data.distanceNm.remaining != null
         ? num(data.distanceNm.remaining, " nm")

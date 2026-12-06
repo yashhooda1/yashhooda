@@ -1,0 +1,109 @@
+/* css/if-replay.css — Infinite Flight logbook (last 5 flights) + FlightAware-style replay.
+   Lives inside #if-flight, so it inherits the flight-strip palette (--strip-*, --amber, --live).
+   Rendered by js/if-replay.js from /api/infinite-flight?view=logbook and ?replay=<id>. */
+
+#if-flight .ifr-block { margin-top: 2rem; }
+#if-flight .ifr-head { display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; margin-bottom: .8rem; }
+#if-flight .ifr-head h3 {
+  font-family: "Space Mono", ui-monospace, monospace; font-size: clamp(.95rem, 3vw, 1.1rem);
+  letter-spacing: .12em; text-transform: uppercase; margin: 0; color: var(--strip-ink);
+}
+#if-flight .ifr-sub { font-family: "Space Mono", ui-monospace, monospace; font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--strip-dim); }
+
+/* ---------- logbook ---------- */
+#if-flight .ifr-logwrap { background: var(--strip-bg); border: 1px solid var(--strip-line); border-radius: 3px; overflow-x: auto; }
+#if-flight .ifr-log { width: 100%; border-collapse: collapse; font-family: "Space Mono", ui-monospace, monospace; font-size: .78rem; color: var(--strip-ink); min-width: 680px; }
+#if-flight .ifr-log th {
+  font-size: .58rem; font-weight: 400; letter-spacing: .16em; text-transform: uppercase; color: var(--strip-dim);
+  text-align: left; padding: .6rem .8rem; border-bottom: 1px solid var(--strip-line); white-space: nowrap;
+}
+#if-flight .ifr-log td { padding: .6rem .8rem; border-bottom: 1px solid var(--strip-line); white-space: nowrap; vertical-align: middle; }
+#if-flight .ifr-log tbody tr:last-child td { border-bottom: none; }
+#if-flight .ifr-log tbody tr { transition: background .15s; }
+#if-flight .ifr-log tbody tr:hover { background: #171c22; }
+#if-flight .ifr-log tbody tr.on { background: #1a2018; box-shadow: inset 3px 0 0 var(--live); }
+#if-flight .ifr-log .arrow { color: var(--amber); padding: 0 .3rem; }
+#if-flight .ifr-log .dim { color: var(--strip-dim); }
+#if-flight .ifr-log .num { text-align: right; font-variant-numeric: tabular-nums; }
+#if-flight .ifr-log .tag {
+  font-size: .56rem; letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--strip-line);
+  border-radius: 999px; padding: .05rem .45rem; margin-left: .35rem; color: var(--strip-dim);
+}
+#if-flight .ifr-log .tag.live { color: var(--live); border-color: var(--live); }
+#if-flight .ifr-play {
+  font: inherit; font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; cursor: pointer;
+  background: transparent; color: var(--live); border: 1px solid var(--live); border-radius: 3px; padding: .3rem .6rem;
+}
+#if-flight .ifr-play:hover, #if-flight .ifr-play:focus-visible { background: var(--live); color: #0d1114; outline: none; }
+#if-flight .ifr-empty { padding: 1rem .8rem; font-size: .78rem; color: var(--strip-dim); font-family: "Barlow", system-ui, sans-serif; }
+#if-flight .ifr-src { margin-top: .5rem; font-size: .72rem; color: var(--strip-dim); font-family: "Barlow", system-ui, sans-serif; }
+
+/* logbook → stacked cards on phones */
+@media (max-width: 640px) {
+  #if-flight .ifr-log, #if-flight .ifr-log tbody { display: block; width: 100%; min-width: 0; }
+  #if-flight .ifr-log td { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+  #if-flight .ifr-log thead { display: none; }
+  #if-flight .ifr-log tbody tr { display: flex; flex-wrap: wrap; gap: .3rem .9rem; padding: .7rem .8rem; border-bottom: 1px solid var(--strip-line); }
+  #if-flight .ifr-log tbody tr:last-child { border-bottom: none; }
+  #if-flight .ifr-log td { border: none; padding: 0; flex: 1 1 40%; }
+  #if-flight .ifr-log td[data-k]::before { content: attr(data-k) " "; color: var(--strip-dim); font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; }
+  #if-flight .ifr-log td.c-route { order: -2; flex: 1 1 auto; font-size: .95rem; }
+  #if-flight .ifr-log td.c-act { order: -1; flex: 0 0 auto; text-align: right; }
+  #if-flight .ifr-log td.num { text-align: left; }
+}
+
+/* ---------- replay ---------- */
+#if-flight .if-strip.ifr-strip { grid-template-columns: repeat(4, 1fr); }
+#if-flight .ifr-strip .if-v { font-variant-numeric: tabular-nums; }
+#if-flight .ifr-strip .if-v.up { color: var(--live); }
+#if-flight .ifr-strip .if-v.down { color: var(--amber); }
+#if-flight .if-map.ifr-map { margin-top: .75rem; height: 360px; }
+@media (max-width: 640px) {
+  #if-flight .if-strip.ifr-strip { grid-template-columns: repeat(2, 1fr); }
+  #if-flight .ifr-strip .if-v { white-space: normal; font-size: .85rem; }
+  #if-flight .ifr-strip .if-cell:nth-child(4n) { border-right: 1px solid var(--strip-line); }
+  #if-flight .ifr-strip .if-cell:nth-child(2n) { border-right: none; }
+  #if-flight .if-map.ifr-map { height: 260px; }
+}
+
+/* plane label on the map, FlightAware-style */
+#if-flight .ifr-map .ifr-label {
+  background: rgba(13, 17, 20, .82); color: var(--live); border: 1px solid var(--live); border-radius: 2px;
+  font-family: "Space Mono", ui-monospace, monospace; font-size: .64rem; line-height: 1.35; padding: 2px 6px; box-shadow: none;
+}
+#if-flight .ifr-map .ifr-label::before { display: none; }
+#if-flight .ifr-plane svg { display: block; transition: none; filter: drop-shadow(0 0 3px rgba(0,0,0,.8)); }
+
+/* transport bar */
+#if-flight .ifr-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .6rem;
+  background: var(--strip-bg); border: 1px solid var(--strip-line); border-radius: 3px; padding: .5rem .6rem;
+  font-family: "Space Mono", ui-monospace, monospace;
+}
+#if-flight .ifr-btn {
+  font: inherit; font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
+  background: #1b2128; color: var(--strip-ink); border: 1px solid var(--strip-line); border-radius: 3px;
+  padding: .38rem .65rem; min-height: 32px;
+}
+#if-flight .ifr-btn:hover, #if-flight .ifr-btn:focus-visible { border-color: var(--live); outline: none; }
+#if-flight .ifr-btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; min-width: 6.5rem; }
+#if-flight .ifr-btn[aria-pressed="true"] { background: var(--live); border-color: var(--live); color: #0d1114; }
+#if-flight .ifr-seg { display: inline-flex; border: 1px solid var(--strip-line); border-radius: 3px; overflow: hidden; }
+#if-flight .ifr-seg .ifr-btn { border: none; border-radius: 0; border-right: 1px solid var(--strip-line); }
+#if-flight .ifr-seg .ifr-btn:last-child { border-right: none; }
+#if-flight .ifr-seg-k { font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; color: var(--strip-dim); margin-right: .1rem; }
+#if-flight .ifr-clock { margin-left: auto; font-size: .78rem; color: var(--strip-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#if-flight .ifr-clock b { color: var(--live); font-weight: 400; }
+@media (max-width: 640px) { #if-flight .ifr-clock { margin-left: 0; width: 100%; } }
+
+#if-flight .ifr-scrub { width: 100%; margin: .6rem 0 0; accent-color: var(--live); cursor: pointer; }
+
+/* altitude / speed profile */
+#if-flight .ifr-chart {
+  margin-top: .5rem; background: #0b1a2f; border: 1px solid var(--strip-line); border-radius: 3px;
+  position: relative; touch-action: none; cursor: ew-resize; user-select: none;
+}
+#if-flight .ifr-chart svg { display: block; width: 100%; height: auto; }
+#if-flight .ifr-legend { display: flex; gap: 1rem; margin-top: .4rem; font-family: "Space Mono", ui-monospace, monospace; font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--strip-dim); flex-wrap: wrap; }
+#if-flight .ifr-legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: .35rem; }
+#if-flight .ifr-msg { padding: 1rem; font-size: .8rem; color: var(--strip-dim); font-family: "Barlow", system-ui, sans-serif; }

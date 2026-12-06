@@ -24,6 +24,12 @@ const KEY_LAST = "if:last";        // most recent completed flight            (6
 const KEY_SEEN = "if:seen";        // first-sighting timestamp per flightId   (12h)
 const KEY_FLEET = "if:fleet";      // aircraftId -> name map                  (24h)
 const KEY_MANUAL = "if:manual";    // manually posted offline flight          (60d)
+const KEY_REPLAYS = "if:replays";  // HASH flightId -> replay meta JSON (local logbook + index)
+const KEY_REPLAY = "if:replay:";   // + flightId -> recorded samples           (180d)
+const KEY_UID = "if:uid";          // IF userId for IF_USERNAME                (7d)
+const KEY_LOGBOOK = "if:logbook";  // shaped last-N logbook payload            (5m)
+const REPLAY_TTL = 60 * 60 * 24 * 180;
+const LOGBOOK_SIZE = 5;
 
 /* ------------------------------------------------------------------ redis */
 
@@ -186,6 +192,7 @@ async function buildLivePayload(session, flight) {
       lon: p.longitude,
       alt: p.altitude,
       gs: p.groundSpeed,
+      trk: p.track,
       t: p.date,
     }));
 
@@ -222,6 +229,18 @@ async function buildLivePayload(session, flight) {
     etaSec = Math.round((remainingNm / flight.speed) * 3600);
   }
 
+  // Record the flown track (with altitude / speed / time) so the logbook can
+  // replay this flight after it ends. Best-effort: never blocks the live view.
+  await captureReplay({
+    id: flight.flightId,
+    callsign: flight.callsign || null,
+    aircraft: acName,
+    server: session.name,
+    origin: origin ? origin.name : null,
+    destination: dest ? dest.name : null,
+    startedAt,
+  }, track, flight).catch(() => null);
+
   return {
     status: "live",
     mode: "online",
@@ -255,6 +274,286 @@ async function buildLivePayload(session, flight) {
     progressPct: progressPct == null ? null : Math.round(progressPct),
     updatedAt: new Date().toISOString(),
   };
+}
+
+/* ------------------------------------------------- logbook + replay */
+//
+// GET /api/infinite-flight?view=logbook   -> last 5 flights (IF logbook, merged with
+//                                            flights this endpoint recorded itself)
+// GET /api/infinite-flight?replay=<id>    -> time-stamped samples for one flight
+//
+// Sample format (compact, one array per fix):
+//   [epochMs, lat, lon, altitudeFt, groundSpeedKts, trackDeg]
+// The Live API reports ground speed, not indicated airspeed, so the replay shows GS.
+
+const r5 = (v) => (v == null || isNaN(v) ? null : Math.round(v * 1e5) / 1e5);
+const ri = (v) => (v == null || isNaN(v) ? null : Math.round(v));
+const MAX_SAMPLES = 4000;
+
+function toSample(t, lat, lon, alt, gs, trk) {
+  const ms = typeof t === "number" ? t : Date.parse(t);
+  if (!ms || lat == null || lon == null) return null;
+  return [ms, r5(lat), r5(lon), ri(alt), ri(gs), ri(trk)];
+}
+
+function mergeSamples(a, b) {
+  const byT = new Map();
+  for (const s of [...(a || []), ...(b || [])]) if (s && s[0]) byT.set(s[0], s);
+  let out = [...byT.values()].sort((x, y) => x[0] - y[0]);
+  while (out.length > MAX_SAMPLES) out = out.filter((_, i) => i % 2 === 0 || i === out.length - 1);
+  return out;
+}
+
+function summarize(samples) {
+  let maxAlt = 0, dist = 0;
+  for (let i = 0; i < samples.length; i++) {
+    if (samples[i][3] > maxAlt) maxAlt = samples[i][3];
+    if (i) dist += nm({ lat: samples[i - 1][1], lon: samples[i - 1][2] }, { lat: samples[i][1], lon: samples[i][2] });
+  }
+  const first = samples[0], last = samples[samples.length - 1];
+  return {
+    count: samples.length,
+    maxAltFt: maxAlt,
+    distanceNm: Math.round(dist),
+    startedAt: first ? new Date(first[0]).toISOString() : null,
+    endedAt: last ? new Date(last[0]).toISOString() : null,
+    durationSec: first && last ? Math.round((last[0] - first[0]) / 1000) : null,
+  };
+}
+
+async function hGetMeta(id) {
+  const v = await redis(["HGET", KEY_REPLAYS, id]);
+  if (!v) return null;
+  try { return JSON.parse(v); } catch { return null; }
+}
+
+async function hAllMeta() {
+  const flat = (await redis(["HGETALL", KEY_REPLAYS])) || [];
+  const out = [];
+  for (let i = 0; i + 1 < flat.length; i += 2) {
+    try { out.push({ id: flat[i], ...JSON.parse(flat[i + 1]) }); } catch { /* skip */ }
+  }
+  return out;
+}
+
+async function storeReplay(id, meta, samples) {
+  const merged = mergeSamples(await rGet(KEY_REPLAY + id), samples);
+  const prev = await hGetMeta(id);
+  if (prev && prev.count >= merged.length) return prev;   // nothing new
+  const full = { ...(prev || {}), ...meta, ...summarize(merged) };
+  await rSet(KEY_REPLAY + id, merged, REPLAY_TTL);
+  await redis(["HSET", KEY_REPLAYS, id, JSON.stringify(full)]);
+  await redis(["DEL", KEY_LOGBOOK]);
+  return full;
+}
+
+// Called on every live refresh. Route history (Expert/Training) is merged with
+// the current position, so even the Casual server builds a track over time.
+async function captureReplay(meta, track, flight) {
+  const samples = (track || []).map((p) => toSample(p.t, p.lat, p.lon, p.alt, p.gs, p.trk));
+  samples.push(toSample(
+    flight.lastReport || Date.now(), flight.latitude, flight.longitude,
+    flight.altitude, flight.speed, flight.track ?? flight.heading
+  ));
+  const clean = samples.filter(Boolean);
+  if (!clean.length) return null;
+  return storeReplay(meta.id, meta, clean);
+}
+
+async function ifPost(path, body) {
+  const r = await fetch(`${API}${path}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${IF_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`IF ${path} -> ${r.status}`);
+  const j = await r.json();
+  if (j && typeof j === "object" && "errorCode" in j) {
+    if (j.errorCode !== 0) throw new Error(`IF ${path} errorCode ${j.errorCode}`);
+    return j.result;
+  }
+  return j;
+}
+
+async function ifUserId() {
+  const cached = await rGet(KEY_UID);
+  if (cached) return cached;
+  const res = await ifPost("/users", { discourseNames: [process.env.IF_USERNAME] });
+  const uid = Array.isArray(res) && res[0] ? res[0].userId : null;
+  if (uid) await rSet(KEY_UID, uid, 60 * 60 * 24 * 7);
+  return uid;
+}
+
+async function fleetMap() {
+  let fleet = await rGet(KEY_FLEET);
+  if (!fleet) {
+    try {
+      const list = await ifGet("/aircraft");
+      fleet = Object.fromEntries((list || []).map((a) => [a.id, a.name]));
+      await rSet(KEY_FLEET, fleet, 86400);
+    } catch {
+      fleet = {};
+    }
+  }
+  return fleet;
+}
+
+// Expert/Training keep the flown route for a while after landing — try it for
+// logbook entries this endpoint never saw live. Misses are remembered for 6h.
+async function fetchRemoteReplay(entry) {
+  if (await redis(["GET", `if:noroute:${entry.id}`])) return null;
+  try {
+    const pts = await ifGet(`/flight/${entry.id}/route`);
+    const samples = (pts || [])
+      .map((p) => toSample(p.date, p.latitude, p.longitude, p.altitude, p.groundSpeed, p.track))
+      .filter(Boolean);
+    if (samples.length >= 2) {
+      return storeReplay(entry.id, {
+        id: entry.id, callsign: entry.callsign, aircraft: entry.aircraft, server: entry.server,
+        origin: entry.origin, destination: entry.destination,
+      }, samples);
+    }
+  } catch { /* fall through */ }
+  await redis(["SET", `if:noroute:${entry.id}`, "1", "EX", "21600"]);
+  return null;
+}
+
+function matchMeta(entry, metas) {
+  const exact = metas.find((m) => m.id === entry.id);
+  if (exact) return exact;
+  const c = Date.parse(entry.date);
+  if (!c) return null;
+  const slack = 45 * 60 * 1000;
+  let best = null, bestGap = Infinity;
+  for (const m of metas) {
+    if (m.matched || m.manual) continue;
+    const s = Date.parse(m.startedAt), e = Date.parse(m.endedAt);
+    if (!s || !e || c < s - slack || c > e + slack) continue;
+    if (entry.callsign && m.callsign && entry.callsign.toLowerCase() !== m.callsign.toLowerCase()) continue;
+    const gap = Math.min(Math.abs(c - s), Math.abs(c - e));
+    if (gap < bestGap) { best = m; bestGap = gap; }
+  }
+  return best;
+}
+
+function metaToEntry(m) {
+  const ended = Date.parse(m.endedAt);
+  return {
+    id: m.id,
+    date: m.startedAt || m.endedAt,
+    origin: m.origin || null,
+    destination: m.destination || null,
+    aircraft: m.aircraft || null,
+    callsign: m.callsign || null,
+    server: m.server || null,
+    durationMin: m.durationSec != null ? Math.round(m.durationSec / 60) : null,
+    distanceNm: m.distanceNm ?? null,
+    maxAltFt: m.maxAltFt ?? null,
+    landings: null,
+    replayId: m.count >= 2 ? m.id : null,
+    inProgress: !m.manual && ended && Date.now() - ended < 90 * 1000,
+    source: m.manual ? "offline" : "recorded",
+  };
+}
+
+async function buildLogbook() {
+  const metas = await hAllMeta();
+  let entries = [];
+  let source = "recorded";
+
+  if (IF_KEY && process.env.IF_USERNAME) {
+    try {
+      const uid = await ifUserId();
+      if (uid) {
+        const page = await ifGet(`/users/${uid}/flights?page=1`);
+        const list = Array.isArray(page) ? page : page?.data || [];
+        const fleet = await fleetMap();
+        entries = list
+          .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))
+          .slice(0, LOGBOOK_SIZE)
+          .map((f) => ({
+            id: f.id,
+            date: f.created,
+            origin: f.originAirport || null,
+            destination: f.destinationAirport || null,
+            aircraft: fleet[f.aircraftId] || null,
+            callsign: f.callsign || null,
+            server: f.server || null,
+            durationMin: f.totalTime != null ? Math.round(f.totalTime)
+              : (f.dayTime != null || f.nightTime != null) ? Math.round((f.dayTime || 0) + (f.nightTime || 0)) : null,
+            distanceNm: null,
+            maxAltFt: null,
+            landings: f.landingCount ?? null,
+            xp: f.xp ?? null,
+            replayId: null,
+            inProgress: false,
+            source: "if",
+          }));
+        source = "if";
+      }
+    } catch { entries = []; source = "recorded"; }
+  }
+
+  // Attach recorded replays to IF logbook entries (by id, else by time overlap).
+  const missing = [];
+  for (const e of entries) {
+    const m = matchMeta(e, metas);
+    if (m && m.count >= 2) {
+      m.matched = true;
+      e.replayId = m.id;
+      e.distanceNm = m.distanceNm ?? null;
+      e.maxAltFt = m.maxAltFt ?? null;
+      e.origin = e.origin || m.origin || null;
+      e.destination = e.destination || m.destination || null;
+      e.aircraft = e.aircraft || m.aircraft || null;
+    } else if (m) {
+      m.matched = true;
+    } else {
+      missing.push(e);
+    }
+  }
+  const fetched = await Promise.all(missing.map((e) => fetchRemoteReplay(e)));
+  fetched.forEach((m, i) => {
+    if (!m) return;
+    const e = missing[i];
+    e.replayId = e.id;
+    e.distanceNm = m.distanceNm ?? null;
+    e.maxAltFt = m.maxAltFt ?? null;
+  });
+
+  // Recorded / offline flights the IF logbook doesn't have (in-progress, Solo).
+  for (const m of metas) if (!m.matched) entries.push(metaToEntry(m));
+
+  entries.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
+  return { flights: entries.slice(0, LOGBOOK_SIZE), source, updatedAt: new Date().toISOString() };
+}
+
+async function handleLogbook(res) {
+  let payload = await rGet(KEY_LOGBOOK);
+  if (!payload) {
+    payload = await buildLogbook();
+    await rSet(KEY_LOGBOOK, payload, 300);
+  }
+  res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+  return res.status(200).json(payload);
+}
+
+async function handleReplay(res, id) {
+  if (!/^[\w-]{1,80}$/.test(id || "")) return res.status(400).json({ error: "Bad flight id." });
+  let samples = await rGet(KEY_REPLAY + id);
+  let meta = await hGetMeta(id);
+  if ((!samples || samples.length < 2) && IF_KEY && !id.startsWith("manual-")) {
+    meta = await fetchRemoteReplay({ id }) || meta;
+    samples = await rGet(KEY_REPLAY + id);
+  }
+  if (!samples || samples.length < 2) {
+    return res.status(404).json({ error: "No recorded track for this flight." });
+  }
+  const recent = meta && meta.endedAt && Date.now() - Date.parse(meta.endedAt) < 10 * 60 * 1000;
+  res.setHeader("Cache-Control", recent
+    ? "public, s-maxage=20, stale-while-revalidate=60"
+    : "public, s-maxage=3600, stale-while-revalidate=86400");
+  return res.status(200).json({ id, ...(meta || {}), samples });
 }
 
 /* -------------------------------------------------------------- handlers */
@@ -312,7 +611,32 @@ async function handlePost(req, res) {
   };
 
   await rSet(KEY_MANUAL, entry, 60 * 60 * 24 * 60);
-  return res.status(200).json({ ok: true, entry });
+
+  // Also file it in the logbook. Optional body.samples ([[time, lat, lon, altFt, gsKts, trk], ...],
+  // time as ISO or epoch ms) makes the offline flight replayable too.
+  const manualId = `manual-${(started && started.getTime()) || Date.now()}`;
+  const manualMeta = {
+    manual: true,
+    callsign: entry.callsign,
+    aircraft: entry.aircraft,
+    server: entry.server,
+    origin: body.origin,
+    destination: body.destination,
+  };
+  const manualSamples = (body.samples || [])
+    .map((s) => Array.isArray(s) ? toSample(s[0], s[1], s[2], s[3], s[4], s[5]) : null)
+    .filter(Boolean);
+  if (manualSamples.length >= 2) {
+    await storeReplay(manualId, manualMeta, manualSamples);
+  } else {
+    await redis(["HSET", KEY_REPLAYS, manualId, JSON.stringify({
+      ...manualMeta, count: 0, startedAt: entry.startedAt, endedAt: entry.endedAt || entry.updatedAt,
+      durationSec: entry.durationSec, distanceNm: entry.distanceNm.total,
+    })]);
+    await redis(["DEL", KEY_LOGBOOK]);
+  }
+
+  return res.status(200).json({ ok: true, entry, logbookId: manualId });
 }
 
 export default async function handler(req, res) {
@@ -330,6 +654,15 @@ export default async function handler(req, res) {
   }
 
   if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed." });
+
+  const q = req.query || {};
+  if (q.view === "logbook" || q.replay) {
+    try {
+      return q.replay ? await handleReplay(res, String(q.replay)) : await handleLogbook(res);
+    } catch (e) {
+      return res.status(502).json({ error: e.message });
+    }
+  }
 
   if (!IF_KEY || !process.env.IF_USERNAME) {
     return res.status(500).json({ error: "INFINITE_FLIGHT_API_KEY and IF_USERNAME are not configured." });

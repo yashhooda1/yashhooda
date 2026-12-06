@@ -144,6 +144,7 @@
     'governance': 'AI governance studio, responsible AI, risk tiers, human oversight, NIST, EU AI Act',
     'docshield': 'cybersecurity, security, prompt injection, malicious PDF, file upload scanner, threat model, OWASP LLM Top 10, MITRE ATT&CK, ATLAS, secrets, PII, SARIF, appsec',
     'aviation': 'flight tracker, infinite flight, live aircraft map, pilot logbook, flying hobby',
+    'flight-tracker': 'live flight tracker, ADS-B, OpenSky, real-time aircraft map, airline flights worldwide',
     'infinite-flight': 'infinite flight simulator, current flight, last flight, sim logbook, flight replay, altitude and speed profile',
     'metar': 'aviation weather streaming, kafka, spark, delta lake, medallion, airports, preflight brief, go no-go, TAF, NOTAM, route weather',
     'ercot': 'texas power grid, electricity demand, energy',

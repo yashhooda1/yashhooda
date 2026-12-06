@@ -458,7 +458,7 @@
     var io = new IntersectionObserver(function (entries) {
       if (entries.some(function (e) { return e.isIntersecting; })) { io.disconnect(); start(); }
     }, { rootMargin: "300px 0px" });
-    io.observe(host);
+    io.observe(document.getElementById("infinite-flight") || host);  // start as soon as the section is reached
   } else {
     start();
   }

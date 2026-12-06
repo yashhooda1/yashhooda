@@ -57,3 +57,6 @@
   #aviation .fl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { #aviation .fl-photo img { transition: none; } }
+
+/* In-section anchors used by the Explorations menu: land below the sticky header, not under it */
+#journey, #flight-tracker { scroll-margin-top: 90px; }

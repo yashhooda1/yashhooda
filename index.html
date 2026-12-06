@@ -5109,7 +5109,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
     <section id="aviation">
 
         <h2 id="journey">🛩️ Off the Clock: Flight Log</h2>
-        <p>Flying is a hobby. Here's my logbook, my live simulator stats, and the data engineering it gives me an excuse to build.</p>
+        <p>Flying is a hobby. Here's my logbook and the data engineering it gives me an excuse to build. My simulator stats, logbook and replays live in the <a href="#infinite-flight">Infinite Flight</a> section.</p>
 
         <div class="journey-wrap">
 
@@ -5151,40 +5151,6 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                         </div>
                     </div>
                     <p class="journey-note" id="fl-note">Weekend flying, logged for fun. Home airport: KSGR (Sugar Land Regional).</p>
-                </div>
-
-                <div>
-                    <div class="journey-label">
-                        Infinite Flight &mdash; simulator
-                        <span id="if-badge" style="margin-left:0.5rem;"></span>
-                    </div>
-                    <div class="aviation-stats-row" style="margin:0;" id="if-stats">
-                        <div class="aviation-stat">
-                            <span class="aviation-stat-val" id="if-grade">--</span>
-                            <div class="aviation-stat-label">Grade</div>
-                        </div>
-                        <div class="aviation-stat">
-                            <span class="aviation-stat-val" id="if-hours" style="font-size:1rem;">--</span>
-                            <div class="aviation-stat-label">Flight Time</div>
-                        </div>
-                        <div class="aviation-stat">
-                            <span class="aviation-stat-val" id="if-flights">--</span>
-                            <div class="aviation-stat-label">Flights</div>
-                        </div>
-                        <div class="aviation-stat">
-                            <span class="aviation-stat-val" id="if-landings">--</span>
-                            <div class="aviation-stat-label">Landings</div>
-                        </div>
-                        <div class="aviation-stat">
-                            <span class="aviation-stat-val" id="if-xp" style="font-size:1rem;">--</span>
-                            <div class="aviation-stat-label">XP</div>
-                        </div>
-                        <div class="aviation-stat">
-                            <span class="aviation-stat-val" id="if-atc">--</span>
-                            <div class="aviation-stat-label">ATC Ops</div>
-                        </div>
-                    </div>
-                    <p class="journey-note" id="if-note">Live from the Infinite Flight Live API v2.</p>
                 </div>
           </div><!-- /.journey-cols -->
 
@@ -5243,7 +5209,40 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
     <!-- ═══ INFINITE FLIGHT — current/last flight, logbook + replay (api/infinite-flight.js, js/if-replay.js) ═══ -->
     <section id="infinite-flight">
         <h2>🛫 Infinite Flight — Simulator</h2>
-        <p>My flights in the Infinite Flight simulator: the current (or last) flight live from the Infinite Flight Live API, my last five logbook entries, and a minute-by-minute replay of each recorded flight with altitude and ground speed.</p>
+        <p>My flights in the Infinite Flight simulator: my pilot stats and grade, the current (or last) flight live from the Infinite Flight Live API, my last five logbook entries, and a minute-by-minute replay of each recorded flight with altitude and ground speed.</p>
+        <div class="if-profile" style="margin:1.25rem 0 0.5rem;">
+            <div class="journey-label">
+                Pilot stats &amp; rating
+                <span id="if-badge" style="margin-left:0.5rem;"></span>
+            </div>
+            <div class="aviation-stats-row" style="margin:0;" id="if-stats">
+                <div class="aviation-stat">
+                    <span class="aviation-stat-val" id="if-grade">--</span>
+                    <div class="aviation-stat-label">Grade</div>
+                </div>
+                <div class="aviation-stat">
+                    <span class="aviation-stat-val" id="if-hours" style="font-size:1rem;">--</span>
+                    <div class="aviation-stat-label">Flight Time</div>
+                </div>
+                <div class="aviation-stat">
+                    <span class="aviation-stat-val" id="if-flights">--</span>
+                    <div class="aviation-stat-label">Flights</div>
+                </div>
+                <div class="aviation-stat">
+                    <span class="aviation-stat-val" id="if-landings">--</span>
+                    <div class="aviation-stat-label">Landings</div>
+                </div>
+                <div class="aviation-stat">
+                    <span class="aviation-stat-val" id="if-xp" style="font-size:1rem;">--</span>
+                    <div class="aviation-stat-label">XP</div>
+                </div>
+                <div class="aviation-stat">
+                    <span class="aviation-stat-val" id="if-atc">--</span>
+                    <div class="aviation-stat-label">ATC Ops</div>
+                </div>
+            </div>
+            <p class="journey-note" id="if-note">Live from the Infinite Flight Live API v2.</p>
+        </div>
         <div id="if-flight" data-state="idle" aria-live="polite" style="padding-top:1rem;">
           <div class="if-head">
               <h2>Current Flight</h2>
@@ -11781,7 +11780,7 @@ setTool('dns');
         entries.forEach(e => { if (e.isIntersecting) { loadIFProfile(); ifObserver.disconnect(); } });
     }, { threshold: 0.05 });
     (function () {
-        const sec = document.getElementById('aviation');
+        const sec = document.getElementById('if-stats') || document.getElementById('infinite-flight');
         if (sec) ifObserver.observe(sec);
     })();
 

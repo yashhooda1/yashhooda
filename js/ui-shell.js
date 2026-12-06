@@ -144,6 +144,7 @@
     'governance': 'AI governance studio, responsible AI, risk tiers, human oversight, NIST, EU AI Act',
     'docshield': 'cybersecurity, security, prompt injection, malicious PDF, file upload scanner, threat model, OWASP LLM Top 10, MITRE ATT&CK, ATLAS, secrets, PII, SARIF, appsec',
     'aviation': 'flight tracker, infinite flight, live aircraft map, pilot logbook, flying hobby',
+    'infinite-flight': 'infinite flight simulator, current flight, last flight, sim logbook, flight replay, altitude and speed profile',
     'metar': 'aviation weather streaming, kafka, spark, delta lake, medallion, airports, preflight brief, go no-go, TAF, NOTAM, route weather',
     'ercot': 'texas power grid, electricity demand, energy',
     'weather': 'current weather, local conditions, forecast, radar',
@@ -388,7 +389,7 @@
      ══════════════════════════════════════════════════════════════════════ */
   const RAIL = [ // curated: one dot per destination worth a glance
     ['about', '⚡', 'About'], ['fit-check', '🎯', 'Fit Check'], ['projects', '🚀', 'Projects'], ['governance', '🛡️', 'AI Governance'], null,
-    ['aviation', '✈️', 'Aviation'], ['metar', '🌪️', 'METAR Stream'], ['climate', '🌡️', 'Climate'], ['datacenters', '🖥️', 'Data Centers'], ['elections', '🗳️', 'Elections'], ['apple-lab', '🍎', 'Apple Lab'], null,
+    ['aviation', '✈️', 'Aviation'], ['infinite-flight', '🛫', 'Infinite Flight'], ['metar', '🌪️', 'METAR Stream'], ['climate', '🌡️', 'Climate'], ['datacenters', '🖥️', 'Data Centers'], ['elections', '🗳️', 'Elections'], ['apple-lab', '🍎', 'Apple Lab'], null,
     ['running', '🏃', 'Running'], ['heat-pace', '🌡️', 'Running Tools'], ['strava-feed', '📡', 'Live Strava'], null,
     ['certifications', '🏆', 'Certs'], ['buildlog', '📋', 'Build Log'], ['contact', '📬', 'Contact'],
   ];

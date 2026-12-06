@@ -107,3 +107,6 @@
 #if-flight .ifr-legend { display: flex; gap: 1rem; margin-top: .4rem; font-family: "Space Mono", ui-monospace, monospace; font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--strip-dim); flex-wrap: wrap; }
 #if-flight .ifr-legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: .35rem; }
 #if-flight .ifr-msg { padding: 1rem; font-size: .8rem; color: var(--strip-dim); font-family: "Barlow", system-ui, sans-serif; }
+
+/* screen-reader-only label (the #aviation-scoped .fl-sr no longer reaches this section) */
+#if-flight .fl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

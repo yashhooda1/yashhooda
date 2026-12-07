@@ -7,6 +7,33 @@
 (function () {
   const TRIPS = [
     {
+      id: 'chicago-2026',
+      when: '2026-10',
+      tab: '🌆 Chicago',
+      title: 'Chicago',
+      date: 'October 2026',
+      icon: '🌆',
+      blurb: 'Fall in Chicago: the Field Museum, the Chicago Theatre on State Street, the Riverwalk past Marina City and the Wrigley Building, Michigan Avenue, and the skyline from the Lakefront Trail. Plus my opinion of Trump Tower.',
+      folder: 'images/travel/chicago-2026',
+      photos: [
+        { file: 'chi3', caption: 'My review of Trump Tower 🖕' },
+        { file: 'chi13', caption: 'Skyline from North Avenue Beach' },
+        { file: 'chi1', caption: 'Field Museum' },
+        { file: 'chi2', caption: 'Chicago Theatre on State Street' },
+        { file: 'chi4', caption: 'Chicago River, Marina City and the State Street Bridge' },
+        { file: 'chi5', caption: 'Kayaks along the Riverwalk' },
+        { file: 'chi6', caption: 'Down the river to the DuSable Bridge' },
+        { file: 'chi7', caption: 'LondonHouse and Mather Tower over the Riverwalk' },
+        { file: 'chi8', caption: 'Wrigley Building and Tribune Tower' },
+        { file: 'chi9', caption: 'River cruise below the Wrigley clock tower' },
+        { file: 'chi10', caption: 'Tribune Tower under the Chicago flag' },
+        { file: 'chi11', caption: 'Michigan Avenue at Ontario, Hancock Center behind' },
+        { file: 'chi12', caption: 'Michigan Avenue at golden hour' },
+        { file: 'chi14', caption: 'Lakefront seawall and the skyline' },
+        { file: 'chi15', caption: 'Lakefront Trail toward the Hancock and Navy Pier' },
+      ],
+    },
+    {
       id: 'helsinki-2026',
       when: '2026-06',
       tab: '🇫🇮 Helsinki + Half',

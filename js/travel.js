@@ -140,6 +140,59 @@
       ],
     },
     {
+      id: 'nyc-blizzard-2026',
+      when: '2026-02',
+      tab: '🌨️ NYC Blizzard',
+      title: 'NYC Nor’easter Blizzard',
+      date: 'February 2026',
+      icon: '🌨️',
+      blurb: 'In New York for the historic February 2026 nor’easter. Snow piling up outside the hotel window over Times Square, a walk through Midtown while it came down, and fresh tracks on the sidewalks once the city went quiet.',
+      folder: 'images/travel/nyc-blizzard-2026',
+      more: { href: '#snow', snowTab: 'nyc', text: 'More photos from this trip are in the Snow Album under 🗽 NYC Blizzard →' },
+      clip: { src: 'bz-live.mp4', poster: 'bz-live-poster.jpg', caption: 'Times Square in the snow, live' },
+      photos: [
+        { file: 'bz1', caption: 'Hard Rock Cafe from the hotel window' },
+        { file: 'bz2', caption: 'Times Square billboards through the snow-covered glass' },
+        { file: 'bz3', caption: 'Snow stacking up on the window ledge' },
+        { file: 'bz6', caption: 'Times Square in the storm' },
+        { file: 'bz4', caption: 'Snow falling in Midtown' },
+        { file: 'bz5', caption: 'Midtown street during the blizzard' },
+        { file: 'bz7', caption: 'Snowy sidewalk at dusk' },
+        { file: 'bz8', caption: 'Fresh tracks in the snow' },
+      ],
+    },
+    {
+      id: 'utd-grad-2024',
+      when: '2024-05',
+      tab: '🎓 UTD Graduation',
+      title: 'Graduation at UT Dallas',
+      date: 'May 2024',
+      icon: '🎓',
+      blurb: 'Graduated from The University of Texas at Dallas with a Bachelor of Science in Computer Science.',
+      folder: 'images/travel/utd-grad-2024',
+      photos: [
+        { file: 'grad1', caption: 'Diploma in hand at the UTD Alumni banner' },
+      ],
+    },
+    {
+      id: 'utd-eclipse-2024',
+      when: '2024-04',
+      tab: '🌑 Solar Eclipse',
+      title: 'Total Solar Eclipse at UT Dallas',
+      date: 'April 2024',
+      icon: '🌑',
+      blurb: 'The April 8, 2024 total solar eclipse from the UT Dallas campus in Richardson, right in the path of totality. Clouds came and went the whole time, but they parted enough to catch the partial phases, totality and the diamond ring.',
+      folder: 'images/travel/utd-eclipse-2024',
+      photos: [
+        { file: 'ecl1', caption: 'Totality through the clouds' },
+        { file: 'ecl2', caption: 'Diamond ring as the sun comes back' },
+        { file: 'ecl3', caption: 'Partial phase, a thin crescent' },
+        { file: 'ecl4', caption: 'The crescent through eclipse glasses' },
+        { file: 'ecl5', caption: 'Moments before totality' },
+        { file: 'ecl6', caption: 'UTD eclipse glasses' },
+      ],
+    },
+    {
       id: 'nyc-2024',
       when: '2024-07',
       tab: '🗽 New York City',
@@ -269,6 +322,7 @@
           </div>
           ${race}
           <div class="snow-grid travel-grid">${clip}${thumbs}</div>
+          ${t.more ? `<a class="travel-more" href="${esc(t.more.href)}"${t.more.snowTab ? ` data-snow-tab="${esc(t.more.snowTab)}"` : ''}>${esc(t.more.text)}</a>` : ''}
         </div>`;
     }).join('');
 
@@ -292,6 +346,22 @@
         tab.setAttribute('aria-selected', 'true');
         document.getElementById(`travel-${tab.dataset.trip}`).classList.add('active');
         return;
+      }
+      // "more photos" link: open the matching Snow Album tab before jumping there
+      const more = e.target.closest('.travel-more[data-snow-tab]');
+      if (more) {
+        // scoped to #snow (the album's switchSnowTab clears every .snow-tab, travel tabs included)
+        const snow = document.getElementById('snow');
+        const cat = more.dataset.snowTab;
+        const snowBtn = snow && snow.querySelector(`.snow-tab[onclick*="'${cat}'"]`);
+        const panel = document.getElementById(`snow-${cat}`);
+        if (snowBtn && panel) {
+          snow.querySelectorAll('.snow-tab').forEach(b => b.classList.remove('active'));
+          snow.querySelectorAll('.snow-category').forEach(c => c.classList.remove('active'));
+          snowBtn.classList.add('active');
+          panel.classList.add('active');
+        }
+        return; // the href="#snow" still scrolls to the album
       }
       const thumb = e.target.closest('.travel-thumb');
       if (thumb) openTravelLightbox(thumb.dataset.trip, Number(thumb.dataset.index));

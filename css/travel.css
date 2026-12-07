@@ -29,3 +29,5 @@
 .travel-race-note { margin-top: 0.6rem; font-size: 0.7rem; color: var(--text-muted); font-style: italic; }
 @media (hover: none) { .travel-thumb-cap { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .travel-thumb:hover { transform: none; } }
+.travel-more { display: inline-block; margin-top: 0.85rem; font-size: 0.82rem; color: var(--green); text-decoration: none; border-bottom: 1px dashed currentColor; }
+.travel-more:hover, .travel-more:focus-visible { border-bottom-style: solid; }

@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
   "status": "ok",
-  "generated_at": "2026-12-03T23:01:37Z",
+  "generated_at": "2026-12-07T14:20:38Z",
   "source": "Apple Health export",
-  "export_date": "2026-12-03 16:36:25 -0600",
+  "export_date": "2026-12-07 08:16:56 -0600",
   "pipeline": {
-    "bronze": 104,
-    "silver": 102,
+    "bronze": 108,
+    "silver": 106,
     "duplicates_removed": 0,
     "rejected": {
       "distance_out_of_range": 2
     }
   },
   "includes_vitals": true,
-  "data_through": "2026-12-02",
+  "data_through": "2026-12-06",
   "first_run": "2026-08-25",
   "weekly": [
     {
@@ -426,30 +426,30 @@
     },
     {
       "week_start": "2026-11-30",
-      "miles": 10.3,
-      "runs": 4,
-      "long_run_mi": 3.1,
-      "avg_pace_s_per_mi": 467.0,
+      "miles": 36.7,
+      "runs": 8,
+      "long_run_mi": 10.1,
+      "avg_pace_s_per_mi": 475.0,
       "avg_hr": 159
     }
   ],
   "load": {
-    "acute_7d_mi": 32.8,
-    "chronic_28d_weekly_mi": 30.0,
-    "acwr": 1.09
+    "acute_7d_mi": 36.7,
+    "chronic_28d_weekly_mi": 30.9,
+    "acwr": 1.19
   },
   "yearly": [
     {
       "year": 2026,
-      "miles": 433.9,
-      "runs": 102,
-      "avg_pace_s_per_mi": 472.7
+      "miles": 460.3,
+      "runs": 106,
+      "avg_pace_s_per_mi": 473.0
     }
   ],
   "totals": {
-    "runs": 102,
-    "miles": 433.9,
-    "hours": 57.0,
+    "runs": 106,
+    "miles": 460.3,
+    "hours": 60.5,
     "longest_run_mi": 13.5
   },
   "pace_by_temperature": [
@@ -467,15 +467,15 @@
     },
     {
       "band": "60s",
-      "runs": 10,
-      "miles": 42.4,
-      "avg_pace_s_per_mi": 452.6
+      "runs": 11,
+      "miles": 52.4,
+      "avg_pace_s_per_mi": 452.0
     },
     {
       "band": "70s",
-      "runs": 7,
-      "miles": 30.9,
-      "avg_pace_s_per_mi": 473.0
+      "runs": 10,
+      "miles": 47.2,
+      "avg_pace_s_per_mi": 480.8
     },
     {
       "band": "80s",
@@ -509,7 +509,7 @@
     "date": "2027-01-17",
     "distance": "Half",
     "goal_time": "1:24:30",
-    "days_to_go": 46,
+    "days_to_go": 42,
     "weeks_to_go": 6,
     "components": [
       {
@@ -552,8 +552,8 @@
       },
       {
         "month": "2026-12",
-        "median": 285.0,
-        "n": 1302
+        "median": 282.0,
+        "n": 6232
       }
     ],
     "stride_m": [
@@ -564,8 +564,8 @@
       },
       {
         "month": "2026-12",
-        "median": 1.15,
-        "n": 556
+        "median": 1.16,
+        "n": 2821
       }
     ],
     "ground_contact_ms": [
@@ -576,8 +576,8 @@
       },
       {
         "month": "2026-12",
-        "median": 239.0,
-        "n": 542
+        "median": 231.0,
+        "n": 2785
       }
     ],
     "vertical_osc_cm": [
@@ -588,8 +588,8 @@
       },
       {
         "month": "2026-12",
-        "median": 8.9,
-        "n": 561
+        "median": 9.0,
+        "n": 2847
       }
     ]
   },
@@ -607,8 +607,8 @@
       },
       {
         "month": "2026-12",
-        "median": 61.81,
-        "n": 4
+        "median": 61.36,
+        "n": 9
       }
     ],
     "resting_hr": [
@@ -625,7 +625,7 @@
       {
         "month": "2026-12",
         "median": 55.0,
-        "n": 3
+        "n": 7
       }
     ]
   }

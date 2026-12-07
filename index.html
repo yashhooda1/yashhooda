@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/css/docshield.css" />
     <link rel="stylesheet" href="/css/elections.css" />
     <link rel="stylesheet" href="/css/flight-log.css" />
+    <link rel="stylesheet" href="/css/travel.css" />
     <link rel="stylesheet" href="/css/if-replay.css" />
     <link rel="stylesheet" href="/css/watch-compare.css" />
     <link rel="stylesheet" href="/css/watch-pair.css" />
@@ -4275,6 +4276,7 @@
                     <a href="#elections">US Elections 🗳️</a>
                     <a href="#apple-lab">Apple Silicon Lab 🍎</a>
                     <a href="#snow">Snow ❄️</a>
+                    <a href="#travel">Travel 🧳</a>
                     <a href="#network">Network 🔍</a>
                     <a href="#sports">Sports 🏆</a>
                 </div>
@@ -8096,6 +8098,13 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             </div>
             <div class="snow-grid" id="snow-grid-nyc"></div>
         </div>
+    </section>
+
+    <!-- TRAVEL LOG — trips and photos live in /js/travel.js (styles: /css/travel.css) -->
+    <section id="travel">
+        <h2>🧳 Travel Log</h2>
+        <p>Places I've been and the photos I took there.</p>
+        <div id="travel-root"></div>
     </section>
     
 
@@ -18313,5 +18322,6 @@ if (buildlogSection) buildlogObserver.observe(buildlogSection);
 <script src="/js/flight-log.js" defer></script>
 <script src="/js/if-replay.js" defer></script>
 <script src="/js/watch-pair.js" defer></script>
+<script src="/js/travel.js" defer></script>
 </body>
 </html>

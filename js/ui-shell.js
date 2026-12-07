@@ -171,6 +171,7 @@
     'tars': 'TARS AI assistant, chatbot',
     'hikes': 'hiking, colorado, lake monarch',
     'snow': 'snow photos, album',
+    'travel': 'travel, trips, photos, new york city, nyc, colorado',
     'network': 'network analyzer, IP, connection info',
     'sports': 'live sports scores, astros, texans, rockets',
     'buildlog': 'build log, changelog, what is new, shipped recently',

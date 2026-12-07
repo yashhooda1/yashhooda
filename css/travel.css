@@ -4,7 +4,8 @@
 .travel-stat strong { font-family: 'Space Mono', monospace; color: var(--green); font-size: 1.1rem; }
 .travel-stat span { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .travel-tab-date { opacity: 0.65; font-size: 0.7rem; margin-left: 0.25rem; }
-.travel-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.snow-grid.travel-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+@media (max-width: 560px) { .snow-grid.travel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; } }
 .travel-trip { display: none; }
 .travel-trip.active { display: block; }
 .travel-thumb { position: relative; padding: 0; background: none; font: inherit; color: inherit; display: block; }
@@ -15,5 +16,16 @@
 .travel-clip { margin: 0; position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 1; border: 1px solid rgba(var(--fg-rgb),0.06); background: #000; }
 .travel-clip video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .travel-clip figcaption { position: absolute; top: 0.5rem; left: 0.5rem; font-family: 'Space Mono', monospace; font-size: 0.65rem; color: #fff; background: rgba(0,0,0,0.55); padding: 0.2rem 0.5rem; border-radius: 4px; letter-spacing: 0.04em; }
+.travel-race { border: 1px solid rgba(var(--accent-rgb),0.25); background: rgba(var(--accent-rgb),0.06); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.travel-race-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem; }
+.travel-race-tag { font-family: 'Space Mono', monospace; font-size: 0.68rem; color: var(--green); border: 1px solid var(--green); border-radius: 4px; padding: 0.15rem 0.45rem; white-space: nowrap; }
+.travel-race-name { font-weight: 700; font-size: 0.92rem; color: var(--text); }
+.travel-race-date { font-size: 0.75rem; color: var(--text-muted); }
+.travel-race-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.5rem; }
+.travel-race-stat { background: rgba(var(--fg-rgb),0.04); border-radius: 6px; padding: 0.5rem 0.65rem; display: flex; flex-direction: column; }
+.travel-race-stat strong { font-family: 'Space Mono', monospace; font-size: 0.88rem; color: var(--text); }
+.travel-race-stat span { font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.travel-race-time strong { color: var(--green); font-size: 1.05rem; }
+.travel-race-note { margin-top: 0.6rem; font-size: 0.7rem; color: var(--text-muted); font-style: italic; }
 @media (hover: none) { .travel-thumb-cap { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .travel-thumb:hover { transform: none; } }

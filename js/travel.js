@@ -7,7 +7,70 @@
 (function () {
   const TRIPS = [
     {
+      id: 'nyc-2026',
+      when: '2026-04',
+      tab: '🗽 NYC + Brooklyn Half',
+      title: 'New York City',
+      date: 'April 2026',
+      icon: '🏃',
+      blurb: 'Back in New York to run the NYCRuns Brooklyn Experience Half Marathon, plus a rainy walk past One World Trade Center, Wall Street and Times Square.',
+      folder: 'images/travel/nyc-2026',
+      race: {
+        name: 'NYCRuns Brooklyn Experience Half Marathon',
+        date: 'April 2026',
+        time: '1:27:41',
+        pace: '6:42 /mi',
+        places: [
+          { label: 'Overall', value: '284 / 23,561' },
+          { label: 'Gender', value: '263 / 12,198' },
+          { label: 'M 20–24', value: '49 / 1,815' },
+        ],
+        note: 'Preliminary results from the race tracker',
+      },
+      photos: [
+        { file: 'bk-results', caption: 'Brooklyn Half result: 1:27:41' },
+        { file: 'nyc1', caption: 'One World Trade Center in the rain' },
+        { file: 'nyc2', caption: 'New York Stock Exchange' },
+        { file: 'nyc3', caption: 'Times Square' },
+      ],
+    },
+    {
+      id: 'dc-2026',
+      when: '2026-03',
+      tab: '🏛️ Washington DC',
+      title: 'Washington, DC',
+      date: 'March 2026',
+      icon: '🏛️',
+      blurb: 'Ran the Rock ’n’ Roll Washington DC Half Marathon, then walked the National Mall from the Washington Monument to the Capitol.',
+      folder: 'images/travel/dc-2026',
+      race: {
+        name: 'Rock ’n’ Roll Washington DC Half Marathon',
+        date: 'March 21, 2026',
+        time: '1:26:20',
+        pace: '6:33 /mi',
+        places: [
+          { label: 'Overall', value: '188 / 12,493' },
+          { label: 'Gender', value: '166 / 6,028' },
+          { label: 'M 18–24', value: '24 / 762' },
+        ],
+        note: 'Official finish time; placings from the race app',
+      },
+      photos: [
+        { file: 'dc8', caption: 'Mid-race, Lincoln Memorial behind me' },
+        { file: 'dc-finisher', caption: 'Official finisher photo: 1:26:20' },
+        { file: 'dc-results', caption: 'Race result and placings' },
+        { file: 'dc7', caption: 'At the Capitol' },
+        { file: 'dc5', caption: 'Washington Monument at sunset' },
+        { file: 'dc1', caption: 'Washington Monument from the Mall' },
+        { file: 'dc6', caption: 'U.S. Capitol, west front' },
+        { file: 'dc3', caption: 'Capitol across the Reflecting Pool' },
+        { file: 'dc4', caption: 'Capitol at golden hour' },
+        { file: 'dc2', caption: 'National Gallery of Art' },
+      ],
+    },
+    {
       id: 'nyc-2024',
+      when: '2024-07',
       tab: '🗽 New York City',
       title: 'New York City',
       date: 'July 2024',
@@ -26,6 +89,7 @@
     },
     {
       id: 'colorado-2025',
+      when: '2025-08',
       tab: '🏔️ Colorado',
       title: 'Colorado',
       date: 'August 2025',
@@ -45,6 +109,9 @@
       ],
     },
   ];
+
+  // newest trip first (when = YYYY-MM)
+  TRIPS.sort((a, b) => b.when.localeCompare(a.when));
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -81,6 +148,22 @@
           <video src="${t.folder}/${t.clip.src}" poster="${t.folder}/${t.clip.poster}" autoplay muted loop playsinline preload="metadata" aria-label="${esc(t.clip.caption)}"></video>
           <figcaption>● ${esc(t.clip.caption)}</figcaption>
         </figure>` : '';
+      const race = t.race ? `
+        <div class="travel-race">
+          <div class="travel-race-head">
+            <span class="travel-race-tag">🏅 Race</span>
+            <div>
+              <div class="travel-race-name">${esc(t.race.name)}</div>
+              <div class="travel-race-date">${esc(t.race.date)}</div>
+            </div>
+          </div>
+          <div class="travel-race-stats">
+            <div class="travel-race-stat travel-race-time"><strong>${esc(t.race.time)}</strong><span>Finish</span></div>
+            <div class="travel-race-stat"><strong>${esc(t.race.pace)}</strong><span>Pace</span></div>
+            ${t.race.places.map(p => `<div class="travel-race-stat"><strong>${esc(p.value)}</strong><span>${esc(p.label)}</span></div>`).join('')}
+          </div>
+          ${t.race.note ? `<div class="travel-race-note">${esc(t.race.note)}</div>` : ''}
+        </div>` : '';
       const thumbs = t.photos.map((p, j) => `
         <button class="snow-thumb travel-thumb" data-trip="${t.id}" data-index="${j}" aria-label="Open photo: ${esc(p.caption)}">
           <img src="${t.folder}/${p.file}-thumb.jpg" alt="${esc(p.caption)}" loading="lazy" width="600" height="600">
@@ -95,15 +178,18 @@
               <div class="snow-event-desc">${esc(t.blurb)}</div>
             </div>
           </div>
+          ${race}
           <div class="snow-grid travel-grid">${clip}${thumbs}</div>
         </div>`;
     }).join('');
 
     const photoCount = TRIPS.reduce((n, t) => n + t.photos.length, 0);
+    const raceCount = TRIPS.filter(t => t.race).length;
     root.innerHTML = `
       <div class="travel-stats">
         <div class="travel-stat"><strong>${TRIPS.length}</strong><span>Trips</span></div>
         <div class="travel-stat"><strong>${photoCount}</strong><span>Photos</span></div>
+        <div class="travel-stat"><strong>${raceCount}</strong><span>Races</span></div>
       </div>
       <div class="snow-tabs" role="tablist">${tabs}</div>
       ${panels}`;

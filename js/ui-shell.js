@@ -171,7 +171,7 @@
     'tars': 'TARS AI assistant, chatbot',
     'hikes': 'hiking, colorado, lake monarch',
     'snow': 'snow photos, album',
-    'travel': 'travel, trips, photos, new york city, nyc, colorado, washington dc, helsinki, finland, suomenlinna, chicago, riverwalk, lakefront, brooklyn half, rock n roll dc, helsinki half, races',
+    'travel': 'travel, trips, photos, new york city, nyc, colorado, washington dc, helsinki, finland, suomenlinna, chicago, riverwalk, lakefront, california, los angeles, san francisco, golden gate, griffith observatory, brooklyn half, rock n roll dc, helsinki half, races',
     'network': 'network analyzer, IP, connection info',
     'sports': 'live sports scores, astros, texans, rockets',
     'buildlog': 'build log, changelog, what is new, shipped recently',

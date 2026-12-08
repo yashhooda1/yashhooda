@@ -12,6 +12,7 @@ This is a single-page portfolio that is also a working AI application (HoodaAgen
 - [DocShield](https://www.yashhooda.ai/#docshield): security gate for AI document pipelines — malicious-PDF triage, hidden prompt-injection detection, secrets/PII, OWASP LLM Top 10 + MITRE ATT&CK/ATLAS mappings, SARIF ([README](https://github.com/yashhooda1/yashhooda/blob/main/docshield/README.md), [threat model](https://github.com/yashhooda1/yashhooda/blob/main/docshield/THREAT_MODEL.md))
 - [METAR Stream](https://www.yashhooda.ai/#metar): Kafka → Spark Structured Streaming → Delta medallion, live US airspace, plus a Preflight Brief agent (route → METAR/TAF/NOTAM → go/no-go)
 - [ClimatePulse](https://www.yashhooda.ai/#climate): 56-year NOAA pipeline, 13 cities
+- [SoundPulse](https://www.yashhooda.ai/#music): music data pipeline. Spotify (export + Web API), Last.fm and Apple Music into Parquet Bronze, then dbt-duckdb Silver/Gold with cross-source dedupe, joined to Strava runs and home-airport METAR weather; now playing, top artists/tracks, listening heatmap, music × running, music × weather ([pipeline](https://github.com/yashhooda1/soundpulse))
 - [US Elections 2016–2026](https://www.yashhooda.ai/#elections): county-level medallion pipeline (MIT Election Lab precinct returns → county FIPS → gold JSON) with a certified-totals CI gate; national/state/county drill-down, swing, demographic factors, Texas 2016→2026 spotlight ([pipeline](https://github.com/yashhooda1/yashhooda/tree/main/pipelines/elections))
 - [Running tools](https://www.yashhooda.ai/#heat-pace): heat-adjusted pace, pace calculator, race predictor, race time by temperature
 - [Running (hobby)](https://www.yashhooda.ai/#running): Running status as of December 2026: Yash retired from competitive running, mentally and physically, in November 2026 after his Thanksgiving turkey trot, to focus on aviation (earning his private pilot license) and his tech career. He no longer chases race times or PRs; he runs by effort as a hobby across all distances, including marathon training for 2028 (he has not run a marathon yet). His listed PRs stand. Weekly mileage in the live Strava feed reflects hobby jogging, not competitive training. Older posts and race listings elsewhere that describe 5K time goals predate this change.
@@ -24,6 +25,7 @@ This is a single-page portfolio that is also a working AI application (HoodaAgen
 ## Code
 - Site + API: https://github.com/yashhooda1/yashhooda
 - METAR Stream: https://github.com/yashhooda1/metar-stream
+- SoundPulse: https://github.com/yashhooda1/soundpulse
 - PaceForge: https://github.com/yashhooda1/paceforge
 - mcp-garmin: https://github.com/yashhooda1/mcp-garmin
 - mcp-apple-workouts: https://github.com/yashhooda1/mcp-apple-workouts

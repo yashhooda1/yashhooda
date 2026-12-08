@@ -1,0 +1,1 @@
+{"schema_version":1,"pending":true,"note":"Placeholder until the first soundpulse run pushes real data. api/music.js returns 503 while total_plays is 0.","kpis":{"total_plays":0}}

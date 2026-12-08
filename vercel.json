@@ -35,6 +35,10 @@
     "api/co2.js": {
       "includeFiles": "public_data_co2_gold.json"
     },
+    "api/music.js": {
+      "maxDuration": 15,
+      "includeFiles": "public_data_music_gold.json"
+    },
     "api/agent-context.js": {
       "includeFiles": "agent_context_gold.json"
     },

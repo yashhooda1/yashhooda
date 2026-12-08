@@ -15048,12 +15048,15 @@ window.cpUpdateSignal = function (tab) {
             if (line) {
                 const vs = (v, what, n) => `${v} ${what} (normal ${n})`;
                 const peak = (ls.storms || []).filter(x => x.peak_kt >= 64).sort((a, b) => b.peak_kt - a.peak_kt)[0];
-                line.innerHTML = `<strong>${last.year}${isPre(last) ? ' so far' : ''}:</strong> ` +
+                // complete = past Nov 30 (or an earlier year); keeps "so far" only mid-season.
+                const done = !isPre(last) || ls.complete;
+                line.innerHTML = `<strong>${last.year}${done ? ' season, final count' : ' so far'}:</strong> ` +
                     `${vs(last.named, 'named storms', nm.named)}, ${vs(last.hurricanes, last.hurricanes === 1 ? 'hurricane' : 'hurricanes', nm.hurricanes)}, ` +
                     `${vs(last.major, 'major', nm.major)}, ACE ${last.ace.toFixed(1)} (normal ${nm.ace}) — ` +
                     `${pct < 70 ? 'well below' : pct > 130 ? 'well above' : 'near'} normal by storm energy` +
                     (peak ? `; strongest: ${esc(peak.name)}, ${peak.peak_kt} kt` : '') + '.' +
-                    (isPre(last) ? ` *Preliminary: from NHC's operational best track, and kept out of the correlations until NOAA reanalyses it into HURDAT2${HZ.data.reanalysed_through ? ` (currently through ${HZ.data.reanalysed_through})` : ''}.` : '');
+                    (isPre(last) ? ` *Preliminary: from NHC's operational best track, and kept out of the correlations until NOAA reanalyses it into HURDAT2${HZ.data.reanalysed_through ? ` (currently through ${HZ.data.reanalysed_through})` : ''}.` : '') +
+                    (done ? ` The ${last.year + 1} season opens June 1; its storms appear here as they form.` : '');
                 line.style.display = '';
             }
         }

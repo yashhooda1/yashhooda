@@ -30,6 +30,8 @@
   };
   // ✏️ Current default training airport — shown as a stat tile and in the note.
   var HOME_AIRPORT = 'KSGR';
+  // ✏️ Where I train now (Dec 2026: transferred from Above & Beyond Aviation at KEDC to KSGR).
+  var CURRENT_SCHOOL = 'Anson Aviation';
 
   // ✏️ One object per flight, newest first. `ldg: null` = not transcribed yet (shows as —).
   var FLIGHTS = [
@@ -69,8 +71,8 @@
     caption: 'Discovery flight out of KEDC in N1317E (20 s, no sound)'
   };
   var GROUPS = [
-    { id: 'kedc', label: 'Above & Beyond Aviation · KEDC · Nov 2026' },
-    { id: 'ksgr', label: 'ATP Flight School · KSGR · Summer 2026' }
+    { id: 'ksgr', label: 'ATP Flight School · KSGR (home airport) · Summer 2026' },
+    { id: 'kedc', label: 'Discovery flight · Above & Beyond Aviation · KEDC · Nov 2026' }
   ];
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -124,6 +126,7 @@
     if (note && FLIGHTS.length) {
       note.textContent = 'Weekend flying, logged for fun. Home airport: ' + HOME_AIRPORT +
         (AIRPORTS[HOME_AIRPORT] ? ' (' + AIRPORTS[HOME_AIRPORT].split(' · ')[0] + ')' : '') +
+        ' in the Houston area' + (CURRENT_SCHOOL ? ', where I now train with ' + CURRENT_SCHOOL : '') +
         '. Last flight ' + fmtDate(FLIGHTS[0].date) + '.';
     }
   }

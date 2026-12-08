@@ -4378,7 +4378,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
         <p>I'm a <strong>Software Engineer</strong> focused on production AI and data systems: software built to run reliably under real traffic, with rate limiting, retries, monitoring and safe failure modes designed in from the start. I hold a B.S. in Computer Science from The University of Texas at Dallas and am a Databricks Certified Data Engineer Associate, with professional certificates in IBM AI Engineering and IBM Data Science.</p>
         <p>My experience covers both data engineering and AI application development. On the data side, I design and optimize end-to-end pipelines with Microsoft Fabric, Databricks, PySpark and SQL. On the AI side, I build full-stack LLM applications, including multi-model gateways, hybrid retrieval-augmented generation with reranking, agent workflows, and offline evaluation harnesses. This website is one of those systems: it runs a hybrid retrieval pipeline, routes requests across five model providers, and is protected by a layered security gateway.</p>
         <p>My independent projects focus on turning public data into dependable, automated pipelines. <strong>ClimatePulse</strong> processes 57 years of NOAA data from 13 global stations through a Bronze&rarr;Silver&rarr;Gold architecture, refreshed daily with GitHub Actions; incremental per-station caching reduced each run from 741 API calls to 13. The <strong>live flight tracker</strong> on this page demonstrates real-time geospatial ingestion.</p>
-        <p>Outside of work, I enjoy flying and running as hobbies, and both have inspired engineering projects: a METAR streaming pipeline (Kafka → Spark Structured Streaming → Delta Lake), the flight tracker and Infinite Flight tooling, and the Strava and pace tools on this site. I also follow weather, astronomy and sports, and I value time with family and friends. <a href="#journey">View my flight log →</a></p>
+        <p>Outside of work, I enjoy flying and running as hobbies, and both have inspired engineering projects: a METAR streaming pipeline (Kafka → Spark Structured Streaming → Delta Lake), the flight tracker and Infinite Flight tooling, and the Strava and pace tools on this site. I also follow weather and astronomy, I love playing and watching sports (my teams are the Houston Rockets, Astros and Texans), and I value time with family and friends. <a href="#journey">View my flight log →</a></p>
 
         <!-- .skill-cloud wrapper restored (Oct 2026): its opening tag was missing, so the
              closing </div> below ended .container early and every section after About
@@ -5154,7 +5154,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             <p class="journey-goal">
                 Aviation is a hobby, not a career track &mdash; my career is <strong>AI and data engineering</strong>.
                 I fly part-time for fun and I'm working toward a Private Pilot certificate (personal, non-commercial
-                flying) at my own pace. What the hobby gives my engineering is a steady supply of real-world data:
+                flying) at my own pace, training out of Sugar Land Regional (KSGR) close to home in the Houston area. What the hobby gives my engineering is a steady supply of real-world data:
                 the <strong>METAR streaming pipeline</strong> (Kafka &rarr; Spark Structured Streaming &rarr; Delta Lake),
                 the <strong>live ADS-B flight tracker</strong>, and the <a href="#infinite-flight"><strong>Infinite Flight panel</strong></a> below
                 (a serverless API proxy with edge caching and last-known-good fallback) all started here.
@@ -5188,7 +5188,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                             <div class="aviation-stat-label">Home Airport</div>
                         </div>
                     </div>
-                    <p class="journey-note" id="fl-note">Weekend flying, logged for fun. Home airport: KSGR (Sugar Land Regional).</p>
+                    <p class="journey-note" id="fl-note">Weekend flying, logged for fun. Home airport: KSGR (Sugar Land Regional) in the Houston area, where I now train with Anson Aviation.</p>
                 </div>
           </div><!-- /.journey-cols -->
 
@@ -5462,7 +5462,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             </form>
             <div class="pf-presets">Try:
                 <button type="button" data-pf-route="KHOU KAUS">KHOU → KAUS</button>
-                <button type="button" data-pf-route="KSGR KCLL KEDC">KSGR → KCLL → KEDC</button>
+                <button type="button" data-pf-route="KSGR KCLL KSGR">KSGR → KCLL → KSGR</button>
                 <button type="button" data-pf-route="KHOU KDAL">KHOU → KDAL</button>
                 <button type="button" data-pf-route="KSGR KLBX">KSGR → KLBX</button>
             </div>
@@ -8200,10 +8200,12 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             </div>
         </div>
 
+        <p style="margin:0 0 1.25rem;">I love playing and watching sports, and I'm a Houston fan through and through: the <strong>Rockets</strong>, <strong>Astros</strong> and <strong>Texans</strong> are my favorite teams, so the Rockets open first below.</p>
+
         <!-- League tabs -->
         <div style="font-family:'Space Mono',monospace;font-size:0.68rem;color:var(--text-muted);letter-spacing:0.06em;margin-bottom:0.5rem;">LEAGUES</div>
         <div class="sports-tabs">
-            <button class="sports-tab active" id="tab-nba"    onclick="switchSportsTab('nba', this)">🏀 NBA</button>
+            <button class="sports-tab" id="tab-nba"    onclick="switchSportsTab('nba', this)">🏀 NBA</button>
             <button class="sports-tab"        id="tab-mlb"    onclick="switchSportsTab('mlb', this)">⚾ MLB</button>
             <button class="sports-tab"        id="tab-mls"    onclick="switchSportsTab('mls', this)">⚽ MLS</button>
             <button class="sports-tab"        id="tab-nfl"    onclick="switchSportsTab('nfl', this)">🏈 NFL</button>
@@ -8211,15 +8213,15 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
         </div>
 
         <!-- Houston teams tabs -->
-        <div style="font-family:'Space Mono',monospace;font-size:0.68rem;color:#f97316;letter-spacing:0.06em;margin:1rem 0 0.5rem;">🏙️ MY TEAMS — HOUSTON</div>
+        <div style="font-family:'Space Mono',monospace;font-size:0.68rem;color:#f97316;letter-spacing:0.06em;margin:1rem 0 0.5rem;">🏙️ MY FAVORITE TEAMS — HOUSTON</div>
         <div class="sports-tabs">
-            <button class="sports-tab houston-tab" id="tab-rockets"  onclick="switchSportsTab('rockets', this)">🚀 Rockets</button>
+            <button class="sports-tab houston-tab active" id="tab-rockets"  onclick="switchSportsTab('rockets', this)">🚀 Rockets</button>
             <button class="sports-tab houston-tab" id="tab-astros"   onclick="switchSportsTab('astros', this)">⭐ Astros</button>
             <button class="sports-tab houston-tab" id="tab-texans"   onclick="switchSportsTab('texans', this)">🏈 Texans</button>
         </div>
 
         <!-- League panels -->
-        <div class="sports-league active" id="league-nba">
+        <div class="sports-league" id="league-nba">
             <div class="sports-loading">Loading NBA scores...</div>
         </div>
         <div class="sports-league" id="league-mlb">
@@ -8236,7 +8238,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
         </div>
 
         <!-- Houston team panels -->
-        <div class="sports-league" id="league-rockets">
+        <div class="sports-league active" id="league-rockets">
             <div class="sports-loading">Loading Rockets scores...</div>
         </div>
         <div class="sports-league" id="league-astros">

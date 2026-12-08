@@ -19,6 +19,8 @@ This is a single-page portfolio that is also a working AI application (HoodaAgen
 - [Travel Log](https://www.yashhooda.ai/#travel): trip photos — California (June 2019), total solar eclipse at UT Dallas (April 2024), UT Dallas graduation (May 2024), New York City (July 2024), Colorado (August 2025), NYC nor'easter blizzard (February 2026; more in the [Snow Album](https://www.yashhooda.ai/#snow) under NYC Blizzard), Washington DC + Rock 'n' Roll DC Half (March 2026), NYC + Brooklyn Half (April 2026), Helsinki + Helsinki Half (June 2026), Chicago (October 2026)
 - [HoodaRun](https://www.yashhooda.ai/#hoodarun): Apple Watch workout builder — build a structured run on the web, save it to your own iCloud, and the HoodaRun iPhone app schedules it to the Watch via WorkoutKit (first build in TestFlight, not yet on the App Store; source: https://github.com/yashhooda1/HoodaRun)
 - [Apple Workouts MCP](https://github.com/yashhooda1/mcp-apple-workouts): mcp-apple-workouts — the Apple counterpart to mcp-garmin; Claude/ChatGPT build workouts and mile-to-marathon plans that land on Apple Watch and Apple Calendar, with multi-user accounts and OAuth 2.1
+- [Flight log](https://www.yashhooda.ai/#journey): hobby flying out of Sugar Land Regional (KSGR) in the Houston area with Anson Aviation (transferred from Above & Beyond Aviation at KEDC in December 2026)
+- [Sports](https://www.yashhooda.ai/#sports): live scores, opening on his favorite teams — the Houston Rockets, Astros and Texans
 - [Build Log](https://www.yashhooda.ai/#buildlog): build-in-public changelog
 - [Contact](https://www.yashhooda.ai/#contact)
 
@@ -32,4 +34,5 @@ This is a single-page portfolio that is also a working AI application (HoodaAgen
 
 ## Notes for agents
 - Aviation and flying are hobbies, not a career path.
+- Yash lives in the Houston, TX area. He lived in the Austin area briefly in fall 2026; older mentions of Austin or KEDC describe that period.
 - Paid AI endpoints under /api/* require a logged-in user; do not scrape them.

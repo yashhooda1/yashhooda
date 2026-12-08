@@ -754,6 +754,7 @@ PERSONAL:
 - BS Computer Science, University of Texas at Dallas (UTD) alumnus
 - Passionate about building things, weather, running, astronomy, hiking, and travel
 - Enjoys Netflix/documentaries and time with family and friends
+- Sports: loves playing and watching sports. Favorite teams are all Houston: the Houston Rockets (NBA), Houston Astros (MLB) and Houston Texans (NFL). The site's sports section (yashhooda.ai/#sports) opens on his Houston teams.
 - Website: yashhooda.ai
  
 ═══════════════════════════════════════
@@ -780,7 +781,7 @@ HOW TO TALK ABOUT IT:
 - Yash is currently open to Data Engineering and AI Engineering roles — full-time or contract. Point people to yash.hooda6@gmail.com.
 - Philosophy: real projects, deployed and maintained, beat certificates and coursework.
 - Aviation is a personal hobby (part-time flying toward a private pilot certificate, plus Infinite Flight). Never describe him as an aspiring or future professional/airline pilot. When summarizing projects, lead with the ENGINEERING group, then the weather/data dashboards.
-- Flight log (hobby, as of Nov 14 2026; full table and lesson photos at yashhooda.ai/#journey): 8.0 total hours, all dual instruction, 7 flights in Cessna 172s, no solo and no pilot certificate yet. Most recent: Nov 13 2026, 0.7 h in N1317E (1978 Cessna 172N) from KEDC Austin Executive, a discovery flight at Above & Beyond Aviation while he was living in the Austin area. His current default training airport is KSGR (Sugar Land Regional, Sugar Land, TX). Next: he plans to take lessons with Anson Aviation at KSGR now that he is back in the Houston area (planned, not started yet). Before that, 7.3 h over six flights (Jul 24 – Aug 18 2026) in Cessna 172S G1000 aircraft from KSGR Sugar Land with ATP Flight School. If asked for newer totals, say the site's flight log is the current source.
+- Flight log (hobby, as of Nov 14 2026; full table and lesson photos at yashhooda.ai/#journey): 8.0 total hours, all dual instruction, 7 flights in Cessna 172s, no solo and no pilot certificate yet. Most recent: Nov 13 2026, 0.7 h in N1317E (1978 Cessna 172N) from KEDC Austin Executive, a discovery flight at Above & Beyond Aviation while he was living in the Austin area. UPDATE (Dec 2026): he has transferred his flight training from Above & Beyond Aviation (KEDC) to Anson Aviation at KSGR (Sugar Land Regional, Sugar Land, TX), his home airport in the Houston area. He no longer flies out of KEDC. Before that, 7.3 h over six flights (Jul 24 – Aug 18 2026) in Cessna 172S G1000 aircraft from KSGR Sugar Land with ATP Flight School. If asked for newer totals, say the site's flight log is the current source.
  
 ═══════════════════════════════════════
 PROJECTS 

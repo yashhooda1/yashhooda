@@ -194,7 +194,9 @@ export default async function handler(req, res) {
 
     const signedIn = !!(g.user || g.isAdmin);
     let narrative = null, model = null;
-    if (req.body?.narrate !== false && signedIn && process.env.ANTHROPIC_API_KEY) {
+    // Under the global cost switch (g.degraded) the rules-engine verdict still
+    // ships; only the model-written narrative is skipped. Admin bypasses it.
+    if (req.body?.narrate !== false && signedIn && !g.degraded && process.env.ANTHROPIC_API_KEY) {
         try { const n = await narrate(brief); narrative = n.value.text; model = n.value.model; }
         catch (e) { console.warn('[preflight-brief] narrative failed:', e.message); }
     }
@@ -203,7 +205,8 @@ export default async function handler(req, res) {
         ...brief,
         taf_substitutes: wx.value.substitutes,
         narrative, model,
-        narrative_locked: !signedIn,
+        narrative_locked: !signedIn && !g.degraded,
+        narrative_paused: !!g.degraded,
         cached_weather: wx.hit,
     });
 }

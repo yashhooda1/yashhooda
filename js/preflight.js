@@ -35,7 +35,9 @@
       : d.narrative_locked
         ? `<div class="pf-narr pf-locked"><span>✍️ <b>Log in (free)</b> to get the AI-written pilot brief. The verdict and flags above come from the rules engine and don't need an account.</span>
              <button class="btn-secondary" type="button" onclick="try{showAuthModal('login')}catch(e){}">Log in</button></div>`
-        : '';
+        : d.narrative_paused
+          ? `<div class="pf-narr pf-locked"><span>✍️ The AI-written brief is paused while HoodaAgents is by request only. The verdict and flags above come from the rules engine and are complete.</span></div>`
+          : '';
     $('#pf-out').innerHTML = `
       <div class="pf-verdict pf-${cls}"><span class="pf-badge pf-${cls}">${label}</span>
         <span>${esc(d.route.join(' → '))} · ${esc(d.profile.label || d.profile.name)} · ETD ${esc(d.etd)} · ETE ${esc(d.ete_hours)} h</span></div>

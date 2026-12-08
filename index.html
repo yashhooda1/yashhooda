@@ -14720,11 +14720,17 @@ window.cpUpdateSignal = function (tab) {
             (disagree === 0 ? 'never' : disagree === 1 ? 'once' : fmt(disagree) + ' times') +
             '. It also fills in ' + fmt(c.derived_only || 0) + ' observations NOAA left uncategorized. ' +
             '<br><br>' +
-            'The parity check found ' + fmt(missed) + ' station-hours where the batch and ' +
-            'streaming paths disagree. Most are observations present in Bronze but missing ' +
-            'from Silver — a watermark interaction during restart, ' +
-            '<a href="https://github.com/yashhooda1/metar-stream/issues" target="_blank" rel="noopener">tracked as an issue</a>. ' +
-            'Finding it is the point: the streaming pipeline could not see its own gap.';
+            (missed === 0
+                ? 'The parity check compared ' + fmt(p.hours_compared || 0) + ' station-hours ' +
+                  'and found no disagreement between the batch and streaming paths in this build. ' +
+                  'Earlier builds caught observations present in Bronze but missing from Silver after a restart ' +
+                  '(<a href="https://github.com/yashhooda1/metar-stream/issues" target="_blank" rel="noopener">tracked as an issue</a>); ' +
+                  'the check keeps running so a new gap would show up here.'
+                : 'The parity check found ' + fmt(missed) + ' station-hours where the batch and ' +
+                  'streaming paths disagree. Most are observations present in Bronze but missing ' +
+                  'from Silver — a watermark interaction during restart, ' +
+                  '<a href="https://github.com/yashhooda1/metar-stream/issues" target="_blank" rel="noopener">tracked as an issue</a>. ' +
+                  'Finding it is the point: the streaming pipeline could not see its own gap.');
     }
 })();
 

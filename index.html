@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="/css/elections.css" />
     <link rel="stylesheet" href="/css/flight-log.css" />
     <link rel="stylesheet" href="/css/travel.css" />
+    <link rel="stylesheet" href="/css/music.css" />
     <link rel="stylesheet" href="/css/if-replay.css" />
     <link rel="stylesheet" href="/css/watch-compare.css" />
     <link rel="stylesheet" href="/css/watch-pair.css" />
@@ -4277,6 +4278,7 @@
                     <a href="#apple-lab">Apple Silicon Lab 🍎</a>
                     <a href="#snow">Snow ❄️</a>
                     <a href="#travel">Travel 🧳</a>
+                    <a href="#music">Music · SoundPulse 🎧</a>
                     <a href="#network">Network 🔍</a>
                     <a href="#sports">Sports 🏆</a>
                 </div>
@@ -4772,6 +4774,38 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 <div class="project-links">
                     <a href="https://github.com/yashhooda1/climatepulse" target="_blank" class="project-btn">📂 GitHub</a>
                     <a href="https://www.yashhooda.ai/#climate" target="_blank" class="project-btn">🌐 Live Dashboard</a>
+                </div>
+            </div>
+
+            <div class="project-card">
+                <div class="project-title">🎧 SoundPulse – Multi-Source Music Data Pipeline</div>
+                <div class="project-tech">
+                    <span class="skill-tag de">Python</span>
+                    <span class="skill-tag de">dbt</span>
+                    <span class="skill-tag de">DuckDB</span>
+                    <span class="skill-tag de">Parquet</span>
+                    <span class="skill-tag de">Medallion Architecture</span>
+                    <span class="skill-tag de">Incremental Ingestion &amp; Watermarks</span>
+                    <span class="skill-tag de">Entity Resolution / Dedupe</span>
+                    <span class="skill-tag de">Data Quality Tests</span>
+                    <span class="tech-pill">Spotify API</span>
+                    <span class="tech-pill">Last.fm API</span>
+                    <span class="tech-pill">Apple MusicKit</span>
+                    <span class="tech-pill">Strava API</span>
+                    <span class="skill-tag cl">GitHub Actions</span>
+                </div>
+                <div class="project-desc">
+                    Pulls my listening history from five feeds (Spotify privacy export and Web API, Last.fm scrobbles, and the
+                    Apple Music export and MusicKit API) into append-only Parquet Bronze, with IPs stripped at ingest. dbt-duckdb
+                    Silver normalises every source to play-end time, dedupes the same listen across sources (Spotify scrobbled to
+                    Last.fm shows up twice) on a normalised title key, then joins each listen to Strava runs, the hourly METAR at my
+                    home airport (DuckDB ASOF join) and listening sessions. Gold drives the live #music section: top artists and
+                    tracks, a weekday × hour heatmap, streaks, genre mix, music × running and music × weather. It runs hourly
+                    because Spotify's recently-played endpoint only holds the last 50 plays.
+                </div>
+                <div class="project-links">
+                    <a href="https://github.com/yashhooda1/soundpulse" target="_blank" class="project-btn">📂 GitHub</a>
+                    <a href="https://www.yashhooda.ai/#music" target="_blank" class="project-btn">🌐 Live Dashboard</a>
                 </div>
             </div>
 
@@ -8105,6 +8139,21 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
         <h2>🧳 Travel Log</h2>
         <p>Places I've been and the photos I took there.</p>
         <div id="travel-root"></div>
+    </section>
+
+    <!-- SOUNDPULSE — music data pipeline (data: /api/music ← github.com/yashhooda1/soundpulse; js/music.js, css/music.css) -->
+    <section id="music">
+        <h2>🎧 SoundPulse — My Music, as a Data Pipeline</h2>
+        <p>
+            Everything I listen to, from Spotify, Last.fm and Apple Music, deduped into one table of listens.
+            Each listen is joined to my Strava runs and to the METAR at my home airport, so I can see what I
+            play on runs and on rainy days. Python ingestion into append-only Parquet Bronze, dbt-duckdb
+            Silver/Gold with tests, refreshed hourly by GitHub Actions.
+        </p>
+        <div class="project-links" style="margin-bottom:0.5rem">
+            <a href="https://github.com/yashhooda1/soundpulse" target="_blank" rel="noopener" class="project-btn">📂 GitHub</a>
+        </div>
+        <div id="music-root"><p class="sp-meta">Loading listening data…</p></div>
     </section>
     
 
@@ -18332,5 +18381,6 @@ if (buildlogSection) buildlogObserver.observe(buildlogSection);
 <script src="/js/if-replay.js" defer></script>
 <script src="/js/watch-pair.js" defer></script>
 <script src="/js/travel.js" defer></script>
+<script src="/js/music.js" defer></script>
 </body>
 </html>

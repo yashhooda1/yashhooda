@@ -1,7 +1,9 @@
 # Yash Hooda — Software Engineer + Aviation Enthusiast
 **Live:** [yashhooda.ai](https://www.yashhooda.ai)
 
-My full-stack personal portfolio — and a working demonstration of the systems I build. Not a static resume page: a production AI application with a hybrid RAG chatbot, real-time flight tracking, an Infinite Flight dashboard, live Strava training analytics, a 57-year climate analytics pipeline, Atlantic hurricane correlation analytics, a rising-seas & coastal-risk dashboard, a data-center growth & environmental-impact dashboard, network analysis tools, interactive snow & hike photo albums, live weather, and a 7-layer secure AI gateway — all deployed on Vercel.
+![yashhooda.ai](images/readme/site-hero.jpg)
+
+My personal site, where I put the things I build for fun and the things I care about outside work: flying, running, travel, weather and climate. It's a personal page, not a resume or a pitch. It runs as a full-stack app with a hybrid RAG chatbot, real-time flight tracking, an Infinite Flight dashboard, live Strava training analytics, a 57-year climate analytics pipeline, Atlantic hurricane correlation analytics, a rising-seas & coastal-risk dashboard, a data-center growth & environmental-impact dashboard, network analysis tools, interactive snow & hike photo albums, live weather, and a 7-layer secure AI gateway — all deployed on Vercel.
 
 Everything here runs unattended on real traffic. The chatbot has taken sustained real-world attack traffic and held; the climate pipeline refreshes itself daily against no-cost public data; the dashboards degrade to last-known-good rather than failing.
 
@@ -12,7 +14,7 @@ Everything here runs unattended on real traffic. The chatbot has taken sustained
 If you're skimming, these are the parts worth reading the code for:
 
 - **Hybrid retrieval** — dense + sparse retrieval with Reciprocal Rank Fusion, CRAG relevance grading, and a cross-encoder reranking pass before anything reaches the model. `api/chat.js`.
-- **Multi-model gateway** — one router across Anthropic and OpenAI with per-model capability handling and graceful degradation when a provider errors.
+- **Multi-model gateway** — one router across Anthropic, OpenAI, Google Gemini, xAI Grok and DeepSeek with per-model capability handling and graceful degradation when a provider errors.
 - **Agent routing** — lightweight keyword-based routing into specialist system-prompt extensions (engineering deep-dive, running coach, career advisor) rather than a single monolithic prompt.
 - **Medallion pipeline in anger** — ClimatePulse's Bronze→Silver→Gold layering with incremental per-station parquet caching, which cut each run from **741 NOAA API calls to 13**, plus dead-station handling, freshness checks, and per-station validation floors.
 - **Honest analytics** — the hurricane, sea-level, and data-center dashboards all state their uncertainty in the UI: association vs. attribution, contested per-query figures shown as ranges, millennial ice ceilings labeled as ceilings rather than forecasts.
@@ -97,7 +99,7 @@ Two syntax errors found by `node --check` were fixed on the way: `api/prompt-lab
 - Served by `/api/if-profile`, which proxies the Live API server-side so the key never touches the browser, caches at the edge for an hour to respect IF's polling guidance, and falls back to last-known-good so the card always renders
 
 ### 🤖 AI Chatbot (HoodaAgents)
-- Powered by **Claude (Anthropic)** and **GPT (OpenAI)** with plug-and-switch model routing
+- Powered by **Claude (Anthropic)**, **GPT (OpenAI)**, **Gemini (Google)**, **Grok (xAI)** and **DeepSeek** with plug-and-switch model routing; the shared catalog and per-provider fallback chains live in `lib/models.js`
 - **RAG** (Retrieval Augmented Generation) via Upstash Vector — hybrid retrieval with RRF fusion, CRAG grading, and cross-encoder reranking
 - **Persistent memory** via Upstash Redis — remembers past conversations per session (30 days)
 - **Voice input** via Web Speech API + **voice output** via OpenAI TTS (nova voice)
@@ -174,6 +176,25 @@ Two syntax errors found by `node --check` were fixed on the way: `api/prompt-lab
 - Morning Hike around Lake Monarch — Granby, CO (Arapaho National Forest)
 - Route map, 3D view, activity summary, photo journal
 
+### 🛫 Infinite Flight (`/#infinite-flight`)
+- Simulator pilot stats and grade, the current or last flight live from the Infinite Flight Live API, the last five logbook entries, and a minute-by-minute replay with altitude and ground speed
+
+### 🌪️ METAR Stream (`/#metar`)
+- Live US airspace snapshot from the [`metar-stream`](https://github.com/yashhooda1/metar-stream) pipeline (Kafka → Spark Structured Streaming → Delta Lake): stations reporting, FAA flight categories, strongest gusts, active alerts
+- **Preflight Brief agent** — enter a route and minimums, get a go/no-go from a deterministic METAR/TAF/NOTAM rules engine, written up in pilot shorthand
+
+### ⚡ ERCOT Grid (`/#ercot`)
+- Texas grid demand, generation mix and prices joined to METAR weather from six Texas airports, with Houston as the home view; same pipeline as METAR Stream
+
+### 🗳️ US Elections 2016–2026 (`/#elections`)
+- House, Senate, governor and president results with nationwide → state → county drill-down, built on a bronze/silver/gold pipeline with a CI gate against certified totals
+
+### ⌚ Watches + HoodaRun (`/#watches`, `/#hoodarun`)
+- Why I switched from COROS and Garmin to the Apple Watch Ultra 4, and HoodaRun, my app for building a workout and running it on Apple Watch
+
+### 🧳 Travel Log (`/#travel`)
+- Trips and photos, with race cards for the half marathons I ran along the way; data-driven from `js/travel.js`
+
 ---
 
 ## Project Structure
@@ -187,7 +208,7 @@ Two syntax errors found by `node --check` were fixed on the way: `api/prompt-lab
 ├── public_data_climate_gold.json       ← ClimatePulse gold data (auto-refreshed daily)
 ├── public_data_hurricanes_gold.json    ← Hurricane analytics gold data (auto-refreshed)
 ├── api/
-│   ├── chat.js                 ← AI chatbot — multi-model router (Anthropic + OpenAI)
+│   ├── chat.js                 ← AI chatbot — multi-model router (Anthropic, OpenAI, Gemini, Grok, DeepSeek)
 │   ├── flights.js              ← Live flight tracker
 │   ├── if-profile.js           ← Infinite Flight Live API v2 profile stats (SEED fallback)
 │   ├── strava.js               ← Live Strava activity feed + weekly mileage
@@ -216,7 +237,7 @@ Two syntax errors found by `node --check` were fixed on the way: `api/prompt-lab
 |-------|-----------|
 | Frontend | Vanilla HTML/CSS/JS, Leaflet.js, Chart.js |
 | Hosting | Vercel (serverless functions) |
-| AI Models | Claude Opus 4.8, Claude Sonnet 4.6, GPT-5.5, GPT-5.4, GPT-5.4-mini |
+| AI Models | Claude (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 and earlier), OpenAI GPT, Google Gemini, xAI Grok, DeepSeek — full list in `lib/models.js` |
 | Vector DB | Upstash Vector (RAG) |
 | Cache/Memory | Upstash Redis |
 | Training Data | Strava API |
@@ -350,10 +371,8 @@ ClimatePulse, Hurricane Analytics, Rising Seas & Data Centers add **no marginal 
 
 **Yash Hooda** — Software Engineer | Runner | Aviation
 
-I build production data and AI systems — pipelines that run unattended, retrieval that actually retrieves, and gateways that hold under attack. BS Computer Science, UT Dallas. Databricks Certified Data Engineer Associate. This repo is the proof rather than the pitch.
+I build production data and AI systems — pipelines that run unattended, retrieval that actually retrieves, and gateways that hold under attack. BS Computer Science, UT Dallas. Databricks Certified Data Engineer Associate. This is my personal site, so most of it follows whatever I'm into at the time.
 
 Two things outside the terminal drive most of what's in here. I run as a hobby — that's where the Strava intelligence and training dashboards come from. And I fly small planes as a hobby, working toward a private pilot certificate at my own pace — that's where the flight tracker, the METAR streaming pipeline (Kafka → Spark Structured Streaming → Delta Lake), and the Infinite Flight tooling come from. The domain interest came first; the engineering followed it.
-
-Currently open to Software Engineering, Data Engineering, or AI Engineering roles.
 
 [yashhooda.ai](https://www.yashhooda.ai) · [github.com/yashhooda1](https://github.com/yashhooda1) · [yash.hooda6@gmail.com](mailto:yash.hooda6@gmail.com)

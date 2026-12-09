@@ -146,10 +146,13 @@
       title: 'NYC Nor’easter Blizzard',
       date: 'February 2026',
       icon: '🌨️',
-      blurb: 'In New York for the historic February 2026 nor’easter. Snow piling up outside the hotel window over Times Square, a walk through Midtown while it came down, and fresh tracks on the sidewalks once the city went quiet.',
+      blurb: 'In New York for the historic February 2026 nor’easter. Snow piling up outside the hotel window over Times Square, a walk through Midtown while it came down, a run along the Hudson waterfront in the storm, and fresh tracks on the sidewalks once the city went quiet.',
       folder: 'images/travel/nyc-blizzard-2026',
       more: { href: '#snow', snowTab: 'nyc', text: 'More photos from this trip are in the Snow Album under 🗽 NYC Blizzard →' },
       clip: { src: 'bz-live.mp4', poster: 'bz-live-poster.jpg', caption: 'Times Square in the snow, live' },
+      clips: [
+        { src: 'bz-run.mp4', poster: 'bz-run-poster.jpg', caption: 'Running the Hudson waterfront in the blizzard (0:31)', controls: true },
+      ],
       photos: [
         { file: 'bz1', caption: 'Hard Rock Cafe from the hotel window' },
         { file: 'bz2', caption: 'Times Square billboards through the snow-covered glass' },
@@ -159,6 +162,16 @@
         { file: 'bz5', caption: 'Midtown street during the blizzard' },
         { file: 'bz7', caption: 'Snowy sidewalk at dusk' },
         { file: 'bz8', caption: 'Fresh tracks in the snow' },
+        { file: 'bz9', caption: 'Times Square under falling snow' },
+        { file: 'bz10', caption: 'Umbrellas crossing by M&M’s World' },
+        { file: 'bz11', caption: 'Junior’s, trees caked in snow' },
+        { file: 'bz12', caption: 'Tire tracks through an empty Times Square' },
+        { file: 'bz15', caption: 'A car buried on a Midtown street' },
+        { file: 'bz14', caption: '30°F, feels like 21°, NE wind at 12' },
+        { file: 'bz13', caption: '37,000 steps on Sunday, Feb 22' },
+        { file: 'bz16', caption: 'Hauling my suitcase through the snow' },
+        { file: 'bz17', caption: 'Running shoes, ankle-deep' },
+        { file: 'bz18', caption: 'Wrong footwear for a blizzard' },
       ],
     },
     {
@@ -285,11 +298,17 @@
     ).join('');
 
     const panels = TRIPS.map((t, i) => {
-      const clip = t.clip ? `
+      // `clip` is the short muted live loop; `clips` holds extra videos. A clip with
+      // `controls: true` plays on tap with sound and gets a tall tile (portrait video).
+      const clip = [t.clip, ...(t.clips || [])].filter(Boolean).map(c => c.controls ? `
+        <figure class="travel-clip travel-clip--tall">
+          <video src="${t.folder}/${c.src}" poster="${t.folder}/${c.poster}" controls playsinline preload="none" aria-label="${esc(c.caption)}"></video>
+          <figcaption>▶ ${esc(c.caption)}</figcaption>
+        </figure>` : `
         <figure class="travel-clip">
-          <video src="${t.folder}/${t.clip.src}" poster="${t.folder}/${t.clip.poster}" autoplay muted loop playsinline preload="metadata" aria-label="${esc(t.clip.caption)}"></video>
-          <figcaption>● ${esc(t.clip.caption)}</figcaption>
-        </figure>` : '';
+          <video src="${t.folder}/${c.src}" poster="${t.folder}/${c.poster}" autoplay muted loop playsinline preload="metadata" aria-label="${esc(c.caption)}"></video>
+          <figcaption>● ${esc(c.caption)}</figcaption>
+        </figure>`).join('');
       const race = t.race ? `
         <div class="travel-race">
           <div class="travel-race-head">

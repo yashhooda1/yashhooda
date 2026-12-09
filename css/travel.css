@@ -16,6 +16,7 @@
 .travel-clip { margin: 0; position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 1; border: 1px solid rgba(var(--fg-rgb),0.06); background: #000; }
 .travel-clip video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .travel-clip figcaption { position: absolute; top: 0.5rem; left: 0.5rem; font-family: 'Space Mono', monospace; font-size: 0.65rem; color: #fff; background: rgba(0,0,0,0.55); padding: 0.2rem 0.5rem; border-radius: 4px; letter-spacing: 0.04em; }
+.travel-clip--tall { grid-row: span 2; aspect-ratio: auto; min-height: 300px; }
 .travel-race { border: 1px solid rgba(var(--accent-rgb),0.25); background: rgba(var(--accent-rgb),0.06); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
 .travel-race-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem; }
 .travel-race-tag { font-family: 'Space Mono', monospace; font-size: 0.68rem; color: var(--green); border: 1px solid var(--green); border-radius: 4px; padding: 0.15rem 0.45rem; white-space: nowrap; }

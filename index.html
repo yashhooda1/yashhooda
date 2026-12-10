@@ -2841,6 +2841,22 @@
         .cp-unit-btn:hover { color: var(--text); }
         .cp-unit-btn[aria-pressed="true"] { background: rgba(var(--accent-rgb),0.15); color: var(--green); font-weight: 700; }
         .cp-lows-table td.cp-lo-main { font-weight: 700; }
+        .cp-lows-table tbody tr[data-code] {
+            cursor: pointer;
+            transition: filter 0.25s ease, opacity 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .cp-lows-table tbody tr[data-code]:focus-visible { outline: 1px solid var(--green); outline-offset: -1px; }
+        .cp-lows-table.has-focus tbody tr:not(.is-focus) { filter: blur(2.5px); opacity: 0.35; }
+        .cp-lows-table.has-focus tbody tr.is-focus {
+            position: relative; z-index: 1;
+            transform: scale(1.02);
+            background: rgba(var(--accent-rgb),0.12);
+            box-shadow: 0 8px 28px rgba(0,0,0,0.45), 0 0 0 1px rgba(var(--accent-rgb),0.45);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .cp-lows-table tbody tr[data-code] { transition: none; }
+            .cp-lows-table.has-focus tbody tr.is-focus { transform: none; }
+        }
         .cp-lows-table td.cp-lo-alt  { color: var(--text-muted); }
         .cp-lows-table .cp-lo-bar {
             display: inline-block; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle;
@@ -4791,7 +4807,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 <div class="project-desc">
                     End-to-end Bronze → Silver → Gold pipeline analyzing 57 years (1970–2026) 
                     of NOAA daily station data across 24 global cities — Houston (home station), New York City, Austin, Newark, Dallas,
-                    Denver, London, Helsinki, Amsterdam, Brussels, Paris, Rome, Chicago, Los Angeles, San Francisco, Seattle, Boston, Miami, Atlanta, Washington DC, Orlando, Anchorage, Toronto, and Delhi. Features automated daily refresh via GitHub Actions,
+                    Denver, London, Helsinki, Amsterdam, Brussels, Paris, Rome, Chicago, Los Angeles, San Francisco, Seattle, Boston, Miami, Atlanta, Washington DC, Orlando, Anchorage, Toronto, Kansas City, and Delhi. Features automated daily refresh via GitHub Actions,
                     Celsius→Fahrenheit conversion for international stations, an interactive
                     dashboard with city toggle comparisons, and a Houston-vs-New York City layer — the two largest U.S. cities — contrasting winter freezes and humidity (dew point, afternoon RH).
                     Denver included for Boulderthon marathon race planning context.
@@ -5635,7 +5651,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
  
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
             <p id="cp-subtitle" style="margin:0;font-size:0.85rem;color:var(--text-muted);">
-                57 years (1970–2026) of NOAA daily station data · 24 cities · Houston home station · Bronze → Silver → Gold pipeline
+                57 years (1970–2026) of NOAA daily station data · 25 cities · Houston home station · Bronze → Silver → Gold pipeline
             </p>
             <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
                 <span class="cp-refresh-badge" id="cp-last-updated">Updated daily</span>
@@ -5755,7 +5771,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             <p class="cp-insight" id="cp-signal-home">Loading signal...</p>
         </div>
 
-        <!-- Coldest reading of the year — all 24 cities (table ignores the toggles; chart follows them) -->
+        <!-- Coldest reading of the year — all 25 cities (table ignores the toggles; chart follows them) -->
         <div class="cp-panel" id="cp-panel-lows">
             <div class="cp-controls">
                 <label for="cp-lows-year">Year</label>
@@ -5814,7 +5830,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
  
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
             <p id="co2-subtitle" style="margin:0;font-size:0.85rem;color:var(--text-muted);">
-                Global Carbon Budget emissions · NOAA Mauna Loa CO₂ · NASA GISTEMP — joined to the 24 station series (Houston home)
+                Global Carbon Budget emissions · NOAA Mauna Loa CO₂ · NASA GISTEMP — joined to the 25 station series (Houston home)
             </p>
             <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
                 <span class="cp-refresh-badge" id="co2-updated">Updated monthly</span>
@@ -13444,6 +13460,7 @@ window.CPU = (function () {
 
     const CP = {
         raw:     null,     // gold as served (°F)
+        lowFocus: null,    // city spotlit in Coldest of the Year (null = all)
         data:    null,     // what the charts read — raw, or its metric copy
         charts:  {},
         loaded:  false,
@@ -13479,6 +13496,7 @@ window.CPU = (function () {
             MCO: { name: 'Orlando, FL',        color: '#fdba74' },
             ANC: { name: 'Anchorage, AK',      color: '#7dd3fc' },
             YYZ: { name: 'Toronto, Canada',    color: '#fca5a5' },
+            MCI: { name: 'Kansas City, MO',    color: '#34d399' },
         },
     };
 
@@ -13514,7 +13532,7 @@ window.CPU = (function () {
     function cpBuildToggles() {
         const container = document.getElementById('cp-city-toggles');
         if (!container) return;
-        container.innerHTML = Object.entries(CP.CITIES).map(([code, cfg]) => {
+        container.innerHTML = Object.entries(CP.CITIES).filter(([code]) => CP.data[code]).map(([code, cfg]) => {
             const on = CP.active.has(code);
             return `<button
                 class="cp-city-btn ${on ? 'active' : ''}"
@@ -13982,7 +14000,7 @@ window.CPU = (function () {
         window.cpUpdateSignal('winter');
     }
 
-    // ── Coldest reading of the year — all 24 cities ──────────────────────────
+    // ── Coldest reading of the year — all 25 cities ──────────────────────────
     // Reads each station's annual_lows (tmin_f + tmin_c from the pipeline), so
     // both units are the pipeline's own numbers, not a browser conversion.
     const LOW_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -14047,7 +14065,8 @@ window.CPU = (function () {
                 r.complete === false && !r.partial ? `<span class="cp-flag" title="Under 12 well-covered months (${r.days} days) — the true low may be colder">SPARSE YEAR</span>` : '',
                 r.tied_days > 1 ? `<span class="cp-note" style="display:inline;margin-left:4px">(${r.tied_days} days at this low)</span>` : '',
             ].join(' ');
-            return `<tr${r.code === CP.HOME ? ' class="cp-home-row"' : ''}>
+            const cls = [r.code === CP.HOME ? 'cp-home-row' : '', r.code === CP.lowFocus ? 'is-focus' : ''].filter(Boolean).join(' ');
+            return `<tr data-code="${r.code}" tabindex="0" aria-selected="${r.code === CP.lowFocus}"${cls ? ` class="${cls}"` : ''}>
                 <td class="num" style="color:var(--text-muted)">${i + 1}</td>
                 <td><span class="cp-city-dot" style="background:${r.cfg.color}"></span>${r.cfg.name} ${flags}</td>
                 <td class="num cp-lo-main"><span class="cp-lo-bar" style="width:${w}px"></span>${kNum(lowMain(r))}${U()}</td>
@@ -14057,21 +14076,37 @@ window.CPU = (function () {
             </tr>`;
         }).join('');
 
-        // Chart: every year's coldest reading for the toggled cities.
+        if (CP.lowFocus && !rows.some(r => r.code === CP.lowFocus)) CP.lowFocus = null;
+        applyLowFocus();
+        drawLowsChart(year);
+        window.cpUpdateSignal('lows');
+    };
+
+    // Chart: every year's coldest reading for the toggled cities. A spotlit
+    // city is drawn bold (added if it isn't toggled on); the rest fade back.
+    function drawLowsChart(year) {
+        destroyChart('lows');
+        const focus = CP.lowFocus;
         const cities = activeCities();
+        if (focus && CP.data[focus] && !cities.some(c => c.code === focus)) {
+            cities.push({ code: focus, cfg: CP.CITIES[focus] || { name: focus, color: '#9ca3af' }, data: CP.data[focus] });
+        }
         const canvas = document.getElementById('cp-lows-chart');
         if (canvas && cities.length) {
             const ys = [...new Set(cities.flatMap(({ code }) => lowsOf(code).map(r => r.year)))].sort((a, b) => a - b);
             const datasets = cities.map(({ code, cfg }) => {
                 const m = Object.fromEntries(lowsOf(code).map(r => [r.year, r]));
+                const dim = focus && code !== focus;
+                const color = dim ? cfg.color + '33' : cfg.color;
                 return {
                     label: cfg.name, lowMeta: m,
                     data: ys.map(y => m[y] ? lowMain(m[y]) : null),
-                    borderColor: cfg.color, backgroundColor: cfg.color + '18',
-                    borderWidth: 1.5, tension: 0.25, spanGaps: true,
-                    pointRadius: ys.map(y => y === year ? 5 : 2),
-                    pointBackgroundColor: ys.map(y => m[y] && (m[y].partial || m[y].complete === false) ? 'transparent' : cfg.color),
-                    pointBorderColor: cfg.color,
+                    borderColor: color, backgroundColor: cfg.color + '18',
+                    borderWidth: code === focus ? 3 : 1.5, tension: 0.25, spanGaps: true,
+                    order: code === focus ? 0 : 1,
+                    pointRadius: ys.map(y => dim ? 0 : (y === year ? (code === focus ? 7 : 5) : 2)),
+                    pointBackgroundColor: ys.map(y => m[y] && (m[y].partial || m[y].complete === false) ? 'transparent' : color),
+                    pointBorderColor: color,
                 };
             });
             buildLegend(cities);
@@ -14091,8 +14126,46 @@ window.CPU = (function () {
                 }),
             });
         }
+    }
+
+    // ── Spotlight: click a city, the other rows blur back; click anywhere else to clear
+    function applyLowFocus() {
+        const table = document.querySelector('.cp-lows-table');
+        if (!table) return;
+        table.classList.toggle('has-focus', !!CP.lowFocus);
+        table.querySelectorAll('tbody tr[data-code]').forEach(tr => {
+            const on = tr.dataset.code === CP.lowFocus;
+            tr.classList.toggle('is-focus', on);
+            tr.setAttribute('aria-selected', String(on));
+        });
+    }
+    function setLowFocus(code) {
+        if (code === CP.lowFocus) return;
+        CP.lowFocus = code;
+        applyLowFocus();
+        const sel = document.getElementById('cp-lows-year');
+        drawLowsChart(sel ? +sel.value : null);
         window.cpUpdateSignal('lows');
-    };
+    }
+    (function wireLowFocus() {
+        const body = document.getElementById('cp-lows-body');
+        if (!body) return;
+        body.addEventListener('click', (e) => {
+            const tr = e.target.closest('tr[data-code]');
+            if (tr) setLowFocus(tr.dataset.code);
+        });
+        body.addEventListener('keydown', (e) => {
+            const tr = e.target.closest('tr[data-code]');
+            if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setLowFocus(tr.dataset.code); }
+        });
+        // Anywhere else on the page — or Escape — brings all cities back.
+        document.addEventListener('click', (e) => {
+            if (CP.lowFocus && !e.target.closest('#cp-lows-body tr[data-code]')) setLowFocus(null);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && CP.lowFocus) setLowFocus(null);
+        });
+    })();
 
     function cpLowsSignal() {
         const sel = document.getElementById('cp-lows-year');
@@ -14100,6 +14173,20 @@ window.CPU = (function () {
         if (!year || !CP.raw) return '';
         const { rows } = lowRows(year);
         if (!rows.length) return '';
+        const f = CP.lowFocus && rows.find(r => r.code === CP.lowFocus);
+        if (f) {
+            const own = lowsOf(f.code).filter(r => r.complete);
+            const rec = own.length ? own.reduce((a, b) => (b.tmin_f < a.tmin_f ? b : a)) : null;
+            const mildest = own.length ? own.reduce((a, b) => (b.tmin_f > a.tmin_f ? b : a)) : null;
+            const place = rows.indexOf(f) + 1;
+            return [
+                `${f.cfg.name}: ${f.partial ? `coldest so far in ${year}` : `coldest of ${year}`} was ${lowBoth(f)} on ${lowDate(f.date)}${f.tied_days > 1 ? ` (matched on ${f.tied_days} days)` : ''} — #${place} coldest of the ${rows.length} cities that year.`,
+                `Against its own record that ranks ${f.rank === 1 ? 'as the coldest yearly low' : `#${f.rank}`} of ${f.pool} years.`,
+                rec ? `Its coldest yearly low on record: ${lowBoth(rec)} on ${lowDate(rec.date)}, ${rec.year}; its mildest: ${lowBoth(mildest)} in ${mildest.year}.` : '',
+                f.complete === false && !f.partial ? 'This year has gaps in the record, so the true low may have been colder.' : '',
+                'Click anywhere else to bring the other cities back.',
+            ].filter(Boolean).join(' ');
+        }
         const cold = rows[0], mild = rows[rows.length - 1];
         const home = rows.find(r => r.code === CP.HOME);
         const freezing = rows.filter(r => r.tmin_f <= 32).length;
@@ -14111,7 +14198,7 @@ window.CPU = (function () {
         if (home) parts.push(`${home.cfg.name.split(',')[0]}'s coldest was ${lowBoth(home)} on ${lowDate(home.date)} — ${home.rank === 1 ? 'its coldest yearly low' : `#${home.rank}`} of ${home.pool} years on record.`);
         const records = rows.filter(r => r.rank === 1 && r.pool >= 25 && r.code !== (home && home.code));
         if (records.length) parts.push(`Coldest yearly low on record for ${records.map(r => r.cfg.name.split(',')[0]).join(', ')}.`);
-        parts.push('Each value is the single coldest daily minimum (Tmin) NOAA recorded at the station that year; °F and °C both come from the pipeline.');
+        parts.push('Each value is the single coldest daily minimum (Tmin) NOAA recorded at the station that year; °F and °C both come from the pipeline. Click a city to spotlight it.');
         return parts.join(' ');
     }
 
@@ -14465,6 +14552,15 @@ const CP_SIGNALS = {
         winter:   (d) => {
             const fz = avgFreeze(d);
             return `Toronto winter nights warm at ${sgn(d.slope_winter)}${U()}/decade${fz != null ? `, though nearly every winter night still freezes — about ${num(fz, 0)} a season` : ''}.`;
+        },
+    },
+    MCI: {
+        trend:    (d) => `Kansas City warms at ${sgn(d.slope_annual)}${U()}/decade${d.slope_annual_ci95 ? ` (95% CI ${num(d.slope_annual_ci95[0], 2)}–${num(d.slope_annual_ci95[1], 2)})` : ''}. The record follows the National Weather Service's own thread: the Downtown Airport until late 1972, Kansas City International since, stitched at the handover.`,
+        seasonal: (d) => `Kansas City runs from about ${num(jan(d))}${U()} in January to ${num(july(d))}${U()} in July — a ${num(swing(d))}${U()} swing. With no ocean or large lake nearby, the middle of the continent heats and cools fast.`,
+        heat:     (d) => `Kansas City logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'} — Great Plains summers, with Gulf moisture often riding north on southerly winds.`,
+        winter:   (d) => {
+            const fz = avgFreeze(d);
+            return `Kansas City winter nights warm at ${sgn(d.slope_winter)}${U()}/decade${fz != null ? `, still averaging ${num(fz, 0)} freeze nights a December–February season` : ''}. Arctic air reaches the Plains with nothing to slow it, so single cold snaps swing the record.`;
         },
     },
 };

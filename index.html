@@ -2821,6 +2821,31 @@
             transition: color 0.15s, border-color 0.15s;
         }
         .cp-tab:hover { color: var(--text); }
+        .cp-units {
+            display: inline-flex;
+            border: 1px solid rgba(var(--accent-rgb),0.25);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .cp-unit-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            padding: 0.25rem 0.7rem;
+            font-size: 0.68rem;
+            font-family: 'Space Mono', monospace;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .cp-unit-btn:hover { color: var(--text); }
+        .cp-unit-btn[aria-pressed="true"] { background: rgba(var(--accent-rgb),0.15); color: var(--green); font-weight: 700; }
+        .cp-lows-table td.cp-lo-main { font-weight: 700; }
+        .cp-lows-table td.cp-lo-alt  { color: var(--text-muted); }
+        .cp-lows-table .cp-lo-bar {
+            display: inline-block; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle;
+            background: linear-gradient(90deg, #60a5fa, #22d3ee);
+        }
         .cp-tab.active { color: var(--green); border-bottom-color: var(--green); font-weight: 700; }
         .cp-panel { display: none; }
         .cp-panel.active { display: block; }
@@ -5614,6 +5639,10 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             </p>
             <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
                 <span class="cp-refresh-badge" id="cp-last-updated">Updated daily</span>
+                <div class="cp-units" role="group" aria-label="Temperature units">
+                    <button type="button" class="cp-unit-btn" data-cp-unit="imperial" aria-pressed="true" onclick="CPU.set('imperial')" title="Fahrenheit, miles, feet">°F Imperial</button>
+                    <button type="button" class="cp-unit-btn" data-cp-unit="metric" aria-pressed="false" onclick="CPU.set('metric')" title="Celsius, kilometres, metres">°C Metric</button>
+                </div>
                 <a href="https://github.com/yashhooda1/climatepulse" target="_blank" class="project-btn">📂 GitHub</a>
             </div>
         </div>
@@ -5669,6 +5698,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             <button class="cp-tab" onclick="cpTab(this,'heat')">🔥 Heat Days</button>
             <button class="cp-tab" onclick="cpTab(this,'winter')">❄️ Winter Lows</button>
             <button class="cp-tab" id="cp-tab-home" onclick="cpTab(this,'home')">💧 Houston vs New York City</button>
+            <button class="cp-tab" onclick="cpTab(this,'lows')">🧊 Coldest of the Year</button>
         </div>
  
         <!-- Annual Trend -->
@@ -5725,6 +5755,36 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             <p class="cp-insight" id="cp-signal-home">Loading signal...</p>
         </div>
 
+        <!-- Coldest reading of the year — all 24 cities (table ignores the toggles; chart follows them) -->
+        <div class="cp-panel" id="cp-panel-lows">
+            <div class="cp-controls">
+                <label for="cp-lows-year">Year</label>
+                <select id="cp-lows-year" onchange="cpDrawLows()"></select>
+                <span id="cp-lows-note" style="font-size:0.7rem;"></span>
+            </div>
+            <div class="cp-table-wrap">
+                <table class="cp-table cp-lows-table">
+                    <thead>
+                        <tr>
+                            <th class="num">#</th>
+                            <th>City</th>
+                            <th class="num">Lowest °F</th>
+                            <th class="num">Lowest °C</th>
+                            <th class="num">Date</th>
+                            <th class="num" title="Where this year's low sits among the city's own yearly lows since 1970 (1 = coldest)">Rank vs own years</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cp-lows-body"></tbody>
+                </table>
+            </div>
+            <div style="font-family:'Space Mono',monospace;font-size:0.68rem;color:var(--text-muted);letter-spacing:0.06em;margin:1rem 0 0.5rem;">
+                EACH YEAR'S COLDEST READING · SELECTED CITIES
+            </div>
+            <div id="cp-legend-dynamic" class="cp-legend"></div>
+            <div class="cp-chart-wrap"><canvas id="cp-lows-chart"></canvas></div>
+            <p class="cp-insight" id="cp-signal-lows">Loading signal...</p>
+        </div>
+
         <div id="cp-roster-block" style="margin-top:2rem;display:none;">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.75rem;">
                 <h3 style="margin:0;font-size:0.95rem;">📡 Active weather stations</h3>
@@ -5738,7 +5798,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                             <th>GHCN ID</th>
                             <th class="num">Complete yrs</th>
                             <th class="num">Coverage</th>
-                            <th class="num">°F / decade</th>
+                            <th class="num" id="cp-roster-unit">°F / decade</th>
                             <th class="num">Last data</th>
                         </tr>
                     </thead>
@@ -5772,7 +5832,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 <thead>
                     <tr>
                         <th>City</th>
-                        <th class="num">°F / 1000 GtCO₂</th>
+                        <th class="num" id="co2-city-unit">°F / 1000 GtCO₂</th>
                         <th class="num">r²</th>
                         <th class="num">Δ vs time-trend</th>
                     </tr>
@@ -13306,6 +13366,74 @@ const HOODAAGENTS_KILL_SWITCH = true;
         if (note) note.style.display = 'none';
     }
 })();
+// ── CLIMATEPULSE UNITS — imperial / metric switcher ──
+// The gold file stays in °F (the pipeline's native unit). Switching to metric
+// converts a copy of it field by field: absolute temperatures with
+// (F − 32) × 5/9, slopes and differences with × 5/9 only — a 2°F gap is a
+// 1.1°C gap, not −16.7°C. Every ClimatePulse block (dashboard, roster,
+// carbon table) listens for 'cp-units' and re-renders from its own copy.
+window.CPU = (function () {
+    'use strict';
+    const KEY = 'cp-units';
+    let unit = 'imperial';
+    try { if (localStorage.getItem(KEY) === 'metric') unit = 'metric'; } catch (e) { /* storage off */ }
+
+    // Absolute temperatures (°F → °C)
+    const ABS = new Set(['avg_tmean', 'avg_tmax', 'avg_tmin', 'trend', 'avg_dewpt',
+        'home_tmin', 'ref_tmin', 'home_tmean', 'ref_tmean',
+        'djf_home_dewpt', 'djf_ref_dewpt', 'jja_home_dewpt', 'jja_ref_dewpt']);
+    // Rates and differences (Δ°F → Δ°C)
+    const DELTA = new Set(['slope_annual', 'slope_annual_se', 'slope_annual_ci95', 'slope_winter',
+        'avg_range', 'tmin_diff', 'range_diff', 'home_range', 'ref_range', 'home_slope', 'ref_slope',
+        'djf_dewpt_diff', 'jja_dewpt_diff']);
+
+    const r2  = (v) => Math.round(v * 100) / 100;
+    const toC = (f) => r2((f - 32) * 5 / 9);
+    const dC  = (f) => r2(f * 5 / 9);
+    const isNum = (v) => typeof v === 'number' && !Number.isNaN(v);
+
+    function convert(node) {
+        if (Array.isArray(node)) return node.map(convert);
+        if (!node || typeof node !== 'object') return node;
+        const out = {};
+        for (const [k, v] of Object.entries(node)) {
+            if (ABS.has(k) && isNum(v))                out[k] = toC(v);
+            else if (DELTA.has(k) && isNum(v))         out[k] = dC(v);
+            else if (DELTA.has(k) && Array.isArray(v)) out[k] = v.map(x => isNum(x) ? dC(x) : x);
+            else                                       out[k] = convert(v);
+        }
+        return out;
+    }
+
+    function syncButtons() {
+        document.querySelectorAll('[data-cp-unit]').forEach(b =>
+            b.setAttribute('aria-pressed', String(b.dataset.cpUnit === unit)));
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncButtons);
+    else syncButtons();
+
+    const metric = () => unit === 'metric';
+    const trim = (v) => String(+v.toFixed(1));
+    return {
+        get metric() { return metric(); },
+        get unit()   { return unit; },
+        sym:  () => metric() ? '°C' : '°F',
+        t:    (f) => isNum(f) && metric() ? toC(f) : f,            // absolute temperature
+        d:    (f) => isNum(f) && metric() ? dC(f)  : f,            // difference / rate
+        th:   (f) => metric() ? trim((f - 32) * 5 / 9) + '°C' : f + '°F',  // fixed threshold label
+        len:  (imperial, metricText) => metric() ? metricText : imperial,
+        gold: (raw) => (raw && metric()) ? convert(raw) : raw,
+        set(next) {
+            next = next === 'metric' ? 'metric' : 'imperial';
+            if (next === unit) return;
+            unit = next;
+            try { localStorage.setItem(KEY, unit); } catch (e) { /* storage off */ }
+            syncButtons();
+            window.dispatchEvent(new CustomEvent('cp-units', { detail: unit }));
+        },
+    };
+})();
+
 // ── CLIMATEPULSE DASHBOARD ──
 // ── CLIMATEPULSE DASHBOARD v2 — drop-in replacement for the existing IIFE ──
 // Supports 6 cities with toggle selector. Paste this inside your <script> block,
@@ -13315,7 +13443,8 @@ const HOODAAGENTS_KILL_SWITCH = true;
     'use strict';
 
     const CP = {
-        data:    null,
+        raw:     null,     // gold as served (°F)
+        data:    null,     // what the charts read — raw, or its metric copy
         charts:  {},
         loaded:  false,
         // Home station (Houston) + its reference (New York City) on load — the two
@@ -13359,7 +13488,8 @@ const HOODAAGENTS_KILL_SWITCH = true;
         try {
             const res = await fetch('/api/climate');
             if (!res.ok) throw new Error('HTTP ' + res.status);
-            CP.data   = await res.json();
+            CP.raw    = await res.json();
+            CP.data   = CPU.gold(CP.raw);
             CP.loaded = true;
             if (CP.data.home_station && CP.CITIES[CP.data.home_station]) CP.HOME = CP.data.home_station;
             // The reference follows the gold file too, so the pair stays coherent
@@ -13421,8 +13551,23 @@ const HOODAAGENTS_KILL_SWITCH = true;
         if (id === 'seasonal') { destroyChart('seasonal'); cpDrawSeasonal(); }
         if (id === 'heat')     { destroyChart('heat');     cpDrawHeat(); }
         if (id === 'winter')   { destroyChart('winter');   cpDrawWinter(); }
+        if (id === 'lows')     { destroyChart('lows');     window.cpDrawLows(); }
         // 'home' is a fixed home/reference pair — the city toggles don't change it
     }
+
+    // ── Units switch: rebuild the working copy, drop every chart, redraw ─────
+    const U  = () => CPU.sym();
+    const TH = (f) => CPU.th(f);
+    window.addEventListener('cp-units', () => {
+        if (!CP.loaded) return;
+        CP.data = CPU.gold(CP.raw);
+        Object.keys(CP.charts).forEach(destroyChart);
+        cpPopulateKPIs();
+        const activePanel = document.querySelector('#climate .cp-panel.active');
+        const id = activePanel ? activePanel.id.replace('cp-panel-', '') : 'trend';
+        if (id === 'home') window.cpDrawHome();
+        else cpRedrawAll();
+    });
 
     function destroyChart(key) {
         if (CP.charts[key]) { CP.charts[key].destroy(); delete CP.charts[key]; }
@@ -13445,14 +13590,14 @@ const HOODAAGENTS_KILL_SWITCH = true;
         const refName  = (CP.CITIES[refCode] || {}).name?.split(',')[0] || refCode;
         const hv = CP.data.home_vs || {};
 
-        set('cp-home-annual', kSgn(home.slope_annual) + '°F');
-        set('cp-home-annual-label', `${homeName} °F / decade`);
-        set('cp-ref-annual', ref ? kSgn(ref.slope_annual) + '°F' : '—');
-        set('cp-ref-annual-label', `${refName} °F / decade`);
-        set('cp-home-winter', kSgn(home.slope_winter) + '°F');
+        set('cp-home-annual', kSgn(home.slope_annual) + U());
+        set('cp-home-annual-label', `${homeName} ${U()} / decade`);
+        set('cp-ref-annual', ref ? kSgn(ref.slope_annual) + U() : '—');
+        set('cp-ref-annual-label', `${refName} ${U()} / decade`);
+        set('cp-home-winter', kSgn(home.slope_winter) + U());
         set('cp-home-winter-label', `${shortCode(homeCode)} winter nights / dec`);
         set('cp-80f', kSgn(home.slope_80f_febmar) + ' days');
-        set('cp-80f-label', `${shortCode(homeCode)} extra 80°F days / decade`);
+        set('cp-80f-label', `${shortCode(homeCode)} extra ${TH(80)} days / decade`);
         set('cp-freeze-label', `Freeze nights / winter · ${shortCode(homeCode)} vs ${shortCode(refCode)}`);
         set('cp-dewpt-label', `Winter dew point vs ${shortCode(refCode)}`);
         // KPI colours follow the stations, not the slot they sit in.
@@ -13462,10 +13607,10 @@ const HOODAAGENTS_KILL_SWITCH = true;
         const w = hv.winter, hum = hv.humidity;
         set('cp-freeze', w && w.home_freeze_nights != null
             ? `${kNum(w.home_freeze_nights)} vs ${kNum(w.ref_freeze_nights)}` : '—');
-        set('cp-dewpt', hum && hum.djf_dewpt_diff != null ? kSgn(hum.djf_dewpt_diff, 1) + '°F' : '—');
+        set('cp-dewpt', hum && hum.djf_dewpt_diff != null ? kSgn(hum.djf_dewpt_diff, 1) + U() : '—');
         const dp = document.getElementById('cp-dewpt');
         if (dp && hum && hum.djf_home_dewpt != null)
-            dp.title = `DJF mean dew point: ${homeName} ${kNum(hum.djf_home_dewpt)}°F vs ${refName} ${kNum(hum.djf_ref_dewpt)}°F (${hum.djf_window[0]}–${hum.djf_window[1]})`;
+            dp.title = `DJF mean dew point: ${homeName} ${kNum(hum.djf_home_dewpt)}${U()} vs ${refName} ${kNum(hum.djf_ref_dewpt)}${U()} (${hum.djf_window[0]}–${hum.djf_window[1]})`;
 
         // Dynamic year count
         const lastYear = home.yearly[home.yearly.length - 1].year;
@@ -13581,6 +13726,7 @@ const HOODAAGENTS_KILL_SWITCH = true;
         if (id === 'heat'     && !CP.charts.heat)     cpDrawHeat();
         if (id === 'winter'   && !CP.charts.winter)   cpDrawWinter();
         if (id === 'home'     && !CP.charts.home)     window.cpDrawHome();
+        if (id === 'lows'     && !CP.charts.lows)     window.cpDrawLows();
         // Always refresh the signal for the active tab, even if chart already exists
         window.cpUpdateSignal(id);
     };
@@ -13650,11 +13796,11 @@ const HOODAAGENTS_KILL_SWITCH = true;
                             const v = (+ctx.parsed.y).toFixed(1);
                             const m = ctx.dataset.ytdMeta;
                             return m
-                                ? `${ctx.dataset.label}: ${v}°F — ${m.year} through ${m.through_label} (${m.days} days). Partial year, excluded from the trend.`
-                                : `${ctx.dataset.label}: ${v}°F`;
+                                ? `${ctx.dataset.label}: ${v}${U()} — ${m.year} through ${m.through_label} (${m.days} days). Partial year, excluded from the trend.`
+                                : `${ctx.dataset.label}: ${v}${U()}`;
                         },
                     } } },
-                scales: { y: { ticks: { callback: v => v + '°F' } } },
+                scales: { y: { ticks: { callback: v => v + U() } } },
             }),
         });
         window.cpUpdateSignal('trend');
@@ -13684,9 +13830,9 @@ const HOODAAGENTS_KILL_SWITCH = true;
             data: { labels: CP.MONTHS, datasets },
             options: mergeOpts({
                 plugins: { tooltip: { callbacks: {
-                    label: ctx => ctx.dataset.label + ': ' + (+ctx.parsed.y).toFixed(1) + '°F'
+                    label: ctx => ctx.dataset.label + ': ' + (+ctx.parsed.y).toFixed(1) + U()
                 } } },
-                scales: { y: { ticks: { callback: v => v + '°F' } } },
+                scales: { y: { ticks: { callback: v => v + U() } } },
             }),
         });
         window.cpUpdateSignal('seasonal');
@@ -13782,7 +13928,7 @@ const HOODAAGENTS_KILL_SWITCH = true;
                     } } },
                 scales: {
                     x: { ticks: { maxTicksLimit: 10 } },
-                    y: { title: { display: true, text: 'Days ≥ 80°F', color: '#9ca3af', font: { size: 11 } } }
+                    y: { title: { display: true, text: 'Days ≥ ' + TH(80), color: '#9ca3af', font: { size: 11 } } }
                 },
             }),
         });
@@ -13829,11 +13975,144 @@ const HOODAAGENTS_KILL_SWITCH = true;
             data: { labels, datasets },
             options: mergeOpts({
                 plugins: { tooltip: { mode: 'index', intersect: false,
-                    callbacks: { label: ctx => ctx.dataset.label + ': ' + (+ctx.parsed.y).toFixed(1) + '°F' } } },
-                scales: { y: { ticks: { callback: v => v + '°F' } } },
+                    callbacks: { label: ctx => ctx.dataset.label + ': ' + (+ctx.parsed.y).toFixed(1) + U() } } },
+                scales: { y: { ticks: { callback: v => v + U() } } },
             }),
         });
         window.cpUpdateSignal('winter');
+    }
+
+    // ── Coldest reading of the year — all 24 cities ──────────────────────────
+    // Reads each station's annual_lows (tmin_f + tmin_c from the pipeline), so
+    // both units are the pipeline's own numbers, not a browser conversion.
+    const LOW_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const lowDate = (iso) => iso ? `${LOW_MONTHS[+iso.slice(5, 7) - 1]} ${+iso.slice(8, 10)}` : '—';
+    const lowMain = (r) => CPU.metric ? r.tmin_c : r.tmin_f;
+    const lowAlt  = (r) => CPU.metric ? r.tmin_f : r.tmin_c;
+    const lowAltU = () => CPU.metric ? '°F' : '°C';
+    const lowBoth = (r) => `${kNum(lowMain(r))}${U()} (${kNum(lowAlt(r))}${lowAltU()})`;
+    const lowsOf  = (code) => (CP.raw && CP.raw[code] && CP.raw[code].annual_lows) || [];
+
+    function lowRows(year) {
+        const codes = (CP.raw.station_codes && CP.raw.station_codes.length)
+            ? CP.raw.station_codes : Object.keys(CP.CITIES);
+        const rows = [], missing = [];
+        codes.forEach(code => {
+            const all = lowsOf(code);
+            const hit = all.find(r => r.year === year);
+            if (!hit) { if (CP.raw[code]) missing.push(code); return; }
+            // Rank against the city's own record: complete years plus this one.
+            const pool = all.filter(r => r.complete || r.year === year).map(r => r.tmin_f);
+            const rank = 1 + pool.filter(v => v < hit.tmin_f).length;
+            rows.push({ code, cfg: CP.CITIES[code] || { name: code, color: '#9ca3af' }, ...hit, rank, pool: pool.length });
+        });
+        rows.sort((a, b) => a.tmin_f - b.tmin_f);
+        return { rows, missing };
+    }
+
+    window.cpDrawLows = function () {
+        destroyChart('lows');
+        const sel  = document.getElementById('cp-lows-year');
+        const body = document.getElementById('cp-lows-body');
+        if (!sel || !body || !CP.raw) return;
+
+        const years = [...new Set(Object.keys(CP.CITIES).flatMap(c => lowsOf(c).map(r => r.year)))].sort((a, b) => b - a);
+        if (!years.length) {
+            body.innerHTML = `<tr><td colspan="6" style="color:var(--text-muted)">Yearly lows populate on the next ClimatePulse pipeline run.</td></tr>`;
+            sel.innerHTML = '';
+            window.cpUpdateSignal('lows');
+            return;
+        }
+        const prev = +sel.value;
+        sel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+        sel.value = String(years.includes(prev) ? prev : years[0]);
+        const year = +sel.value;
+
+        const ths = document.querySelectorAll('.cp-lows-table thead th');
+        if (ths.length >= 4) { ths[2].textContent = 'Lowest ' + U(); ths[3].textContent = 'Lowest ' + lowAltU(); }
+
+        const { rows, missing } = lowRows(year);
+        const vals = rows.map(lowMain), lo = Math.min(...vals), hi = Math.max(...vals);
+        const anyPartial = rows.some(r => r.partial);
+        const note = document.getElementById('cp-lows-note');
+        if (note) note.textContent = [
+            anyPartial ? `${year} is still in progress — lows so far` : '',
+            missing.length ? `no ${year} data: ${missing.map(c => cityOf(c)).join(', ')}` : '',
+        ].filter(Boolean).join(' · ');
+
+        body.innerHTML = rows.map((r, i) => {
+            const w = hi > lo ? Math.round(8 + 72 * (hi - lowMain(r)) / (hi - lo)) : 40;
+            const flags = [
+                r.code === CP.HOME ? '<span class="cp-home-flag">HOME</span>' : '',
+                r.complete === false && !r.partial ? `<span class="cp-flag" title="Under 12 well-covered months (${r.days} days) — the true low may be colder">SPARSE YEAR</span>` : '',
+                r.tied_days > 1 ? `<span class="cp-note" style="display:inline;margin-left:4px">(${r.tied_days} days at this low)</span>` : '',
+            ].join(' ');
+            return `<tr${r.code === CP.HOME ? ' class="cp-home-row"' : ''}>
+                <td class="num" style="color:var(--text-muted)">${i + 1}</td>
+                <td><span class="cp-city-dot" style="background:${r.cfg.color}"></span>${r.cfg.name} ${flags}</td>
+                <td class="num cp-lo-main"><span class="cp-lo-bar" style="width:${w}px"></span>${kNum(lowMain(r))}${U()}</td>
+                <td class="num cp-lo-alt">${kNum(lowAlt(r))}${lowAltU()}</td>
+                <td class="num">${lowDate(r.date)}</td>
+                <td class="num" style="color:${r.rank === 1 ? '#60a5fa' : 'var(--text-muted)'}">${r.rank} of ${r.pool}</td>
+            </tr>`;
+        }).join('');
+
+        // Chart: every year's coldest reading for the toggled cities.
+        const cities = activeCities();
+        const canvas = document.getElementById('cp-lows-chart');
+        if (canvas && cities.length) {
+            const ys = [...new Set(cities.flatMap(({ code }) => lowsOf(code).map(r => r.year)))].sort((a, b) => a - b);
+            const datasets = cities.map(({ code, cfg }) => {
+                const m = Object.fromEntries(lowsOf(code).map(r => [r.year, r]));
+                return {
+                    label: cfg.name, lowMeta: m,
+                    data: ys.map(y => m[y] ? lowMain(m[y]) : null),
+                    borderColor: cfg.color, backgroundColor: cfg.color + '18',
+                    borderWidth: 1.5, tension: 0.25, spanGaps: true,
+                    pointRadius: ys.map(y => y === year ? 5 : 2),
+                    pointBackgroundColor: ys.map(y => m[y] && (m[y].partial || m[y].complete === false) ? 'transparent' : cfg.color),
+                    pointBorderColor: cfg.color,
+                };
+            });
+            buildLegend(cities);
+            CP.charts.lows = new Chart(canvas, {
+                type: 'line',
+                data: { labels: ys, datasets },
+                options: mergeOpts({
+                    plugins: { tooltip: { mode: 'index', intersect: false, callbacks: {
+                        label: (ctx) => {
+                            const r = ctx.dataset.lowMeta[ctx.label];
+                            if (!r) return '';
+                            const tag = r.partial ? ' — year to date' : (r.complete === false ? ' — sparse year' : '');
+                            return `${ctx.dataset.label}: ${lowBoth(r)} on ${lowDate(r.date)}${tag}`;
+                        },
+                    } } },
+                    scales: { y: { ticks: { callback: v => v + U() } } },
+                }),
+            });
+        }
+        window.cpUpdateSignal('lows');
+    };
+
+    function cpLowsSignal() {
+        const sel = document.getElementById('cp-lows-year');
+        const year = sel && +sel.value;
+        if (!year || !CP.raw) return '';
+        const { rows } = lowRows(year);
+        if (!rows.length) return '';
+        const cold = rows[0], mild = rows[rows.length - 1];
+        const home = rows.find(r => r.code === CP.HOME);
+        const freezing = rows.filter(r => r.tmin_f <= 32).length;
+        const partial = rows.some(r => r.partial);
+        const parts = [
+            `${partial ? `So far in ${year}` : `In ${year}`}, ${cold.cfg.name} hit the lowest reading of the ${rows.length} cities: ${lowBoth(cold)} on ${lowDate(cold.date)}. ${mild.cfg.name} never dropped below ${lowBoth(mild)}.`,
+            `${freezing} of ${rows.length} cities fell to freezing (${TH(32)}) or below.`,
+        ];
+        if (home) parts.push(`${home.cfg.name.split(',')[0]}'s coldest was ${lowBoth(home)} on ${lowDate(home.date)} — ${home.rank === 1 ? 'its coldest yearly low' : `#${home.rank}`} of ${home.pool} years on record.`);
+        const records = rows.filter(r => r.rank === 1 && r.pool >= 25 && r.code !== (home && home.code));
+        if (records.length) parts.push(`Coldest yearly low on record for ${records.map(r => r.cfg.name.split(',')[0]).join(', ')}.`);
+        parts.push('Each value is the single coldest daily minimum (Tmin) NOAA recorded at the station that year; °F and °C both come from the pipeline.');
+        return parts.join(' ');
     }
 
     // ── Home vs reference (Houston vs New York City) — winters + humidity ────
@@ -13866,9 +14145,9 @@ const HOODAAGENTS_KILL_SWITCH = true;
         const { H, R } = hvNames();
         const cards = [];
         if (w.home_tmin != null) cards.push(hvCard('Winter night lows (DJF)',
-            kNum(w.home_tmin), kNum(w.ref_tmin), '°F',
-            `${H} ${kNum(Math.abs(w.tmin_diff))}°F ${w.tmin_diff < 0 ? 'colder' : 'warmer'} · ${w.window[0]}–${w.window[1]}`));
-        if (w.home_freeze_nights != null) cards.push(hvCard('Freeze nights per winter (≤32°F)',
+            kNum(w.home_tmin), kNum(w.ref_tmin), U(),
+            `${H} ${kNum(Math.abs(w.tmin_diff))}${U()} ${w.tmin_diff < 0 ? 'colder' : 'warmer'} · ${w.window[0]}–${w.window[1]}`));
+        if (w.home_freeze_nights != null) cards.push(hvCard(`Freeze nights per winter (≤${TH(32)})`,
             kNum(w.home_freeze_nights), kNum(w.ref_freeze_nights), '',
             `${w.home_freeze_nights > 0 && w.ref_freeze_nights > 0
                 ? (w.home_freeze_nights >= w.ref_freeze_nights
@@ -13876,17 +14155,17 @@ const HOODAAGENTS_KILL_SWITCH = true;
                     : `${R} ${kNum(w.ref_freeze_nights / w.home_freeze_nights)}× as many`)
                 : ''} · last 10: ${kNum(w.home_freeze_recent)} vs ${kNum(w.ref_freeze_recent)}`));
         if (h.djf_home_dewpt != null) cards.push(hvCard('Winter dew point',
-            kNum(h.djf_home_dewpt), kNum(h.djf_ref_dewpt), '°F',
-            `${kSgn(h.djf_dewpt_diff, 1)}°F · ${h.djf_n} winters, ${h.djf_window[0]}–${h.djf_window[1]}`));
+            kNum(h.djf_home_dewpt), kNum(h.djf_ref_dewpt), U(),
+            `${kSgn(h.djf_dewpt_diff, 1)}${U()} · ${h.djf_n} winters, ${h.djf_window[0]}–${h.djf_window[1]}`));
         if (h.djf_home_rhmn != null) cards.push(hvCard('Winter afternoon humidity',
             kNum(h.djf_home_rhmn, 0), kNum(h.djf_ref_rhmn, 0), '%',
             `${kSgn(h.djf_rhmn_diff, 0)} pts · daily minimum RH`));
         if (h.jja_home_dewpt != null) cards.push(hvCard('Summer dew point (JJA)',
-            kNum(h.jja_home_dewpt), kNum(h.jja_ref_dewpt), '°F',
-            `${kSgn(h.jja_dewpt_diff, 1)}°F · 65°F+ reads as muggy`));
+            kNum(h.jja_home_dewpt), kNum(h.jja_ref_dewpt), U(),
+            `${kSgn(h.jja_dewpt_diff, 1)}${U()} · ${TH(65)}+ reads as muggy`));
         if (a.home_range != null) cards.push(hvCard('Daily temperature swing',
-            kNum(a.home_range), kNum(a.ref_range), '°F',
-            `${kSgn(a.range_diff, 1)}°F · mean daily high − low, ${a.window[0]}–${a.window[1]}`));
+            kNum(a.home_range), kNum(a.ref_range), U(),
+            `${kSgn(a.range_diff, 1)}${U()} · mean daily high − low, ${a.window[0]}–${a.window[1]}`));
         grid.innerHTML = cards.join('') ||
             `<div class="cp-hv-empty">Comparison data not available this run.</div>`;
     }
@@ -13902,10 +14181,10 @@ const HOODAAGENTS_KILL_SWITCH = true;
         const metric = document.getElementById('cp-hv-sel').value;
         const pair = [[CP.HOME, home], [CP.REF, ref]];
         const cfgOf = (code) => CP.CITIES[code];
-        let labels, datasets, type = 'line', unit = '°F', yTitle = '';
+        let labels, datasets, type = 'line', unit = U(), yTitle = '';
 
         if (metric === 'freeze') {
-            type = 'bar'; unit = ''; yTitle = 'Nights ≤ 32°F';
+            type = 'bar'; unit = ''; yTitle = 'Nights ≤ ' + TH(32);
             const yrs = [...new Set(pair.flatMap(([, d]) => (d.winter || []).map(r => r.year)))].sort((x, y) => x - y);
             labels = yrs;
             datasets = pair.map(([code, d]) => {
@@ -13966,12 +14245,12 @@ const HOODAAGENTS_KILL_SWITCH = true;
         // Lead with humidity — that's where the two cities genuinely differ.
         // Temperature gaps are stated as measured, and only called meaningful
         // when they are (≥ 2°F), so the copy can't overstate a small difference.
-        if (h.djf_dewpt_diff != null) parts.push(`The clearest difference is moisture. ${H}'s winter dew point averages ${kNum(h.djf_home_dewpt)}°F vs ${R}'s ${kNum(h.djf_ref_dewpt)}°F (${kSgn(h.djf_dewpt_diff, 1)}°F), with afternoon humidity ${kNum(Math.abs(h.djf_rhmn_diff), 0)} points ${h.djf_rhmn_diff < 0 ? 'lower' : 'higher'}${h.jja_rhmn_diff != null ? `; in summer, afternoon humidity runs ${kNum(Math.abs(h.jja_rhmn_diff), 0)} points ${h.jja_rhmn_diff < 0 ? 'lower' : 'higher'} and dew point ${kNum(Math.abs(h.jja_dewpt_diff))}°F ${h.jja_dewpt_diff < 0 ? 'lower' : 'higher'} (${kNum(h.jja_home_dewpt)}°F vs ${kNum(h.jja_ref_dewpt)}°F)` : ''}.`);
+        if (h.djf_dewpt_diff != null) parts.push(`The clearest difference is moisture. ${H}'s winter dew point averages ${kNum(h.djf_home_dewpt)}${U()} vs ${R}'s ${kNum(h.djf_ref_dewpt)}${U()} (${kSgn(h.djf_dewpt_diff, 1)}${U()}), with afternoon humidity ${kNum(Math.abs(h.djf_rhmn_diff), 0)} points ${h.djf_rhmn_diff < 0 ? 'lower' : 'higher'}${h.jja_rhmn_diff != null ? `; in summer, afternoon humidity runs ${kNum(Math.abs(h.jja_rhmn_diff), 0)} points ${h.jja_rhmn_diff < 0 ? 'lower' : 'higher'} and dew point ${kNum(Math.abs(h.jja_dewpt_diff))}${U()} ${h.jja_dewpt_diff < 0 ? 'lower' : 'higher'} (${kNum(h.jja_home_dewpt)}${U()} vs ${kNum(h.jja_ref_dewpt)}${U()})` : ''}.`);
         if (w.tmin_diff != null) {
-            const big = Math.abs(w.tmin_diff) >= 2;
-            parts.push(`Winter temperatures are ${big ? 'noticeably' : 'only slightly'} different: night lows average ${kNum(w.home_tmin)}°F in ${H} vs ${kNum(w.ref_tmin)}°F in ${R} (${kSgn(w.tmin_diff, 1)}°F), and ${H} logs ${kNum(w.home_freeze_nights)} freeze nights a winter to ${R}'s ${kNum(w.ref_freeze_nights)} (${w.window[0]}–${w.window[1]})${w.home_freeze_recent != null ? `, ${kNum(w.home_freeze_recent)} vs ${kNum(w.ref_freeze_recent)} over the last 10 winters` : ''}.${(w.home_slope != null && w.ref_slope != null && w.home_slope !== w.ref_slope) ? ` ${w.home_slope > w.ref_slope ? H : R}'s winter nights are also warming faster (${kSgn(Math.max(w.home_slope, w.ref_slope))} vs ${kSgn(Math.min(w.home_slope, w.ref_slope))}°F/decade).` : ''}`);
+            const big = Math.abs(w.tmin_diff) >= CPU.d(2);
+            parts.push(`Winter temperatures are ${big ? 'noticeably' : 'only slightly'} different: night lows average ${kNum(w.home_tmin)}${U()} in ${H} vs ${kNum(w.ref_tmin)}${U()} in ${R} (${kSgn(w.tmin_diff, 1)}${U()}), and ${H} logs ${kNum(w.home_freeze_nights)} freeze nights a winter to ${R}'s ${kNum(w.ref_freeze_nights)} (${w.window[0]}–${w.window[1]})${w.home_freeze_recent != null ? `, ${kNum(w.home_freeze_recent)} vs ${kNum(w.ref_freeze_recent)} over the last 10 winters` : ''}.${(w.home_slope != null && w.ref_slope != null && w.home_slope !== w.ref_slope) ? ` ${w.home_slope > w.ref_slope ? H : R}'s winter nights are also warming faster (${kSgn(Math.max(w.home_slope, w.ref_slope))} vs ${kSgn(Math.min(w.home_slope, w.ref_slope))}${U()}/decade).` : ''}`);
         }
-        if (a.range_diff != null && Math.abs(a.range_diff) >= 1) parts.push(`${H}'s daily high–low swing is ${kNum(Math.abs(a.range_diff))}°F ${a.range_diff > 0 ? 'wider' : 'narrower'}.`);
+        if (a.range_diff != null && Math.abs(a.range_diff) >= CPU.d(1)) parts.push(`${H}'s daily high–low swing is ${kNum(Math.abs(a.range_diff))}${U()} ${a.range_diff > 0 ? 'wider' : 'narrower'}.`);
         if (h.record_start) parts.push(`Humidity comes from NOAA daily dew point/RH, which begins ${h.record_start.slice(0, 4)} for these stations — a shorter window than the 1970+ temperature series.`);
         return parts.join(' ');
     }
@@ -14008,170 +14287,170 @@ const avgFreeze = (d) => {
 };
 const CP_SIGNALS = {
     AUS: {
-        trend:    (d) => `Austin (Camp Mabry)${homeTag('AUS')} warms at ${sgn(d.slope_annual)}°F/decade. Sitting inland, ~150 mi from the Gulf, it gets less of the Gulf moisture that keeps Houston's air muggy.`,
-        seasonal: (d) => `Austin's July mean is ${num(july(d))}°F against ${num(jan(d))}°F in January — a ${num(swing(d))}°F seasonal swing. Average temperatures track Houston closely; the real difference is humidity — Austin's air is noticeably drier year-round.`,
-        heat:     (d) => `Austin logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'}, with Feb–Mar heat days changing ${sgn(d.slope_80f_febmar)} days/decade.`,
+        trend:    (d) => `Austin (Camp Mabry)${homeTag('AUS')} warms at ${sgn(d.slope_annual)}${U()}/decade. Sitting inland, ${CPU.len('~150 mi', '~240 km')} from the Gulf, it gets less of the Gulf moisture that keeps Houston's air muggy.`,
+        seasonal: (d) => `Austin's July mean is ${num(july(d))}${U()} against ${num(jan(d))}${U()} in January — a ${num(swing(d))}${U()} seasonal swing. Average temperatures track Houston closely; the real difference is humidity — Austin's air is noticeably drier year-round.`,
+        heat:     (d) => `Austin logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}, with Feb–Mar heat days changing ${sgn(d.slope_80f_febmar)} days/decade.`,
         winter:   (d) => {
             const w = hvSide('AUS');
-            return `Austin winter nighttime lows warm at ${sgn(d.slope_winter)}°F/decade from a colder base than Houston${w ? ` — ${num(w.tmin)}°F vs ${num(w.otherTmin)}°F on average, with ${num(w.frz)} freeze nights a winter to Houston's ${num(w.otherFrz)}. Open the ${hvTabName()} tab for the humidity side` : ''}.`;
+            return `Austin winter nighttime lows warm at ${sgn(d.slope_winter)}${U()}/decade from a colder base than Houston${w ? ` — ${num(w.tmin)}${U()} vs ${num(w.otherTmin)}${U()} on average, with ${num(w.frz)} freeze nights a winter to Houston's ${num(w.otherFrz)}. Open the ${hvTabName()} tab for the humidity side` : ''}.`;
         },
     },
     IAH: {
-        trend:    (d) => `Houston (IAH)${homeTag('IAH')} warms at ${sgn(d.slope_annual)}°F/decade — one of the fastest-warming major US cities, driven by urban heat island effects and Gulf Coast humidity.`,
-        seasonal: (d) => `Houston summers are brutal — July averages ${num(july(d))}°F mean with extreme humidity. Winters are mild but warming faster than summers (${sgn(d.slope_winter)}°F/decade for winter nights).`,
-        heat:     (d) => `Houston logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'}, with Feb–Mar heat days increasing ${sgn(d.slope_80f_febmar)} days/decade — extreme heat arriving earlier every year.`,
-        winter:   (d) => `Houston winter nighttime lows warm at ${sgn(d.slope_winter)}°F/decade — faster than its annual rate of ${sgn(d.slope_annual)}°F, a classic greenhouse-gas fingerprint distinct from urban heat island effects.`,
+        trend:    (d) => `Houston (IAH)${homeTag('IAH')} warms at ${sgn(d.slope_annual)}${U()}/decade — one of the fastest-warming major US cities, driven by urban heat island effects and Gulf Coast humidity.`,
+        seasonal: (d) => `Houston summers are brutal — July averages ${num(july(d))}${U()} mean with extreme humidity. Winters are mild but warming faster than summers (${sgn(d.slope_winter)}${U()}/decade for winter nights).`,
+        heat:     (d) => `Houston logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}, with Feb–Mar heat days increasing ${sgn(d.slope_80f_febmar)} days/decade — extreme heat arriving earlier every year.`,
+        winter:   (d) => `Houston winter nighttime lows warm at ${sgn(d.slope_winter)}${U()}/decade — faster than its annual rate of ${sgn(d.slope_annual)}${U()}, a classic greenhouse-gas fingerprint distinct from urban heat island effects.`,
     },
     EWR: {
-        trend:    (d) => `Newark (EWR) warms at ${sgn(d.slope_annual)}°F/decade — slower than Houston but still significant, reflecting Northeast US regional warming patterns.`,
-        seasonal: (d) => `Newark peaks around ${num(july(d))}°F mean in July. The gap to Houston compresses in spring and widens dramatically in summer.`,
-        heat:     (d) => `Newark saw ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'} — a fraction of Houston's count, reflecting its more temperate Northeast climate.`,
-        winter:   (d) => `Newark winter lows warm at ${sgn(d.slope_winter)}°F/decade. Cold snaps are becoming less extreme, consistent with broader Northeast US climate trends.`,
+        trend:    (d) => `Newark (EWR) warms at ${sgn(d.slope_annual)}${U()}/decade — slower than Houston but still significant, reflecting Northeast US regional warming patterns.`,
+        seasonal: (d) => `Newark peaks around ${num(july(d))}${U()} mean in July. The gap to Houston compresses in spring and widens dramatically in summer.`,
+        heat:     (d) => `Newark saw ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'} — a fraction of Houston's count, reflecting its more temperate Northeast climate.`,
+        winter:   (d) => `Newark winter lows warm at ${sgn(d.slope_winter)}${U()}/decade. Cold snaps are becoming less extreme, consistent with broader Northeast US climate trends.`,
     },
     DAL: {
-        trend:    (d) => `Dallas (DAL) warms at ${sgn(d.slope_annual)}°F/decade — hot Texas summers, but slightly cooler than Houston thanks to its inland position and lower humidity.`,
-        seasonal: (d) => `Dallas peaks near ${num(july(d))}°F mean in July with intense late-summer heat. Spring and fall are the most temperate seasons, with rapid temperature swings.`,
-        heat:     (d) => `Dallas recorded ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'} — comparable to Houston, but it's a drier heat, far from the Gulf.`,
-        winter:   (d) => `Dallas winter lows warm at ${sgn(d.slope_winter)}°F/decade, but they're volatile — Arctic blasts like Winter Storm Uri (2021) create large year-to-year swings.`,
+        trend:    (d) => `Dallas (DAL) warms at ${sgn(d.slope_annual)}${U()}/decade — hot Texas summers, but slightly cooler than Houston thanks to its inland position and lower humidity.`,
+        seasonal: (d) => `Dallas peaks near ${num(july(d))}${U()} mean in July with intense late-summer heat. Spring and fall are the most temperate seasons, with rapid temperature swings.`,
+        heat:     (d) => `Dallas recorded ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'} — comparable to Houston, but it's a drier heat, far from the Gulf.`,
+        winter:   (d) => `Dallas winter lows warm at ${sgn(d.slope_winter)}${U()}/decade, but they're volatile — Arctic blasts like Winter Storm Uri (2021) create large year-to-year swings.`,
     },
     DEN: {
-        trend:    (d) => `Denver (DEN) warms at ${sgn(d.slope_annual)}°F/decade. At 5,280 ft it runs far cooler than the Texas cities in summer — useful context for Boulderthon race planning in September.`,
-        seasonal: (d) => `Denver's July mean is ${num(july(d))}°F with low humidity — dramatically more runnable than Houston. Altitude also cuts oxygen availability by roughly 17%.`,
-        heat:     (d) => `Denver logged only ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'}. The mile-high altitude keeps summers far cooler than Texas.`,
-        winter:   (d) => `Denver winter lows warm at ${sgn(d.slope_winter)}°F/decade, but the record is highly variable — Chinook warm spells interrupt cold patterns, producing some of the largest winter swings in the US.`,
+        trend:    (d) => `Denver (DEN) warms at ${sgn(d.slope_annual)}${U()}/decade. At ${CPU.len('5,280 ft', '1,609 m')} it runs far cooler than the Texas cities in summer — useful context for Boulderthon race planning in September.`,
+        seasonal: (d) => `Denver's July mean is ${num(july(d))}${U()} with low humidity — dramatically more runnable than Houston. Altitude also cuts oxygen availability by roughly 17%.`,
+        heat:     (d) => `Denver logged only ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}. The mile-high altitude keeps summers far cooler than Texas.`,
+        winter:   (d) => `Denver winter lows warm at ${sgn(d.slope_winter)}${U()}/decade, but the record is highly variable — Chinook warm spells interrupt cold patterns, producing some of the largest winter swings in the US.`,
     },
     LHR: {
-        trend:    (d) => `London (Heathrow) warms at ${sgn(d.slope_annual)}°F/decade — UK warming has accelerated since the 1990s, with record-breaking summers becoming more frequent.`,
-        seasonal: (d) => `London's July mean is ${num(july(d))}°F — markedly cooler than the US cities here. The 2022 heatwave broke 40°C (104°F) for the first time in recorded history.`,
-        heat:     (d) => `London recorded ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'}. Historically rare, but warm-day frequency has climbed sharply since 2000 as European heat waves intensify.`,
-        winter:   (d) => `London winters are mild and wet, warming at ${sgn(d.slope_winter)}°F/decade. Fewer frosts and earlier spring blooms are the visible consequence.`,
+        trend:    (d) => `London (Heathrow) warms at ${sgn(d.slope_annual)}${U()}/decade — UK warming has accelerated since the 1990s, with record-breaking summers becoming more frequent.`,
+        seasonal: (d) => `London's July mean is ${num(july(d))}${U()} — markedly cooler than the US cities here. The 2022 heatwave broke 40°C (104°F) for the first time in recorded history.`,
+        heat:     (d) => `London recorded ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}. Historically rare, but warm-day frequency has climbed sharply since 2000 as European heat waves intensify.`,
+        winter:   (d) => `London winters are mild and wet, warming at ${sgn(d.slope_winter)}${U()}/decade. Fewer frosts and earlier spring blooms are the visible consequence.`,
     },
     DEL: {
-        trend:    (d) => `Delhi (Safdarjung) warms at ${sgn(d.slope_annual)}°F/decade — one of the world's fastest-warming megacities, where pre-monsoon heat now routinely exceeds 45°C (113°F).`,
-        seasonal: (d) => `Delhi has extreme seasonal contrast — a ${num(swing(d))}°F swing between July (${num(july(d))}°F, monsoon-damped) and January (${num(jan(d))}°F). Peak heat comes *before* the monsoon, in Apr–Jun.`,
-        heat:     (d) => `Delhi logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'} — the highest count on this dashboard. Pre-monsoon heat waves are intensifying decade over decade.`,
-        winter:   (d) => `Delhi winter lows warm at ${sgn(d.slope_winter)}°F/decade. Cold waves are becoming shorter and less severe, even as summer extremes worsen.`,
+        trend:    (d) => `Delhi (Safdarjung) warms at ${sgn(d.slope_annual)}${U()}/decade — one of the world's fastest-warming megacities, where pre-monsoon heat now routinely exceeds 45°C (113°F).`,
+        seasonal: (d) => `Delhi has extreme seasonal contrast — a ${num(swing(d))}${U()} swing between July (${num(july(d))}${U()}, monsoon-damped) and January (${num(jan(d))}${U()}). Peak heat comes *before* the monsoon, in Apr–Jun.`,
+        heat:     (d) => `Delhi logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'} — the highest count on this dashboard. Pre-monsoon heat waves are intensifying decade over decade.`,
+        winter:   (d) => `Delhi winter lows warm at ${sgn(d.slope_winter)}${U()}/decade. Cold waves are becoming shorter and less severe, even as summer extremes worsen.`,
     },
     LAX: {
-        trend:    (d) => `Los Angeles (LAX) warms at ${sgn(d.slope_annual)}°F/decade. The Pacific marine layer keeps the airport far milder than inland LA — warming here shows up less in the average than in the intensity of inland heat, drought, and fire season.`,
-        seasonal: (d) => `LA has the flattest seasonal curve on this dashboard — roughly ${num(july(d))}°F in July against ${num(jan(d))}°F in January, a swing of only ${num(swing(d))}°F. "June Gloom" often makes early summer cooler than September.`,
-        heat:     (d) => `LAX saw just ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'} — remarkably few for Southern California. The sea breeze caps daytime highs; inland LA stations tell a much hotter story. "Los Angeles" is many microclimates, not one.`,
-        winter:   (d) => `LA winters barely qualify — lows warm at ${sgn(d.slope_winter)}°F/decade from an already-mild baseline, and frost is essentially unknown. Winter is the wet season, so warming interacts with drought cycles.`,
+        trend:    (d) => `Los Angeles (LAX) warms at ${sgn(d.slope_annual)}${U()}/decade. The Pacific marine layer keeps the airport far milder than inland LA — warming here shows up less in the average than in the intensity of inland heat, drought, and fire season.`,
+        seasonal: (d) => `LA has the flattest seasonal curve on this dashboard — roughly ${num(july(d))}${U()} in July against ${num(jan(d))}${U()} in January, a swing of only ${num(swing(d))}${U()}. "June Gloom" often makes early summer cooler than September.`,
+        heat:     (d) => `LAX saw just ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'} — remarkably few for Southern California. The sea breeze caps daytime highs; inland LA stations tell a much hotter story. "Los Angeles" is many microclimates, not one.`,
+        winter:   (d) => `LA winters barely qualify — lows warm at ${sgn(d.slope_winter)}${U()}/decade from an already-mild baseline, and frost is essentially unknown. Winter is the wet season, so warming interacts with drought cycles.`,
     },
     HEL: {
-        trend:    (d) => `Helsinki (Kaisaniemi) warms at ${sgn(d.slope_annual)}°F/decade. At 60°N it sits in the fastest-warming latitude band on Earth — the Arctic has warmed several times the global average.`,
-        seasonal: (d) => `Helsinki has a subarctic profile — about ${num(july(d))}°F in July against ${num(jan(d))}°F in January. Summers are short, mild, and famously long-lit; in December the sun barely clears the horizon.`,
-        heat:     (d) => `Helsinki recorded ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'} — a rounding error next to Houston. But that count is climbing, and Finland's records have repeatedly fallen in recent decades.`,
-        winter:   (d) => `This is Helsinki's headline: winter lows warm at ${sgn(d.slope_winter)}°F/decade, against an annual rate of ${sgn(d.slope_annual)}°F. Shorter snow seasons and later freeze-up are among the clearest climate signals in the Nordic record.`,
+        trend:    (d) => `Helsinki (Kaisaniemi) warms at ${sgn(d.slope_annual)}${U()}/decade. At 60°N it sits in the fastest-warming latitude band on Earth — the Arctic has warmed several times the global average.`,
+        seasonal: (d) => `Helsinki has a subarctic profile — about ${num(july(d))}${U()} in July against ${num(jan(d))}${U()} in January. Summers are short, mild, and famously long-lit; in December the sun barely clears the horizon.`,
+        heat:     (d) => `Helsinki recorded ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'} — a rounding error next to Houston. But that count is climbing, and Finland's records have repeatedly fallen in recent decades.`,
+        winter:   (d) => `This is Helsinki's headline: winter lows warm at ${sgn(d.slope_winter)}${U()}/decade, against an annual rate of ${sgn(d.slope_annual)}${U()}. Shorter snow seasons and later freeze-up are among the clearest climate signals in the Nordic record.`,
     },
     ORD: {
-        trend:    (d) => `Chicago (O'Hare) warms at ${sgn(d.slope_annual)}°F/decade — a classic humid-continental station with no ocean to moderate it. Lake Michigan buffers the lakefront, but O'Hare sits inland enough to feel the full continental range.`,
-        seasonal: (d) => `Chicago has the widest seasonal spread here — roughly ${num(july(d))}°F in July against ${num(jan(d))}°F in January, a ${num(swing(d))}°F swing. Spring and fall are compressed; the city flips between extremes.`,
-        heat:     (d) => `Chicago logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'} — well below Texas, but its heat is dangerous when it comes: the 1995 heat wave killed hundreds and remains a case study in urban heat vulnerability.`,
-        winter:   (d) => `Chicago winter lows warm at ${sgn(d.slope_winter)}°F/decade, yet stay volatile — polar vortex intrusions still deliver brutal cold. A warming mean with a persistent cold tail is exactly what the record predicts.`,
+        trend:    (d) => `Chicago (O'Hare) warms at ${sgn(d.slope_annual)}${U()}/decade — a classic humid-continental station with no ocean to moderate it. Lake Michigan buffers the lakefront, but O'Hare sits inland enough to feel the full continental range.`,
+        seasonal: (d) => `Chicago has the widest seasonal spread here — roughly ${num(july(d))}${U()} in July against ${num(jan(d))}${U()} in January, a ${num(swing(d))}${U()} swing. Spring and fall are compressed; the city flips between extremes.`,
+        heat:     (d) => `Chicago logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'} — well below Texas, but its heat is dangerous when it comes: the 1995 heat wave killed hundreds and remains a case study in urban heat vulnerability.`,
+        winter:   (d) => `Chicago winter lows warm at ${sgn(d.slope_winter)}${U()}/decade, yet stay volatile — polar vortex intrusions still deliver brutal cold. A warming mean with a persistent cold tail is exactly what the record predicts.`,
     },
     AMS: {
-        trend:    (d) => `Amsterdam (Schiphol) warms at ${sgn(d.slope_annual)}°F/decade. The North Sea moderates it heavily — but the station sits roughly 11 ft below sea level, which makes the Rising Seas dashboard next door more than academic here.`,
-        seasonal: (d) => `Amsterdam's maritime climate is remarkably even — about ${num(july(d))}°F in July against ${num(jan(d))}°F in January, a swing of just ${num(swing(d))}°F. The sea damps both extremes.`,
-        heat:     (d) => `Schiphol logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'} — historically rare for the Low Countries, but the Netherlands broke 40°C for the first time in 2019, and warm days are climbing.`,
-        winter:   (d) => `Amsterdam winter lows warm at ${sgn(d.slope_winter)}°F/decade. Hard frosts are retreating — the Elfstedentocht, the legendary 11-city skating tour, hasn't been held since 1997 for want of thick enough canal ice.`,
+        trend:    (d) => `Amsterdam (Schiphol) warms at ${sgn(d.slope_annual)}${U()}/decade. The North Sea moderates it heavily — but the station sits roughly ${CPU.len('11 ft', '3.4 m')} below sea level, which makes the Rising Seas dashboard next door more than academic here.`,
+        seasonal: (d) => `Amsterdam's maritime climate is remarkably even — about ${num(july(d))}${U()} in July against ${num(jan(d))}${U()} in January, a swing of just ${num(swing(d))}${U()}. The sea damps both extremes.`,
+        heat:     (d) => `Schiphol logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'} — historically rare for the Low Countries, but the Netherlands broke 40°C for the first time in 2019, and warm days are climbing.`,
+        winter:   (d) => `Amsterdam winter lows warm at ${sgn(d.slope_winter)}${U()}/decade. Hard frosts are retreating — the Elfstedentocht, the legendary 11-city skating tour, hasn't been held since 1997 for want of thick enough canal ice.`,
     },
     CDG: {
-        trend:    (d) => `Paris (Orly) warms at ${sgn(d.slope_annual)}°F/decade. France's warming carries a lethal edge: the 2003 European heat wave killed roughly 15,000 people here and reshaped the country's heat-emergency policy.`,
-        seasonal: (d) => `Paris sits between maritime and continental — roughly ${num(july(d))}°F in July against ${num(jan(d))}°F in January, a ${num(swing(d))}°F swing: wider than Amsterdam's, far narrower than Chicago's.`,
-        heat:     (d) => `Orly recorded ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'}. Paris hit an all-time record of 42.6°C (108.7°F) in 2019 — a reading essentially unthinkable in the 20th century.`,
-        winter:   (d) => `Paris winter lows warm at ${sgn(d.slope_winter)}°F/decade. Milder winters get less attention than the deadly summers, but they're the steadier signal.`,
+        trend:    (d) => `Paris (Orly) warms at ${sgn(d.slope_annual)}${U()}/decade. France's warming carries a lethal edge: the 2003 European heat wave killed roughly 15,000 people here and reshaped the country's heat-emergency policy.`,
+        seasonal: (d) => `Paris sits between maritime and continental — roughly ${num(july(d))}${U()} in July against ${num(jan(d))}${U()} in January, a ${num(swing(d))}${U()} swing: wider than Amsterdam's, far narrower than Chicago's.`,
+        heat:     (d) => `Orly recorded ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}. Paris hit an all-time record of 42.6°C (108.7°F) in 2019 — a reading essentially unthinkable in the 20th century.`,
+        winter:   (d) => `Paris winter lows warm at ${sgn(d.slope_winter)}${U()}/decade. Milder winters get less attention than the deadly summers, but they're the steadier signal.`,
     },
     BRU: {
-        trend:    (d) => `Brussels (Uccle) warms at ${sgn(d.slope_annual)}°F/decade — measured at the Royal Observatory, whose record reaches back to 1833, the longest-running station on this dashboard by over a century.`,
-        seasonal: (d) => `Brussels is textbook maritime temperate — about ${num(july(d))}°F in July against ${num(jan(d))}°F in January, a mild ${num(swing(d))}°F swing, with rain spread evenly across the year.`,
-        heat:     (d) => `Uccle saw ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'}. Belgium's all-time record (41.8°C) fell in July 2019, during the same heat wave that broke records across the Low Countries.`,
-        winter:   (d) => `Brussels winter lows warm at ${sgn(d.slope_winter)}°F/decade. With a record starting in 1833, Uccle offers one of Europe's clearest long views of how much winter has shifted.`,
+        trend:    (d) => `Brussels (Uccle) warms at ${sgn(d.slope_annual)}${U()}/decade — measured at the Royal Observatory, whose record reaches back to 1833, the longest-running station on this dashboard by over a century.`,
+        seasonal: (d) => `Brussels is textbook maritime temperate — about ${num(july(d))}${U()} in July against ${num(jan(d))}${U()} in January, a mild ${num(swing(d))}${U()} swing, with rain spread evenly across the year.`,
+        heat:     (d) => `Uccle saw ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}. Belgium's all-time record (41.8°C) fell in July 2019, during the same heat wave that broke records across the Low Countries.`,
+        winter:   (d) => `Brussels winter lows warm at ${sgn(d.slope_winter)}${U()}/decade. With a record starting in 1833, Uccle offers one of Europe's clearest long views of how much winter has shifted.`,
     },
     FCO: {
-        trend:    (d) => `Rome (Ciampino) warms at ${sgn(d.slope_annual)}°F/decade. The Mediterranean basin is warming faster than the global average, and southern Europe is drying as it warms — heat and drought arriving together.`,
-        seasonal: (d) => `Rome has a classic Mediterranean profile — hot, dry summers near ${num(july(d))}°F in July against mild, wet winters around ${num(jan(d))}°F, a ${num(swing(d))}°F swing. The rain comes when the heat doesn't.`,
-        heat:     (d) => `Ciampino logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'} — the highest count of the European cities here. Italy hit 48.8°C in 2021, a provisional European record.`,
-        winter:   (d) => `Rome winter lows warm at ${sgn(d.slope_winter)}°F/decade from an already-mild baseline. Mediterranean winters are the wet season, so warming interacts directly with water security.`,
+        trend:    (d) => `Rome (Ciampino) warms at ${sgn(d.slope_annual)}${U()}/decade. The Mediterranean basin is warming faster than the global average, and southern Europe is drying as it warms — heat and drought arriving together.`,
+        seasonal: (d) => `Rome has a classic Mediterranean profile — hot, dry summers near ${num(july(d))}${U()} in July against mild, wet winters around ${num(jan(d))}${U()}, a ${num(swing(d))}${U()} swing. The rain comes when the heat doesn't.`,
+        heat:     (d) => `Ciampino logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'} — the highest count of the European cities here. Italy hit 48.8°C in 2021, a provisional European record.`,
+        winter:   (d) => `Rome winter lows warm at ${sgn(d.slope_winter)}${U()}/decade from an already-mild baseline. Mediterranean winters are the wet season, so warming interacts directly with water security.`,
     },
     SFO: {
-        trend:    (d) => `San Francisco (SFO) warms at ${sgn(d.slope_annual)}°F/decade. The cold California Current and the marine layer it feeds keep the Bay Area mild, so its warming shows less in the average than in inland heat waves.`,
-        seasonal: (d) => `San Francisco has one of the flattest curves here — about ${num(july(d))}°F in July against ${num(jan(d))}°F in January, a ${num(swing(d))}°F swing. Summer fog keeps July cool; at SFO, September is the warmest month on average, not July.`,
-        heat:     (d) => `SFO logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'} — few, because the sea breeze caps afternoon highs at the bay's edge.`,
-        winter:   (d) => `San Francisco winter lows warm at ${sgn(d.slope_winter)}°F/decade from a mild base — frost is rare at the bay's edge, and winter is the rainy season.`,
+        trend:    (d) => `San Francisco (SFO) warms at ${sgn(d.slope_annual)}${U()}/decade. The cold California Current and the marine layer it feeds keep the Bay Area mild, so its warming shows less in the average than in inland heat waves.`,
+        seasonal: (d) => `San Francisco has one of the flattest curves here — about ${num(july(d))}${U()} in July against ${num(jan(d))}${U()} in January, a ${num(swing(d))}${U()} swing. Summer fog keeps July cool; at SFO, September is the warmest month on average, not July.`,
+        heat:     (d) => `SFO logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'} — few, because the sea breeze caps afternoon highs at the bay's edge.`,
+        winter:   (d) => `San Francisco winter lows warm at ${sgn(d.slope_winter)}${U()}/decade from a mild base — frost is rare at the bay's edge, and winter is the rainy season.`,
     },
     SEA: {
-        trend:    (d) => `Seattle (Sea-Tac) warms at ${sgn(d.slope_annual)}°F/decade. The Pacific keeps it temperate, but the June 2021 heat dome pushed Sea-Tac to 108°F — its all-time record — in a city where few homes had air conditioning.`,
-        seasonal: (d) => `Seattle is classic marine west coast — about ${num(july(d))}°F in July against ${num(jan(d))}°F in January, a ${num(swing(d))}°F swing. Summers are dry and mild; the rain comes October through spring.`,
-        heat:     (d) => `Sea-Tac recorded ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'}. Hot days are still uncommon here, which is exactly why a heat wave hits so hard.`,
-        winter:   (d) => `Seattle winter lows warm at ${sgn(d.slope_winter)}°F/decade. Mild, wet winters mean snow in the city depends on a few degrees either way — the margin warming erodes.`,
+        trend:    (d) => `Seattle (Sea-Tac) warms at ${sgn(d.slope_annual)}${U()}/decade. The Pacific keeps it temperate, but the June 2021 heat dome pushed Sea-Tac to ${CPU.len('108${U()} (42°C)', '42°C (108${U()})')} — its all-time record — in a city where few homes had air conditioning.`,
+        seasonal: (d) => `Seattle is classic marine west coast — about ${num(july(d))}${U()} in July against ${num(jan(d))}${U()} in January, a ${num(swing(d))}${U()} swing. Summers are dry and mild; the rain comes October through spring.`,
+        heat:     (d) => `Sea-Tac recorded ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}. Hot days are still uncommon here, which is exactly why a heat wave hits so hard.`,
+        winter:   (d) => `Seattle winter lows warm at ${sgn(d.slope_winter)}${U()}/decade. Mild, wet winters mean snow in the city depends on a few degrees either way — the margin warming erodes.`,
     },
     NYC: {
-        trend:    (d) => `New York City (Central Park) warms at ${sgn(d.slope_annual)}°F/decade. Central Park is the city's official record station, with observations back to 1869; dense surrounding development adds an urban heat island on top of regional warming.`,
-        seasonal: (d) => `New York swings from about ${num(jan(d))}°F in January to ${num(july(d))}°F in July — a ${num(swing(d))}°F range, with hot, humid summers and cold winters.`,
-        heat:     (d) => `Central Park logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'}. Summer heat in New York lands hardest at night, when pavement and buildings keep releasing the day's heat.`,
+        trend:    (d) => `New York City (Central Park) warms at ${sgn(d.slope_annual)}${U()}/decade. Central Park is the city's official record station, with observations back to 1869; dense surrounding development adds an urban heat island on top of regional warming.`,
+        seasonal: (d) => `New York swings from about ${num(jan(d))}${U()} in January to ${num(july(d))}${U()} in July — a ${num(swing(d))}${U()} range, with hot, humid summers and cold winters.`,
+        heat:     (d) => `Central Park logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}. Summer heat in New York lands hardest at night, when pavement and buildings keep releasing the day's heat.`,
         winter:   (d) => {
             const w = hvSide('NYC');
-            return `New York winter lows warm at ${sgn(d.slope_winter)}°F/decade${w ? ` from a base of ${num(w.tmin)}°F, against Houston's ${num(w.otherTmin)}°F — ${num(w.frz)} freeze nights a winter to Houston's ${num(w.otherFrz)}. Open the ${hvTabName()} tab for the humidity side` : '. Compare it with Newark across the river — two stations, one metro, different surroundings'}.`;
+            return `New York winter lows warm at ${sgn(d.slope_winter)}${U()}/decade${w ? ` from a base of ${num(w.tmin)}${U()}, against Houston's ${num(w.otherTmin)}${U()} — ${num(w.frz)} freeze nights a winter to Houston's ${num(w.otherFrz)}. Open the ${hvTabName()} tab for the humidity side` : '. Compare it with Newark across the river — two stations, one metro, different surroundings'}.`;
         },
     },
     BOS: {
-        trend:    (d) => `Boston (Logan) warms at ${sgn(d.slope_annual)}°F/decade. Logan sits on the harbor, so the ocean tempers both extremes compared with inland Massachusetts.`,
-        seasonal: (d) => `Boston runs from about ${num(jan(d))}°F in January to ${num(july(d))}°F in July — a ${num(swing(d))}°F swing, with long winters and a sea breeze that can cool summer afternoons at the airport.`,
-        heat:     (d) => `Logan logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'} — well below the southern cities here.`,
+        trend:    (d) => `Boston (Logan) warms at ${sgn(d.slope_annual)}${U()}/decade. Logan sits on the harbor, so the ocean tempers both extremes compared with inland Massachusetts.`,
+        seasonal: (d) => `Boston runs from about ${num(jan(d))}${U()} in January to ${num(july(d))}${U()} in July — a ${num(swing(d))}${U()} swing, with long winters and a sea breeze that can cool summer afternoons at the airport.`,
+        heat:     (d) => `Logan logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'} — well below the southern cities here.`,
         winter:   (d) => {
             const fz = avgFreeze(d);
-            return `Boston winter lows warm at ${sgn(d.slope_winter)}°F/decade${fz != null ? `, and it still averages ${num(fz, 0)} freeze nights a winter across the record` : ''}.`;
+            return `Boston winter lows warm at ${sgn(d.slope_winter)}${U()}/decade${fz != null ? `, and it still averages ${num(fz, 0)} freeze nights a winter across the record` : ''}.`;
         },
     },
     MIA: {
-        trend:    (d) => `Miami warms at ${sgn(d.slope_annual)}°F/decade from the warmest baseline in the US set. For Miami, warming arrives alongside rising seas — the low-lying coast feels both at once.`,
-        seasonal: (d) => `Miami is tropical — about ${num(jan(d))}°F in January to ${num(july(d))}°F in July, a ${num(swing(d))}°F swing. The seasons are wet and dry more than warm and cold.`,
-        heat:     (d) => `Miami logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'} — most of the year. Here "hot day" is the default, and the story is how humid nights have become.`,
+        trend:    (d) => `Miami warms at ${sgn(d.slope_annual)}${U()}/decade from the warmest baseline in the US set. For Miami, warming arrives alongside rising seas — the low-lying coast feels both at once.`,
+        seasonal: (d) => `Miami is tropical — about ${num(jan(d))}${U()} in January to ${num(july(d))}${U()} in July, a ${num(swing(d))}${U()} swing. The seasons are wet and dry more than warm and cold.`,
+        heat:     (d) => `Miami logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'} — most of the year. Here "hot day" is the default, and the story is how humid nights have become.`,
         winter:   (d) => {
             const w = (d.winter || []).filter(r => r.freeze_nights != null);
             const total = w.reduce((a, r) => a + r.freeze_nights, 0);
-            return `Miami winter lows warm at ${sgn(d.slope_winter)}°F/decade.${w.length ? ` Freezes are rare: ${total} freeze night${total === 1 ? '' : 's'} at the airport across ${w.length} winters on record here.` : ''}`;
+            return `Miami winter lows warm at ${sgn(d.slope_winter)}${U()}/decade.${w.length ? ` Freezes are rare: ${total} freeze night${total === 1 ? '' : 's'} at the airport across ${w.length} winters on record here.` : ''}`;
         },
     },
     ATL: {
-        trend:    (d) => `Atlanta (Hartsfield-Jackson) warms at ${sgn(d.slope_annual)}°F/decade. At roughly 1,000 ft in the Piedmont, it runs milder in summer than the Gulf Coast but with a large, fast-growing metro around the station.`,
-        seasonal: (d) => `Atlanta swings from about ${num(jan(d))}°F in January to ${num(july(d))}°F in July — a ${num(swing(d))}°F range, with humid summers and winters cold enough for regular frosts.`,
-        heat:     (d) => `Atlanta logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'}.`,
-        winter:   (d) => `Atlanta winter nights warm at ${sgn(d.slope_winter)}°F/decade against an annual rate of ${sgn(d.slope_annual)}°F — the nights are where the change is concentrated.`,
+        trend:    (d) => `Atlanta (Hartsfield-Jackson) warms at ${sgn(d.slope_annual)}${U()}/decade. At roughly ${CPU.len('1,000 ft', '300 m')} in the Piedmont, it runs milder in summer than the Gulf Coast but with a large, fast-growing metro around the station.`,
+        seasonal: (d) => `Atlanta swings from about ${num(jan(d))}${U()} in January to ${num(july(d))}${U()} in July — a ${num(swing(d))}${U()} range, with humid summers and winters cold enough for regular frosts.`,
+        heat:     (d) => `Atlanta logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}.`,
+        winter:   (d) => `Atlanta winter nights warm at ${sgn(d.slope_winter)}${U()}/decade against an annual rate of ${sgn(d.slope_annual)}${U()} — the nights are where the change is concentrated.`,
     },
     DCA: {
-        trend:    (d) => `Washington DC (Reagan National) warms at ${sgn(d.slope_annual)}°F/decade. National Airport is DC's official record station, sitting on the Potomac just across the river from the city.`,
-        seasonal: (d) => `Washington runs from about ${num(jan(d))}°F in January to ${num(july(d))}°F in July — a ${num(swing(d))}°F swing, with the notoriously humid summers the city is known for.`,
-        heat:     (d) => `Reagan National logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'}.`,
+        trend:    (d) => `Washington DC (Reagan National) warms at ${sgn(d.slope_annual)}${U()}/decade. National Airport is DC's official record station, sitting on the Potomac just across the river from the city.`,
+        seasonal: (d) => `Washington runs from about ${num(jan(d))}${U()} in January to ${num(july(d))}${U()} in July — a ${num(swing(d))}${U()} swing, with the notoriously humid summers the city is known for.`,
+        heat:     (d) => `Reagan National logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}.`,
         winter:   (d) => {
             const fz = avgFreeze(d);
-            return `DC winter lows warm at ${sgn(d.slope_winter)}°F/decade${fz != null ? `; the record averages ${num(fz, 0)} freeze nights a winter` : ''}.`;
+            return `DC winter lows warm at ${sgn(d.slope_winter)}${U()}/decade${fz != null ? `; the record averages ${num(fz, 0)} freeze nights a winter` : ''}.`;
         },
     },
     MCO: {
-        trend:    (d) => `Orlando (MCO) warms at ${sgn(d.slope_annual)}°F/decade. NOAA's record here has no complete years for 1971–1974, so the fit uses ${d.n_years ?? '—'} years.`,
+        trend:    (d) => `Orlando (MCO) warms at ${sgn(d.slope_annual)}${U()}/decade. NOAA's record here has no complete years for 1971–1974, so the fit uses ${d.n_years ?? '—'} years.`,
         seasonal: (d) => {
             const mia = CP.data && CP.data.MIA;
-            return `Orlando runs from about ${num(jan(d))}°F in January to ${num(july(d))}°F in July — a ${num(swing(d))}°F swing${mia && swing(mia) != null ? `, against ${num(swing(mia))}°F at Miami. Inland, away from the ocean's moderating effect, central Florida gets noticeably cooler winters than the coast` : ''}.`;
+            return `Orlando runs from about ${num(jan(d))}${U()} in January to ${num(july(d))}${U()} in July — a ${num(swing(d))}${U()} swing${mia && swing(mia) != null ? `, against ${num(swing(mia))}${U()} at Miami. Inland, away from the ocean's moderating effect, central Florida gets noticeably cooler winters than the coast` : ''}.`;
         },
-        heat:     (d) => `Orlando logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'}.`,
+        heat:     (d) => `Orlando logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}.`,
         winter:   (d) => {
             const fz = avgFreeze(d);
-            return `Orlando winter lows warm at ${sgn(d.slope_winter)}°F/decade${fz != null ? `. Freezes are occasional rather than rare — about ${num(fz, 1)} freeze nights a winter on average` : ''}.`;
+            return `Orlando winter lows warm at ${sgn(d.slope_winter)}${U()}/decade${fz != null ? `. Freezes are occasional rather than rare — about ${num(fz, 1)} freeze nights a winter on average` : ''}.`;
         },
     },
     ANC: {
-        trend:    (d) => `Anchorage warms at ${sgn(d.slope_annual)}°F/decade${d.slope_annual_ci95 ? ` (95% CI ${num(d.slope_annual_ci95[0], 2)}–${num(d.slope_annual_ci95[1], 2)})` : ''}. At 61°N it sits in the high-latitude band that is warming fastest worldwide; big year-to-year swings make the estimate less precise than most here.`,
-        seasonal: (d) => `Anchorage is subarctic — about ${num(jan(d))}°F in January to ${num(july(d))}°F in July, a ${num(swing(d))}°F swing. Cook Inlet keeps it milder than Alaska's interior.`,
+        trend:    (d) => `Anchorage warms at ${sgn(d.slope_annual)}${U()}/decade${d.slope_annual_ci95 ? ` (95% CI ${num(d.slope_annual_ci95[0], 2)}–${num(d.slope_annual_ci95[1], 2)})` : ''}. At 61°N it sits in the high-latitude band that is warming fastest worldwide; big year-to-year swings make the estimate less precise than most here.`,
+        seasonal: (d) => `Anchorage is subarctic — about ${num(jan(d))}${U()} in January to ${num(july(d))}${U()} in July, a ${num(swing(d))}${U()} swing. Cook Inlet keeps it milder than Alaska's interior.`,
         heat:     (d) => {
             const yrs = (d.yearly || []).filter(y => y.count_80f != null);
             const any = yrs.filter(y => y.count_80f > 0).length;
-            return `Anchorage logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'}${yrs.length ? `; only ${any} of ${yrs.length} years on record had even one` : ''}.`;
+            return `Anchorage logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}${yrs.length ? `; only ${any} of ${yrs.length} years on record had even one` : ''}.`;
         },
         winter:   (d) => {
             const fz = avgFreeze(d);
-            return `Anchorage's winter nights warm at ${sgn(d.slope_winter)}°F/decade against an annual ${sgn(d.slope_annual)}°F${fz != null ? `, while still averaging ${num(fz, 0)} freeze nights in a December–February season of about 90 nights` : ''}. Winter is where high-latitude warming shows first.`;
+            return `Anchorage's winter nights warm at ${sgn(d.slope_winter)}${U()}/decade against an annual ${sgn(d.slope_annual)}${U()}${fz != null ? `, while still averaging ${num(fz, 0)} freeze nights in a December–February season of about 90 nights` : ''}. Winter is where high-latitude warming shows first.`;
         },
     },
     YYZ: {
@@ -14179,13 +14458,13 @@ const CP_SIGNALS = {
             const codes = (CP.data && CP.data.station_codes) || [];
             const rates = codes.map(c => CP.data[c]?.slope_annual).filter(v => typeof v === 'number').sort((a, b) => b - a);
             const rank = rates.indexOf(d.slope_annual) + 1;
-            return `Toronto (Pearson) warms at ${sgn(d.slope_annual)}°F/decade${rank > 0 ? ` — ${rank === 1 ? 'the fastest' : `#${rank}`} of the ${rates.length} stations on this dashboard` : ''}. The record is stitched across a 2013 station-ID change, but the pre-2013 station alone gives an even steeper trend, so the stitch isn't the cause; heavy development around the airport likely adds to it.`;
+            return `Toronto (Pearson) warms at ${sgn(d.slope_annual)}${U()}/decade${rank > 0 ? ` — ${rank === 1 ? 'the fastest' : `#${rank}`} of the ${rates.length} stations on this dashboard` : ''}. The record is stitched across a 2013 station-ID change, but the pre-2013 station alone gives an even steeper trend, so the stitch isn't the cause; heavy development around the airport likely adds to it.`;
         },
-        seasonal: (d) => `Toronto runs from about ${num(jan(d))}°F in January to ${num(july(d))}°F in July — a ${num(swing(d))}°F swing. Lake Ontario moderates the shoreline, but Pearson sits inland enough to feel more of the continental range.`,
-        heat:     (d) => `Pearson logged ${heatDays(d) ?? '—'} days above 80°F in ${last(d).year ?? '—'}.`,
+        seasonal: (d) => `Toronto runs from about ${num(jan(d))}${U()} in January to ${num(july(d))}${U()} in July — a ${num(swing(d))}${U()} swing. Lake Ontario moderates the shoreline, but Pearson sits inland enough to feel more of the continental range.`,
+        heat:     (d) => `Pearson logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}.`,
         winter:   (d) => {
             const fz = avgFreeze(d);
-            return `Toronto winter nights warm at ${sgn(d.slope_winter)}°F/decade${fz != null ? `, though nearly every winter night still freezes — about ${num(fz, 0)} a season` : ''}.`;
+            return `Toronto winter nights warm at ${sgn(d.slope_winter)}${U()}/decade${fz != null ? `, though nearly every winter night still freezes — about ${num(fz, 0)} a season` : ''}.`;
         },
     },
 };
@@ -14212,7 +14491,7 @@ function cpGetSignal(tab) {
 
     if (tab === 'trend') {
         const ranked = [...cities].sort((a, b) => (b.data.slope_annual ?? 0) - (a.data.slope_annual ?? 0));
-        const slopes = ranked.map(({ cfg, data }) => `${cfg.name} (${sgn(data.slope_annual)}°F/decade)`).join(', ');
+        const slopes = ranked.map(({ cfg, data }) => `${cfg.name} (${sgn(data.slope_annual)}${U()}/decade)`).join(', ');
         return `Warming rates, fastest first: ${slopes}. ${
             ranked[0] ? `${ranked[0].cfg.name} is warming fastest of the cities selected.` :
             'All cities show consistent long-term warming since 1970.'
@@ -14224,18 +14503,18 @@ function cpGetSignal(tab) {
         if (!withJuly.length) return `Seasonal comparison for ${names.join(', ')}.`;
         const hottest = withJuly.reduce((a, b) => july(b.data) > july(a.data) ? b : a);
         const coolest = withJuly.reduce((a, b) => july(b.data) < july(a.data) ? b : a);
-        return `Seasonal comparison for ${names.join(', ')}. In July, ${hottest.cfg.name} is hottest (${num(july(hottest.data))}°F mean) and ${coolest.cfg.name} coolest (${num(july(coolest.data))}°F) — a spread of ${num(july(hottest.data) - july(coolest.data))}°F.`;
+        return `Seasonal comparison for ${names.join(', ')}. In July, ${hottest.cfg.name} is hottest (${num(july(hottest.data))}${U()} mean) and ${coolest.cfg.name} coolest (${num(july(coolest.data))}${U()}) — a spread of ${num(july(hottest.data) - july(coolest.data))}${U()}.`;
     }
 
     if (tab === 'heat') {
         const sorted = [...cities].sort((a, b) => (heatDays(b.data) ?? 0) - (heatDays(a.data) ?? 0));
-        return `Days above 80°F, ranked: ${sorted.map(c =>
+        return `Days above ${TH(80)}, ranked: ${sorted.map(c =>
             `${c.cfg.name} (~${heatDays(c.data) ?? '—'} in ${last(c.data).year ?? '—'})`).join(' > ')}.`;
     }
 
     if (tab === 'winter') {
         const ranked = [...cities].sort((a, b) => (b.data.slope_winter ?? 0) - (a.data.slope_winter ?? 0));
-        const slopes = ranked.map(({ cfg, data }) => `${cfg.name} (${sgn(data.slope_winter)}°F/decade)`).join(', ');
+        const slopes = ranked.map(({ cfg, data }) => `${cfg.name} (${sgn(data.slope_winter)}${U()}/decade)`).join(', ');
         return `Winter nighttime warming: ${slopes}. Nights warming faster than days is a key greenhouse-gas fingerprint across all cities.`;
     }
 
@@ -14245,7 +14524,7 @@ function cpGetSignal(tab) {
 window.cpUpdateSignal = function (tab) {
     const el = document.getElementById('cp-signal-' + tab);
     if (!el) return;
-    let text = tab === 'home' ? cpHomeSignal() : cpGetSignal(tab);
+    let text = tab === 'home' ? cpHomeSignal() : tab === 'lows' ? cpLowsSignal() : cpGetSignal(tab);
     if (tab === 'trend') {
         const ytds = activeCities().filter(c => c.data.ytd)
             .map(c => `${c.cfg.name} ${c.data.ytd.year} through ${c.data.ytd.through_label}`);
@@ -14819,13 +15098,15 @@ window.cpUpdateSignal = function (tab) {
         document.getElementById('cp-roster-summary').textContent =
             `${sum.active}/${sum.total} active · ${sum.countries} countries · ${sum.station_years} station-years`;
  
+        const unitTh = document.getElementById('cp-roster-unit');
+        if (unitTh) unitTh.textContent = CPU.sym() + ' / decade';
         body.innerHTML = roster.map(s => {
             // record_current is the honest freshness signal. lag_days can read
             // "a year behind" while the last COMPLETE year is far older — Rome
             // has 2012–2024 data that the 12-month guard drops entirely.
             const gap    = s.record_current === false;
             const trend  = s.trend_reliable
-                ? `<span style="color:${s.slope_annual > 0 ? '#f87171' : '#60a5fa'}">${s.slope_annual > 0 ? '+' : ''}${fmt(s.slope_annual, 2)}</span>`
+                ? `<span style="color:${s.slope_annual > 0 ? '#f87171' : '#60a5fa'}">${s.slope_annual > 0 ? '+' : ''}${fmt(CPU.d(s.slope_annual), 2)}</span>`
                 : `<span style="color:var(--text-muted)" title="under 25 complete years">—</span>`;
  
             return `<tr${s.home ? ' class="cp-home-row"' : ''}>
@@ -14859,15 +15140,18 @@ window.cpUpdateSignal = function (tab) {
         block.style.display = 'block';
     }
  
+    let last = null;
     async function load() {
         try {
             const res = await fetch('/api/climate');
             if (!res.ok) return;
-            render(await res.json());
+            last = await res.json();
+            render(last);
         } catch (err) {
             console.warn('[Roster] failed:', err);
         }
     }
+    window.addEventListener('cp-units', () => { if (last) render(last); });
  
     const sec = document.getElementById('climate');
     if (sec) {
@@ -14911,6 +15195,12 @@ window.cpUpdateSignal = function (tab) {
     }
  
     function card(e) {
+        // City-level effects are fitted in °F; the global ones are already °C.
+        if (CPU.metric && /°F/.test(e.unit || '')) {
+            e = { ...e, value: CPU.d(e.value), unit: e.unit.replace('°F', '°C'),
+                  detail: e.detail !== undefined ? CPU.d(e.detail) : e.detail,
+                  ci95: e.ci95 ? e.ci95.map(CPU.d) : e.ci95 };
+        }
         const cls  = CARD_STYLE[e.id] || '';
         const bits = [];
  
@@ -14959,6 +15249,8 @@ window.cpUpdateSignal = function (tab) {
  
         // Per-city table — home station (Houston) pinned first, rest by slope
         const rows = [...(d.stations || [])].sort((a, b) => (b.home === true) - (a.home === true));
+        const co2Th = document.getElementById('co2-city-unit');
+        if (co2Th) co2Th.textContent = CPU.sym() + ' / 1000 GtCO₂';
         document.getElementById('co2-city-body').innerHTML = rows.map(s => {
             const v   = s.vs_cumulative_emissions || {};
             const c   = s.vs_concentration || {};
@@ -14971,9 +15263,9 @@ window.cpUpdateSignal = function (tab) {
                 <td><span class="cp-city-dot" style="background:${s.color}"></span>${s.name}
                     ${s.home ? '<span class="cp-home-flag">HOME</span>' : ''}
                     ${s.trend_reliable ? '' : ' <span class="cp-flag">SHORT RECORD</span>'}</td>
-                <td class="num" style="color:${v.slope > 2 ? '#f87171' : 'var(--text)'}">${fmt(v.slope, 2)}</td>
+                <td class="num" style="color:${v.slope > 2 ? '#f87171' : 'var(--text)'}">${fmt(CPU.d(v.slope), 2)}</td>
                 <td class="num" style="color:var(--text-muted)">${v.r2 !== undefined ? v.r2.toFixed(2) : '—'}</td>
-                <td class="num" style="color:${wide ? '#facc15' : 'var(--text-muted)'}">${div !== undefined ? (div > 0 ? '+' : '') + div.toFixed(2) : '—'}</td>
+                <td class="num" style="color:${wide ? '#facc15' : 'var(--text-muted)'}">${div !== undefined ? (div > 0 ? '+' : '') + CPU.d(div).toFixed(2) : '—'}</td>
             </tr>`;
         }).join('');
  
@@ -14988,8 +15280,8 @@ window.cpUpdateSignal = function (tab) {
         const homeEff = d.effects.find(e => e.id === 'local_home');
         const iah     = rows.find(s => s.code === 'IAH');
         if (homeEff) {
-            const hs = homeEff.value, is = iah && (iah.vs_cumulative_emissions || {}).slope;
-            parts.push(`Home station ${homeEff.label.split('—')[1].replace('(home)', '').trim()} shows ${hs} °F per 1000 GtCO₂ (rank ${homeEff.rank} of ${homeEff.n})${is != null ? `, against ${is} °F for Houston` : ''}.`);
+            const hs = CPU.d(homeEff.value), is = iah && CPU.d((iah.vs_cumulative_emissions || {}).slope);
+            parts.push(`Home station ${homeEff.label.split('—')[1].replace('(home)', '').trim()} shows ${hs} ${CPU.sym()} per 1000 GtCO₂ (rank ${homeEff.rank} of ${homeEff.n})${is != null ? `, against ${is} ${CPU.sym()} for Houston` : ''}.`);
         }
         if (coll.cumulative_vs_year) {
             parts.push(`The per-city numbers are correlations, not attribution: cumulative CO₂ tracks the calendar year at r=${coll.cumulative_vs_year}, so a single-station fit can't separate CO₂ from any other monotonic trend.`);
@@ -15017,6 +15309,7 @@ window.cpUpdateSignal = function (tab) {
             console.warn('[Carbon] failed to load:', err);
         }
     }
+    window.addEventListener('cp-units', () => { if (CO2.loaded) render(CO2.data); });
  
     // The section starts hidden, so observe #climate above it instead.
     const anchor = document.getElementById('climate') || document.getElementById('carbon');

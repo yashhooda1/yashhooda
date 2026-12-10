@@ -4807,7 +4807,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 <div class="project-desc">
                     End-to-end Bronze → Silver → Gold pipeline analyzing 57 years (1970–2026) 
                     of NOAA daily station data across 24 global cities — Houston (home station), New York City, Austin, Newark, Dallas,
-                    Denver, London, Helsinki, Amsterdam, Brussels, Paris, Rome, Chicago, Los Angeles, San Francisco, Seattle, Boston, Miami, Atlanta, Washington DC, Orlando, Anchorage, Toronto, Kansas City, and Delhi. Features automated daily refresh via GitHub Actions,
+                    Denver, London, Helsinki, Amsterdam, Brussels, Paris, Rome, Chicago, Los Angeles, San Francisco, Seattle, Boston, Miami, Atlanta, Washington DC, Orlando, Anchorage, Toronto, Kansas City, Frankfurt, and Delhi. Features automated daily refresh via GitHub Actions,
                     Celsius→Fahrenheit conversion for international stations, an interactive
                     dashboard with city toggle comparisons, and a Houston-vs-New York City layer — the two largest U.S. cities — contrasting winter freezes and humidity (dew point, afternoon RH).
                     Denver included for Boulderthon marathon race planning context.
@@ -5651,7 +5651,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
  
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
             <p id="cp-subtitle" style="margin:0;font-size:0.85rem;color:var(--text-muted);">
-                57 years (1970–2026) of NOAA daily station data · 25 cities · Houston home station · Bronze → Silver → Gold pipeline
+                57 years (1970–2026) of NOAA daily station data · 26 cities · Houston home station · Bronze → Silver → Gold pipeline
             </p>
             <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
                 <span class="cp-refresh-badge" id="cp-last-updated">Updated daily</span>
@@ -5771,7 +5771,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             <p class="cp-insight" id="cp-signal-home">Loading signal...</p>
         </div>
 
-        <!-- Coldest reading of the year — all 25 cities (table ignores the toggles; chart follows them) -->
+        <!-- Coldest reading of the year — all 26 cities (table ignores the toggles; chart follows them) -->
         <div class="cp-panel" id="cp-panel-lows">
             <div class="cp-controls">
                 <label for="cp-lows-year">Year</label>
@@ -5830,7 +5830,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
  
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
             <p id="co2-subtitle" style="margin:0;font-size:0.85rem;color:var(--text-muted);">
-                Global Carbon Budget emissions · NOAA Mauna Loa CO₂ · NASA GISTEMP — joined to the 25 station series (Houston home)
+                Global Carbon Budget emissions · NOAA Mauna Loa CO₂ · NASA GISTEMP — joined to the 26 station series (Houston home)
             </p>
             <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
                 <span class="cp-refresh-badge" id="co2-updated">Updated monthly</span>
@@ -13497,6 +13497,7 @@ window.CPU = (function () {
             ANC: { name: 'Anchorage, AK',      color: '#7dd3fc' },
             YYZ: { name: 'Toronto, Canada',    color: '#fca5a5' },
             MCI: { name: 'Kansas City, MO',    color: '#34d399' },
+            FRA: { name: 'Frankfurt, Germany', color: '#a78bfa' },
         },
     };
 
@@ -14000,7 +14001,7 @@ window.CPU = (function () {
         window.cpUpdateSignal('winter');
     }
 
-    // ── Coldest reading of the year — all 25 cities ──────────────────────────
+    // ── Coldest reading of the year — all 26 cities ──────────────────────────
     // Reads each station's annual_lows (tmin_f + tmin_c from the pipeline), so
     // both units are the pipeline's own numbers, not a browser conversion.
     const LOW_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -14561,6 +14562,15 @@ const CP_SIGNALS = {
         winter:   (d) => {
             const fz = avgFreeze(d);
             return `Kansas City winter nights warm at ${sgn(d.slope_winter)}${U()}/decade${fz != null ? `, still averaging ${num(fz, 0)} freeze nights a December–February season` : ''}. Arctic air reaches the Plains with nothing to slow it, so single cold snaps swing the record.`;
+        },
+    },
+    FRA: {
+        trend:    (d) => `Frankfurt warms at ${sgn(d.slope_annual)}${U()}/decade${d.slope_annual_ci95 ? ` (95% CI ${num(d.slope_annual_ci95[0], 2)}–${num(d.slope_annual_ci95[1], 2)})` : ''}. Compare it with the coastal European stations: Frankfurt sits inland in the Rhine-Main basin, with less sea air to damp the trend.`,
+        seasonal: (d) => `Frankfurt runs from about ${num(jan(d))}${U()} in January to ${num(july(d))}${U()} in July — a ${num(swing(d))}${U()} swing, wider than London or Amsterdam because it's farther from the sea.`,
+        heat:     (d) => `Frankfurt Airport logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}. The sheltered Rhine-Main basin is one of Germany's warmer regions in summer.`,
+        winter:   (d) => {
+            const fz = avgFreeze(d);
+            return `Frankfurt winter nights warm at ${sgn(d.slope_winter)}${U()}/decade${fz != null ? `, averaging ${num(fz, 0)} freeze nights a December–February season` : ''}.`;
         },
     },
 };

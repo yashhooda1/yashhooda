@@ -4806,8 +4806,8 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 </div>
                 <div class="project-desc">
                     End-to-end Bronze → Silver → Gold pipeline analyzing 57 years (1970–2026) 
-                    of NOAA daily station data across 24 global cities — Houston (home station), New York City, Austin, Newark, Dallas,
-                    Denver, London, Helsinki, Amsterdam, Brussels, Paris, Rome, Chicago, Los Angeles, San Francisco, Seattle, Boston, Miami, Atlanta, Washington DC, Orlando, Anchorage, Toronto, Kansas City, Frankfurt, Athens, Madrid, Lisbon, and Delhi. Features automated daily refresh via GitHub Actions,
+                    of daily station data (NOAA, plus Mexico's SMN and Brazil's INMET) across 31 global cities — Houston (home station), New York City, Austin, Newark, Dallas,
+                    Denver, London, Helsinki, Amsterdam, Brussels, Paris, Rome, Chicago, Los Angeles, San Francisco, Seattle, Boston, Miami, Atlanta, Washington DC, Orlando, Anchorage, Toronto, Kansas City, Frankfurt, Athens, Madrid, Lisbon, Mexico City, São Paulo, and Delhi. Features automated daily refresh via GitHub Actions,
                     Celsius→Fahrenheit conversion for international stations, an interactive
                     dashboard with city toggle comparisons, and a Houston-vs-New York City layer — the two largest U.S. cities — contrasting winter freezes and humidity (dew point, afternoon RH).
                     Denver included for Boulderthon marathon race planning context.
@@ -5651,7 +5651,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
  
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
             <p id="cp-subtitle" style="margin:0;font-size:0.85rem;color:var(--text-muted);">
-                57 years (1970–2026) of NOAA daily station data · 29 cities · Houston home station · Bronze → Silver → Gold pipeline
+                57 years (1970–2026) of daily station data (NOAA · SMN · INMET) · 31 cities · Houston home station · Bronze → Silver → Gold pipeline
             </p>
             <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
                 <span class="cp-refresh-badge" id="cp-last-updated">Updated daily</span>
@@ -5771,7 +5771,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             <p class="cp-insight" id="cp-signal-home">Loading signal...</p>
         </div>
 
-        <!-- Coldest reading of the year — all 29 cities (table ignores the toggles; chart follows them) -->
+        <!-- Coldest reading of the year — all 31 cities (table ignores the toggles; chart follows them) -->
         <div class="cp-panel" id="cp-panel-lows">
             <div class="cp-controls">
                 <label for="cp-lows-year">Year</label>
@@ -5811,7 +5811,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                     <thead>
                         <tr>
                             <th>Station</th>
-                            <th>GHCN ID</th>
+                            <th>Station ID</th>
                             <th class="num">Complete yrs</th>
                             <th class="num">Coverage</th>
                             <th class="num" id="cp-roster-unit">°F / decade</th>
@@ -5830,7 +5830,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
  
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
             <p id="co2-subtitle" style="margin:0;font-size:0.85rem;color:var(--text-muted);">
-                Global Carbon Budget emissions · NOAA Mauna Loa CO₂ · NASA GISTEMP — joined to the 29 station series (Houston home)
+                Global Carbon Budget emissions · NOAA Mauna Loa CO₂ · NASA GISTEMP — joined to the 31 station series (Houston home)
             </p>
             <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
                 <span class="cp-refresh-badge" id="co2-updated">Updated monthly</span>
@@ -13501,6 +13501,8 @@ window.CPU = (function () {
             ATH: { name: 'Athens, Greece',     color: '#93c5fd' },
             MAD: { name: 'Madrid, Spain',      color: '#f59e0b' },
             LIS: { name: 'Lisbon, Portugal',   color: '#5eead4' },
+            MEX: { name: 'Mexico City, Mexico', color: '#fb923c' },
+            SAO: { name: 'São Paulo, Brazil',  color: '#facc15' },
         },
     };
 
@@ -13647,7 +13649,7 @@ window.CPU = (function () {
         // Update subtitle
         const sub = document.getElementById('cp-subtitle');
         if (sub) sub.textContent =
-            `${numYears} years (1970–${lastYear}${ytdYear ? ' + ' + ytdYear + ' YTD' : ''}) of NOAA daily station data · ${nStations} cities · ${homeName} home station · Bronze → Silver → Gold pipeline`;
+            `${numYears} years (1970–${lastYear}${ytdYear ? ' + ' + ytdYear + ' YTD' : ''}) of daily station data (NOAA · SMN · INMET) · ${nStations} cities · ${homeName} home station · Bronze → Silver → Gold pipeline`;
 
         if (CP.data.generated_at) {
             const el = document.getElementById('cp-last-updated');
@@ -14004,7 +14006,7 @@ window.CPU = (function () {
         window.cpUpdateSignal('winter');
     }
 
-    // ── Coldest reading of the year — all 29 cities ──────────────────────────
+    // ── Coldest reading of the year — all 31 cities ──────────────────────────
     // Reads each station's annual_lows (tmin_f + tmin_c from the pipeline), so
     // both units are the pipeline's own numbers, not a browser conversion.
     const LOW_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -14601,6 +14603,24 @@ const CP_SIGNALS = {
         winter:   (d) => {
             const fz = avgFreeze(d);
             return `Lisbon winter nights warm at ${sgn(d.slope_winter)}${U()}/decade${fz != null ? `; freezes are almost unheard of — about ${num(fz, 1)} nights a winter` : ''}.`;
+        },
+    },
+    MEX: {
+        trend:    (d) => `Mexico City warms at ${sgn(d.slope_annual)}${U()}/decade${d.slope_annual_ci95 ? ` (95% CI ${num(d.slope_annual_ci95[0], 2)}–${num(d.slope_annual_ci95[1], 2)})` : ''}. This is Tacubaya Observatory, Mexico's record since 1877, from the national weather service (SMN) — NOAA's own Mexico City feed is too gappy to use. Decades of city growth around it are part of the signal.`,
+        seasonal: (d) => `Mexico City runs from about ${num(jan(d))}${U()} in January to ${num(july(d))}${U()} in July — only a ${num(swing(d))}${U()} swing. At ${CPU.len('about 7,600 ft', '2,309 m')} in the tropics, altitude keeps it mild all year, and the warmest month is often May, before the rains.`,
+        heat:     (d) => `Tacubaya logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}. Thin air cools fast after sunset, so hot afternoons rarely mean warm nights.`,
+        winter:   (d) => {
+            const fz = avgFreeze(d);
+            return `Mexico City's December–February nights warm at ${sgn(d.slope_winter)}${U()}/decade${fz != null ? `; frost is rare in the city now — about ${num(fz, 1)} freeze nights a winter` : ''}. SMN publishes its files months late, so the latest year can trail the other cities.`;
+        },
+    },
+    SAO: {
+        trend:    (d) => `São Paulo warms at ${sgn(d.slope_annual)}${U()}/decade${d.slope_annual_ci95 ? ` (95% CI ${num(d.slope_annual_ci95[0], 2)}–${num(d.slope_annual_ci95[1], 2)})` : ''}. Data from Brazil's INMET at Mirante de Santana, north of downtown${d.trend_reliable === false ? ' — the automatic station only goes back to 2006, so treat the trend as provisional until the older conventional record is added' : ''}.`,
+        seasonal: (d) => `São Paulo is in the Southern Hemisphere: about ${num(jan(d))}${U()} in January (summer) to ${num(july(d))}${U()} in July (winter) — a ${num(swing(d))}${U()} swing. It's the only city here south of the equator, so its seasons run opposite to the rest.`,
+        heat:     (d) => `São Paulo logged ${heatDays(d) ?? '—'} days above ${TH(80)} in ${last(d).year ?? '—'}. At ${CPU.len('about 2,600 ft', '792 m')} on a plateau, it runs cooler than Rio on the coast.`,
+        winter:   (d) => {
+            const fz = avgFreeze(d);
+            return `The 'winter' tab uses December–February, which is São Paulo's summer — its nights there warm at ${sgn(d.slope_winter)}${U()}/decade${fz != null ? ` (freeze nights: ${num(fz, 1)})` : ''}. Its real winter is June–August, visible in the seasonal tab.`;
         },
     },
 };
@@ -15253,7 +15273,7 @@ window.cpUpdateSignal = function (tab) {
                     ${gap ? ' <span class="cp-flag">RECORD ENDS ' + s.record_end + '</span>' : ''}
                     ${s.note ? '<span class="cp-note">' + s.note + '</span>' : ''}
                 </td>
-                <td class="num" style="color:var(--text-muted)">${s.ghcn_id}</td>
+                <td class="num" style="color:var(--text-muted)">${s.catalog_url ? `<a href="${s.catalog_url}" target="_blank" rel="noopener" style="color:inherit">${s.ghcn_id}</a>` : s.ghcn_id}${s.source && s.source !== 'ghcnd' ? `<div style="font-size:0.6rem;letter-spacing:0.05em">${s.source.toUpperCase()}</div>` : ''}</td>
                 <td class="num">${s.complete_years}<span style="color:var(--text-muted)"> / ${s.record_end - s.record_start + 1}</span></td>
                 <td class="num">${fmt(s.mean_coverage * 100, 0)}%</td>
                 <td class="num">${trend}</td>

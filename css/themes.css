@@ -21,7 +21,13 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ── 1. TERMINAL (default) — GitHub-dark + phosphor green. Defined in :root. ── */
-html[data-theme="terminal"] { color-scheme: dark; }
+html[data-theme="terminal"] {
+  color-scheme: dark;
+  /* Hero YH logo tile + "ai" dot keep the original blue→green logo look here.
+     Other themes leave these unset, so the logo falls back to their own
+     surface tokens and accent (see the inline .header-logo SVG in index.html). */
+  --logo-tile-a: #0b3d91; --logo-tile-b: #1a4a1d; --logo-dot: #fff;
+}
 
 /* ── 2. MIDNIGHT — deep navy, electric cyan ── */
 html[data-theme="midnight"] {

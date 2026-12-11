@@ -5582,6 +5582,26 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                     <figcaption><b>Docker under the hood.</b> Redpanda v24.2.7 and its console run as Compose services — health-checked on bring-up, ports 9092 / 8080 / 8081 / 9644 mapped, and 44 hours of uptime on this run before the Spark job and producer attach in tmux.</figcaption>
                 </figure>
             </div>
+
+            <!-- Migration proof: Lenovo IdeaPad 5 Pro → MacBook Pro (M5 Pro), Dec 2026 -->
+            <h4 style="font-family:'Space Mono',monospace;font-size:0.72rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-muted);margin:1.5rem 0 0.25rem">
+                Now running on Apple Silicon
+            </h4>
+            <p style="font-size:0.8rem;opacity:0.7;margin:0">
+                Until September 2026 this pipeline ran on my Lenovo IdeaPad 5 Pro. In December I moved it to a
+                MacBook Pro with the M5 Pro chip — same <code>start.sh</code>, same Compose stack, same dbt layer —
+                and it now runs there around the clock.
+            </p>
+            <div class="metar-shots">
+                <figure onclick="openMetarShot('images/metar/metar-macbook-caffeinate.png')">
+                    <img src="images/metar/metar-macbook-caffeinate.png" loading="lazy" alt="Terminal on Yashs-MacBook-Pro: start.sh twice, Redpanda containers up 3 days, then caffeinate in a tmux window with pmset showing PreventSystemSleep asserted">
+                    <figcaption><b>Always on, on the MacBook.</b> <code>start.sh</code> on <code>Yashs-MacBook-Pro</code>: Redpanda up 3 days, one Spark job, one producer. A <code>caffeinate</code> window in the <code>metar</code> tmux session holds <code>PreventSystemSleep</code>, so the stream keeps running overnight.</figcaption>
+                </figure>
+                <figure onclick="openMetarShot('images/metar/metar-macbook-dbt-refresh.png')">
+                    <img src="images/metar/metar-macbook-dbt-refresh.png" loading="lazy" alt="Terminal on Yashs-MacBook-Pro: dbt/refresh.sh runs on Dec 8, 9, 10 and 11, 2026, each registering source tables, building and exporting metar_dbt.json">
+                    <figcaption><b>dbt on the Mac, day after day.</b> <code>dbt/refresh.sh</code> on Dec 8, 9, 10 and 11: register sources → <code>dbt build</code> → export <code>metar_dbt.json</code>, about 35 s each. On Dec 9 the guard skipped a build because Spark wasn't running, instead of publishing stale numbers.</figcaption>
+                </figure>
+            </div>
         </div>
     </section>
 

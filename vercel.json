@@ -101,9 +101,20 @@
     {
       "source": "/hoodarun/privacy",
       "destination": "/hoodarun/privacy/index.html"
+    },
+    {
+      "source": "/running",
+      "destination": "/running/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "yashhooda1.vercel.app" }],
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" }
+      ]
+    },
     {
       "source": "/sitemap.xml",
       "headers": [

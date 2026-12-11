@@ -5601,6 +5601,14 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                     <img src="images/metar/metar-macbook-dbt-refresh.png" loading="lazy" alt="Terminal on Yashs-MacBook-Pro: dbt/refresh.sh runs on Dec 8, 9, 10 and 11, 2026, each registering source tables, building and exporting metar_dbt.json">
                     <figcaption><b>dbt on the Mac, day after day.</b> <code>dbt/refresh.sh</code> on Dec 8, 9, 10 and 11: register sources → <code>dbt build</code> → export <code>metar_dbt.json</code>, about 35 s each. On Dec 9 the guard skipped a build because Spark wasn't running, instead of publishing stale numbers.</figcaption>
                 </figure>
+                <figure onclick="openMetarShot('images/metar/metar-macbook-redpanda-topic.png')">
+                    <img src="images/metar/metar-macbook-redpanda-topic.png" loading="lazy" alt="Redpanda Console on the MacBook: metar.raw topic with about 1.16 million messages, 98.5 MiB, 7-day retention, newest METAR records arriving at 1:09:12 PM on Dec 11, 2026">
+                    <figcaption><b>Live on the Mac's broker.</b> Redpanda Console on <code>localhost:8080</code>: <code>metar.raw</code> holds ~1.16 M messages (98.5 MiB, 7-day retention), and the newest batch landed at 1:09 PM on Dec 11 — one JSON record per station, keyed by ICAO code.</figcaption>
+                </figure>
+                <figure onclick="openMetarShot('images/metar/metar-macbook-redpanda-record.png')">
+                    <img src="images/metar/metar-macbook-redpanda-record.png" loading="lazy" alt="Redpanda Console record detail: KHZY at partition 0 offset 2,103,247, zstd-compressed JSON with parsed METAR fields and the raw METAR string">
+                    <figcaption><b>One record, opened.</b> KHZY (Ashtabula, OH) at offset 2,103,247, zstd-compressed: parsed fields — wind 300° at 13 kt gusting 25, VFR — next to the raw <code>METAR KHZY 111853Z …</code> it came from. Observed 18:53Z, ingested 19:09Z.</figcaption>
+                </figure>
             </div>
         </div>
     </section>

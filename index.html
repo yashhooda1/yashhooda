@@ -5869,6 +5869,44 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 </table>
             </div>
             <div class="cp-signal" id="cp-roster-signal"></div>
+
+            <!-- Proof of concept: the full 31-city run on the MacBook (Dec 11, 2026) -->
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin:1.75rem 0 0.25rem;">
+                <h3 style="margin:0;font-size:0.95rem;">💻 Local run on the MacBook</h3>
+                <span class="cp-refresh-badge">Dec 11, 2026</span>
+            </div>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin:0">
+                The same pipeline GitHub Actions runs every night also runs end to end on my MacBook Pro (M5 Pro):
+                <code>bash scripts/run_local.sh climate</code> refreshes all 31 cities from NOAA, Mexico's SMN and
+                Brazil's INMET in a few minutes, and <code>--preview</code> serves this dashboard locally on the
+                fresh data before it's published.
+            </p>
+            <div class="proof-shots">
+                <figure onclick="openProofShot('images/climatepulse/climatepulse-local-01-pull-and-start.png', '🌡️ ClimatePulse — local run')">
+                    <img src="images/climatepulse/climatepulse-local-01-pull-and-start.png" loading="lazy" alt="Terminal on Yashs-MacBook-Pro: git pull fast-forwarding the Action's latest commits, then run_local.sh climate starting an incremental refresh">
+                    <figcaption><b>1 · Pull, then refresh.</b> <code>git pull</code> brings down what the daily Action committed (São Paulo's INMET extracts, Lisbon's rebuilt cache), then <code>run_local.sh climate</code> starts an incremental run: cache through 2024, fetch 2025–2026.</figcaption>
+                </figure>
+                <figure onclick="openProofShot('images/climatepulse/climatepulse-local-02-cities-anc-to-sao.png', '🌡️ ClimatePulse — local run')">
+                    <img src="images/climatepulse/climatepulse-local-02-cities-anc-to-sao.png" loading="lazy" alt="Terminal on Yashs-MacBook-Pro: Pipeline output for Anchorage through São Paulo, including stitched stations, the Lisbon GSOD fill, Mexico City from SMN and São Paulo from INMET">
+                    <figcaption><b>2 · Every source, one run.</b> Stitched records (Toronto, Kansas City), Lisbon's same-station GSOD fill, Mexico City straight from SMN (<i>OPERANDO, data to December 2026</i>), São Paulo from saved INMET extracts — and Athens' dead NOAA feed (0 records in 2026) handled, not hidden.</figcaption>
+                </figure>
+                <figure onclick="openProofShot('images/climatepulse/climatepulse-local-03-cities-yyz-to-summary.png', '🌡️ ClimatePulse — local run')">
+                    <img src="images/climatepulse/climatepulse-local-03-cities-yyz-to-summary.png" loading="lazy" alt="Terminal on Yashs-MacBook-Pro: Pipeline output for Toronto through São Paulo, humidity for Austin, Houston and New York, and the start of the gold summary">
+                    <figcaption><b>3 · Quality guards in the open.</b> Each city prints the years it dropped for low coverage before anything is fitted, then the dew-point join for Austin, Houston and New York (17 complete winters).</figcaption>
+                </figure>
+                <figure onclick="openProofShot('images/climatepulse/climatepulse-local-04-summary-31-cities.png', '🌡️ ClimatePulse — local run')">
+                    <img src="images/climatepulse/climatepulse-local-04-summary-31-cities.png" loading="lazy" alt="Terminal on Yashs-MacBook-Pro: Gold summary: warming rate, years and data freshness for all 31 cities, three marked stale, and 2026's coldest reading">
+                    <figcaption><b>4 · The gold file.</b> <code>public_data_climate_gold.json</code> through 2026-12-06: °F/decade, complete years and freshness for all 31 cities. Rome, Delhi and Athens are flagged ⚠ STALE (NOAA's feeds died Aug 2025). 2026's coldest: Anchorage, −17.0°F / −27.2°C on Jan 8.</figcaption>
+                </figure>
+                <figure onclick="openProofShot('images/climatepulse/climatepulse-local-05-preview-run-cities.png', '🌡️ ClimatePulse — local run')">
+                    <img src="images/climatepulse/climatepulse-local-05-preview-run-cities.png" loading="lazy" alt="Terminal on Yashs-MacBook-Pro: Second run with --preview: per-city output for Kansas City through São Paulo">
+                    <figcaption><b>5 · Same run, with <code>--preview</code>.</b> Identical results on a second pass — the cache makes reruns cheap, and nothing local leaks into the repo afterwards.</figcaption>
+                </figure>
+                <figure onclick="openProofShot('images/climatepulse/climatepulse-local-06-preview-serving.png', '🌡️ ClimatePulse — local run')">
+                    <img src="images/climatepulse/climatepulse-local-06-preview-serving.png" loading="lazy" alt="Terminal on Yashs-MacBook-Pro: End of the --preview run: gold summary, then preview_site.py serving the dashboard on 127.0.0.1:8787 with /api/climate returning 200">
+                    <figcaption><b>6 · This dashboard, served from the Mac.</b> <code>preview_site.py</code> serves yashhooda.ai on <code>127.0.0.1:8787</code> with <code>/api/climate</code> answered from the run's own gold — checked locally before anything is published.</figcaption>
+                </figure>
+            </div>
         </div>
     </section>
 

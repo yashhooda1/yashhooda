@@ -135,6 +135,41 @@ html[data-theme="paper"] {
   color-scheme: light;
 }
 
+/* ── 9. SUNSET — Miami dusk: plum night, hot-pink accent, peach glow,
+       original palm silhouettes on the header ── */
+html[data-theme="sunset"] {
+  --green: #ff6fa8; --green-light: #ffb38a; --green-dark: #c2417a;
+  --green-glow: rgba(255,111,168,0.16);
+  --accent-rgb: 255,111,168; --accent-light-rgb: 255,179,138;
+  --bg: #1a0f24; --bg-card: #251633; --bg-nav: #1e1229; --bg-elevated: #33204a;
+  --bg-rgb: 26,15,36; --nav-rgb: 30,18,41; --card-rgb: 37,22,51;
+  --text: #fff1f6; --text-muted: #c9abc6; --fg-rgb: 255,255,255;
+  --border: rgba(255,111,168,0.24);
+  --header-gradient: linear-gradient(180deg, #3b1f5c 0%, #7a3a8c 38%, #d4628f 70%, #ffae7a 100%);
+  --header-fg: #fff;
+  --header-h1-gradient: linear-gradient(135deg, #fff 30%, #ffd3ae 100%);
+  --header-glow-a: rgba(255,174,122,0.22); --header-glow-b: rgba(255,111,168,0.20);
+  color-scheme: dark;
+}
+html[data-theme="sunset"] header::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300'%3E%3Cg fill='%232a1038'%3E%3Cpath d='M92 300C96 232 104 172 112 114l7 1c-6 58-13 118-14 185z'/%3E%3Cpath d='M115 112Q72 66 14 92Q66 80 113 118z'/%3E%3Cpath d='M115 112Q92 44 40 30Q92 52 111 116z'/%3E%3Cpath d='M116 112Q132 42 178 34Q138 58 120 116z'/%3E%3Cpath d='M117 113Q164 80 198 108Q160 92 119 119z'/%3E%3Cpath d='M114 115Q74 112 46 158Q82 124 116 120z'/%3E%3Cpath d='M118 115Q160 122 176 168Q152 132 117 121z'/%3E%3C/g%3E%3C/svg%3E") left -40px bottom / auto 92% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300'%3E%3Cg fill='%232a1038'%3E%3Cpath d='M92 300C96 232 104 172 112 114l7 1c-6 58-13 118-14 185z'/%3E%3Cpath d='M115 112Q72 66 14 92Q66 80 113 118z'/%3E%3Cpath d='M115 112Q92 44 40 30Q92 52 111 116z'/%3E%3Cpath d='M116 112Q132 42 178 34Q138 58 120 116z'/%3E%3Cpath d='M117 113Q164 80 198 108Q160 92 119 119z'/%3E%3Cpath d='M114 115Q74 112 46 158Q82 124 116 120z'/%3E%3Cpath d='M118 115Q160 122 176 168Q152 132 117 121z'/%3E%3C/g%3E%3C/svg%3E") right -30px bottom / auto 70% no-repeat;
+}
+@media (max-width: 768px) { html[data-theme="sunset"] header::after { opacity: .35; } }
+/* header chips sit on a bright sky — give them a dusk glass so they stay legible */
+html[data-theme="sunset"] header .badge,
+html[data-theme="sunset"] header .view-counter,
+html[data-theme="sunset"] header .kill-switch {
+  background: rgba(26,15,36,.55) !important; color: #f6dfec;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+html[data-theme="sunset"] header .kill-switch-note { color: #3a1236; font-weight: 600; }
+
+/* odd theme count: let the last card span the full row */
+.theme-grid .theme-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
 /* ── Scheme-level fixes for light themes ───────────────────────────────── */
 html[data-scheme="light"] .cursor { mix-blend-mode: multiply; }
 html[data-scheme="light"] #particles { opacity: 0.25; }

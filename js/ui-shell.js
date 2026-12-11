@@ -4,7 +4,7 @@
    Navigation + AI affordances layered on top of index.html. Nothing here
    replaces existing page code; it only adds:
 
-     YH.theme    — 8 themes (css/themes.css), persisted, system-aware
+     YH.theme    — 9 themes (css/themes.css), persisted, system-aware
      YH.palette  — ⌘K / Ctrl+K command palette: fuzzy jump to any section,
                    actions, recent jumps, voice input, and an AI mode that
                    routes natural-language questions via /api/navigate
@@ -53,6 +53,7 @@
     { id: 'rose',     name: 'Rose',     sub: 'graphite · pink',scheme: 'dark',  c: ['#140b12', '#f472b6', '#1f1320'] },
     { id: 'daylight', name: 'Daylight', sub: 'light · forest', scheme: 'light', c: ['#f4f6f4', '#2e7d32', '#ffffff'] },
     { id: 'paper',    name: 'Paper',    sub: 'cream · teal',   scheme: 'light', c: ['#faf6ee', '#0f766e', '#fffdf8'] },
+    { id: 'sunset',   name: 'Sunset',   sub: 'Miami dusk · palms', scheme: 'dark', c: ['#1a0f24', '#ff6fa8', '#ffae7a'] },
   ];
   const theme = YH.theme = {
     list: THEMES,

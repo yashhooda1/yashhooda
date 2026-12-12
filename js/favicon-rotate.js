@@ -13,7 +13,11 @@ import { PALETTE, ROTATE_SECONDS, themeById, themeIndexAt } from './theme-palett
 const STORE_KEY = 'yh_theme';
 
 function storedChoice() {
-  try { return localStorage.getItem(STORE_KEY); } catch { return null; }
+  // ui-shell stores JSON ("\"sunset\""); "auto" means rotate like no choice.
+  try {
+    const v = (localStorage.getItem(STORE_KEY) || '').replace(/^"|"$/g, '');
+    return v && v !== 'auto' ? v : null;
+  } catch { return null; }
 }
 
 // Same drawing as /favicon.svg and the header logo, minus the blinking cursor

@@ -48,8 +48,11 @@
     <link rel="stylesheet" href="/css/watch-pair.css" />
     <script>
     /* Theme boot — runs before first paint so there is no flash of the wrong theme.
-       Full switcher lives in js/ui-shell.js. */
-    (function(){try{var t=localStorage.getItem('yh_theme');if(!t){t='terminal';}else if(t==='system'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'daylight':'terminal';}var L={daylight:1,paper:1};document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-scheme',L[t]?'light':'dark');}catch(e){}})();
+       Full switcher lives in js/ui-shell.js. No saved choice (or "auto") = rotate
+       one theme per minute, same order and clock as js/theme-palette.js, so the
+       page, favicon and GitHub README cards all match. ui-shell stores values
+       JSON-encoded ("\"sunset\""), so strip the quotes before matching. */
+    (function(){try{var R=['terminal','midnight','aurora','ember','cockpit','rose','daylight','paper','sunset'];var t=localStorage.getItem('yh_theme');t=t&&t.replace(/^"|"$/g,'');if(!t||t==='auto'){t=R[Math.floor(Date.now()/60000)%R.length];}else if(t==='system'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'daylight':'terminal';}var L={daylight:1,paper:1};document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-scheme',L[t]?'light':'dark');}catch(e){}})();
     </script>
     <style>
         /* Base palette = "Terminal" theme. Every other theme in css/themes.css

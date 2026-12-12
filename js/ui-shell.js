@@ -69,9 +69,15 @@
       $$('.theme-card').forEach(c => c.classList.toggle('active', c.dataset.theme === t.id));
       if (!(opts && opts.noSave)) store.set('yh_theme', t.id);
       window.dispatchEvent(new CustomEvent('yh:themechange', { detail: { theme: t.id, scheme: t.scheme } }));
-      if (!(opts && opts.silent)) YH.toast(`Theme: ${t.name}`);
+      const mode = $('#yh-theme-mode'); if (mode) mode.textContent = theme.isAuto() ? 'rotating every 60s' : 'saved on this device';
+      if (!(opts && (opts.silent || opts.quiet))) YH.toast(`Theme: ${t.name}`);
     },
     cycle() { const i = THEMES.findIndex(t => t.id === theme.current()); theme.apply(THEMES[(i + 1) % THEMES.length].id); },
+    // No saved choice, or "auto": rotate one theme per minute on the epoch-minute
+    // clock shared with the favicon and the GitHub README cards (js/theme-palette.js).
+    isAuto() { const v = store.get('yh_theme', null); return v == null || v === 'auto'; },
+    rotation() { return THEMES[Math.floor(Date.now() / 60000) % THEMES.length].id; },
+    useAuto() { store.set('yh_theme', 'auto'); theme.apply(theme.rotation(), { noSave: true }); },
     useSystem() { store.set('yh_theme', 'system'); const light = matchMedia('(prefers-color-scheme: light)').matches; theme.apply(light ? 'daylight' : 'terminal', { noSave: true }); },
     toggle(ev) {
       if (ev) ev.stopPropagation();
@@ -116,11 +122,12 @@
       <div class="theme-grid">${THEMES.map(t => `<button class="theme-card" data-theme="${t.id}" title="${t.name}">
         <span class="tc-preview" style="background:${t.c[0]}"><i style="background:${t.c[1]}"></i><i style="background:${t.c[2]};outline:1px solid ${t.c[1]}55"></i><i style="background:${t.c[1]};opacity:.6"></i></span>
         <span><span class="tc-name">${t.name}</span><br><span class="tc-sub">${t.sub}</span></span></button>`).join('')}</div>
-      <div class="tp-foot"><span>saved on this device</span><button type="button" id="yh-theme-system">match system</button></div>`;
+      <div class="tp-foot"><span id="yh-theme-mode">${theme.isAuto() ? 'rotating every 60s' : 'saved on this device'}</span><span><button type="button" id="yh-theme-auto">auto-rotate</button> <button type="button" id="yh-theme-system">match system</button></span></div>`;
     document.body.appendChild(p);
     p.addEventListener('click', e => {
       const card = e.target.closest('.theme-card'); if (card) { theme.apply(card.dataset.theme); return; }
       if (e.target.id === 'yh-theme-system') { theme.useSystem(); theme.close(); }
+      if (e.target.id === 'yh-theme-auto') { theme.useAuto(); theme.close(); }
       e.stopPropagation();
     });
     document.addEventListener('click', e => { if (!e.target.closest('#yh-theme-pop') && !e.target.closest('#nav-theme-btn')) theme.close(); });
@@ -128,6 +135,22 @@
   }
   // honour the early boot (head script) and keep the nav label in sync
   theme.apply(theme.current(), { silent: true, noSave: true });
+  // Auto-rotate tick, on the minute boundary so it flips with the README cards.
+  // Background tabs are throttled, so re-sync when the tab comes back.
+  let rotateTimer = null;
+  function rotateTick() {
+    clearTimeout(rotateTimer);
+    rotateTimer = setTimeout(() => {
+      if (theme.isAuto() && theme.current() !== theme.rotation()) theme.apply(theme.rotation(), { noSave: true, quiet: true });
+      rotateTick();
+    }, 60000 - (Date.now() % 60000) + 50);
+  }
+  rotateTick();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (theme.isAuto() && theme.current() !== theme.rotation()) theme.apply(theme.rotation(), { silent: true, noSave: true });
+    rotateTick();
+  });
   matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => { if (store.get('yh_theme', 'terminal') === 'system') theme.useSystem(); });
 
   /* ══════════════════════════════════════════════════════════════════════

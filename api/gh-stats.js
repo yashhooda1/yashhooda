@@ -5,28 +5,50 @@
 //   /api/gh-stats?card=stats
 //   /api/gh-stats?card=langs
 //   /api/gh-stats?card=graph
+//   /api/gh-stats?card=banner     header wave (no GitHub call)
+//   /api/gh-stats?card=footer     footer wave (no GitHub call)
+//
+// Every card cycles through the nine yashhooda.ai themes, one per minute, in
+// step with the favicon (see js/theme-palette.js). The colours are SMIL
+// <animate> elements rather than CSS, because our /api CSP blocks inline
+// <style> and image proxies can strip it; SMIL plays wherever an <img> SVG
+// does. Add &theme=<id> to pin one theme instead.
 //
 // Public endpoint (GitHub's camo proxy fetches it unauthenticated), so it is
 // locked to an allowlisted login — otherwise it's an open proxy burning our
 // GitHub token on strangers' profiles.
  
 import { notifyFailure } from './_notify.js';
+import { PALETTE, ROTATE_SECONDS, themeById, themeIndexAt, cycleOffsetSeconds } from '../js/theme-palette.js';
  
 export const maxDuration = 30;
 export const config = { runtime: 'nodejs' };
  
 const ALLOWED_LOGINS = ['yashhooda1'];
 const DEFAULT_LOGIN  = 'yashhooda1';
-const CACHE_SECONDS  = 6 * 60 * 60;   // 6h — matches the Cache-Control we send
+const CACHE_SECONDS  = 6 * 60 * 60;   // 6h — Upstash cache for the GitHub data
  
-// yashhooda.ai palette
-const THEME = {
-  bg:     '#0d1117',
-  accent: '#4caf50',
-  text:   '#c9d1d9',
-  muted:  '#8b949e',
-  border: '#1f2933',
-};
+// ── THEMING ──────────────────────────────────────────────────────────────────
+// Cards are rendered (and cached) as templates with colour tokens:
+//   ⟦key⟧          → that colour in the theme showing right now (or the pinned one)
+//   ⟦~attr:key⟧    → an <animate> stepping attr through all nine themes
+// paint() fills them in per request, so the cached card never goes stale on
+// time and the rotation always starts on the right theme for this minute.
+const C = key => `⟦${key}⟧`;
+const A = (attr, key) => `⟦~${attr}:${key}⟧`;
+
+const pick = (t, key) => key.split('.').reduce((o, k) => (o == null ? o : o[k]), t);
+
+function paint(svg, pinned) {
+  const now   = Date.now();
+  const cur   = pinned || PALETTE[themeIndexAt(now)];
+  const dur   = `${ROTATE_SECONDS * PALETTE.length}s`;
+  const begin = `-${cycleOffsetSeconds(now).toFixed(2)}s`;
+  return svg
+    .replace(/⟦~([a-z-]+):([\w.]+)⟧/g, (_, attr, key) => pinned ? '' :
+      `<animate attributeName="${attr}" values="${PALETTE.map(t => pick(t, key)).join(';')}" dur="${dur}" begin="${begin}" calcMode="discrete" repeatCount="indefinite"/>`)
+    .replace(/⟦([\w.]+)⟧/g, (_, key) => pick(cur, key));
+}
  
 // ── UPSTASH (optional — degrades to no caching if unset) ─────────────────────
 const UPSTASH_URL   = process.env.UPSTASH_REDIS_REST_URL;
@@ -165,7 +187,7 @@ async function fetchLangs(login, count) {
   for (const repo of data.user.repositories.nodes || []) {
     for (const e of repo.languages?.edges || []) {
       const k = e.node.name;
-      const prev = totals.get(k) || { size: 0, color: e.node.color || THEME.accent };
+      const prev = totals.get(k) || { size: 0, color: e.node.color || PALETTE[0].accent };
       prev.size += e.size;
       totals.set(k, prev);
     }
@@ -220,11 +242,16 @@ const FONT = "ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, Co
  
 function frame(w, h, title, body) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}">
-  <rect width="${w}" height="${h}" rx="8" fill="${THEME.bg}" stroke="${THEME.border}"/>
-  <text x="22" y="30" font-family="${FONT}" font-size="15" font-weight="700" fill="${THEME.accent}">${esc(title)}</text>
+  <rect width="${w}" height="${h}" rx="8" fill="${C('bg')}" stroke="${C('border')}">${A('fill', 'bg')}${A('stroke', 'border')}</rect>
+  <text x="22" y="30" font-family="${FONT}" font-size="15" font-weight="700" fill="${C('accent')}">${A('fill', 'accent')}${esc(title)}</text>
   ${body}
 </svg>`;
 }
+
+// Groups take one <animate> and every child inherits the colour.
+const muted  = inner => `<g fill="${C('muted')}">${A('fill', 'muted')}${inner}</g>`;
+const tinted = inner => `<g fill="${C('text')}">${A('fill', 'text')}${inner}</g>`;
+const ruled  = inner => `<g stroke="${C('border')}">${A('stroke', 'border')}${inner}</g>`;
  
 function renderStats(s) {
   const rows = [
@@ -237,15 +264,17 @@ function renderStats(s) {
     ['Contributed to',  nfmt(s.contributedTo)],
     ['Followers',       nfmt(s.followers)],
   ];
-  const body = rows.map((r, i) => {
-    const y = 62 + i * 24;
-    return `<text x="22" y="${y}" font-family="${FONT}" font-size="12.5" fill="${THEME.muted}">${esc(r[0])}</text>
-  <text x="428" y="${y}" text-anchor="end" font-family="${FONT}" font-size="12.5" font-weight="700" fill="${THEME.text}">${esc(r[1])}</text>
-  <line x1="22" y1="${y + 7}" x2="428" y2="${y + 7}" stroke="${THEME.border}" stroke-width="1"/>`;
-  }).join('\n  ');
- 
+  const ys = rows.map((_, i) => 62 + i * 24);
+  const labels = rows.map((r, i) =>
+    `<text x="22" y="${ys[i]}" font-family="${FONT}" font-size="12.5">${esc(r[0])}</text>`).join('\n  ');
+  const values = rows.map((r, i) =>
+    `<text x="428" y="${ys[i]}" text-anchor="end" font-family="${FONT}" font-size="12.5" font-weight="700">${esc(r[1])}</text>`).join('\n  ');
+  const lines = ys.map(y =>
+    `<line x1="22" y1="${y + 7}" x2="428" y2="${y + 7}" stroke-width="1"/>`).join('\n  ');
+
+  const body = muted(labels) + '\n  ' + tinted(values) + '\n  ' + ruled(lines);
   return frame(450, 270, `${s.name} \u2014 git log --stat`, body +
-    `\n  <text x="22" y="256" font-family="${FONT}" font-size="10" fill="${THEME.muted}">private commits included \u00b7 served by yashhooda.ai</text>`);
+    '\n  ' + muted(`<text x="22" y="256" font-family="${FONT}" font-size="10">private commits included \u00b7 served by yashhooda.ai</text>`));
 }
  
 function renderLangs(langs) {
@@ -262,7 +291,7 @@ function renderLangs(langs) {
     const col = i % 2, row = Math.floor(i / 2);
     const lx = 22 + col * 158, ly = 84 + row * 22;
     return `<circle cx="${lx + 5}" cy="${ly - 4}" r="5" fill="${esc(l.color)}"/>
-  <text x="${lx + 16}" y="${ly}" font-family="${FONT}" font-size="11.5" fill="${THEME.text}">${esc(l.name)} <tspan fill="${THEME.muted}">${l.pct.toFixed(1)}%</tspan></text>`;
+  ${tinted(`<text x="${lx + 16}" y="${ly}" font-family="${FONT}" font-size="11.5">${esc(l.name)} <tspan fill="${C('muted')}">${A('fill', 'muted')}${l.pct.toFixed(1)}%</tspan></text>`)}`;
   }).join('\n  ');
  
   const h = 84 + Math.ceil(langs.length / 2) * 22 + 14;
@@ -285,23 +314,23 @@ function renderGraph(days) {
   const area = `${line} L${(padL + plotW).toFixed(1)},${padT + plotH} L${padL},${padT + plotH} Z`;
  
   const gridVals = [0, Math.round(max / 2), max];
-  const grid = gridVals.map(v => {
-    const y = padT + plotH - (v / max) * plotH;
-    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="${THEME.border}"/>
-  <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-family="${FONT}" font-size="10" fill="${THEME.muted}">${v}</text>`;
-  }).join('\n  ');
+  const gridY = v => padT + plotH - (v / max) * plotH;
+  const grid = ruled(gridVals.map(v =>
+    `<line x1="${padL}" y1="${gridY(v).toFixed(1)}" x2="${padL + plotW}" y2="${gridY(v).toFixed(1)}"/>`).join('\n  ')) + '\n  ' +
+    muted(gridVals.map(v =>
+    `<text x="${padL - 8}" y="${(gridY(v) + 4).toFixed(1)}" text-anchor="end" font-family="${FONT}" font-size="10">${v}</text>`).join('\n  '));
  
   // Only label a handful of dates or they collide.
   const every = Math.ceil(days.length / 6);
   const labels = pts.map((p, i) => {
     if (i % every !== 0 && i !== pts.length - 1) return '';
     const [, m, d] = p.d.date.split('-');
-    return `<text x="${p.x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-family="${FONT}" font-size="10" fill="${THEME.muted}">${m}/${d}</text>`;
+    return `<text x="${p.x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-family="${FONT}" font-size="10">${m}/${d}</text>`;
   }).filter(Boolean).join('\n  ');
  
-  const dots = pts.map(p =>
-    `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.5" fill="#ffffff"/>`
-  ).join('\n  ');
+  const dots = `<g fill="${C('dot')}">${A('fill', 'dot')}` + pts.map(p =>
+    `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.5"/>`
+  ).join('\n  ') + '</g>';
  
   const total = days.reduce((s, d) => s + d.count, 0);
  
@@ -309,20 +338,55 @@ function renderGraph(days) {
     `Contribution activity \u2014 last ${days.length} days (${total} total)`,
     `<defs>
     <linearGradient id="wash" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="${THEME.accent}" stop-opacity="0.35"/>
-      <stop offset="100%" stop-color="${THEME.accent}" stop-opacity="0"/>
+      <stop offset="0%" stop-color="${C('accent')}" stop-opacity="0.35">${A('stop-color', 'accent')}</stop>
+      <stop offset="100%" stop-color="${C('accent')}" stop-opacity="0">${A('stop-color', 'accent')}</stop>
     </linearGradient>
   </defs>
   ${grid}
   <path d="${area}" fill="url(#wash)"/>
-  <path d="${line}" fill="none" stroke="${THEME.accent}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="${line}" fill="none" stroke="${C('accent')}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${A('stroke', 'accent')}</path>
   ${dots}
-  ${labels}`);
+  ${muted(labels)}`);
 }
  
+// Header / footer waves — replace capsule-render so the README's top and bottom
+// change with the theme too. Colours follow each theme's site header gradient.
+const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+
+function waveGradient(id, reverse) {
+  const stops = reverse ? [2, 1, 0] : [0, 1, 2];
+  return `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
+      ${stops.map((k, i) => `<stop offset="${[0, 0.45, 1][i]}" stop-color="${C(`header.${k}`)}">${A('stop-color', `header.${k}`)}</stop>`).join('\n      ')}
+    </linearGradient>`;
+}
+
+function renderBanner() {
+  const W = 1200, H = 220;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Yash Hooda \u2014 Software Engineer \u00b7 Production LLM Systems">
+  <defs>
+    ${waveGradient('hdr', false)}
+  </defs>
+  <path d="M0 0H${W}V168C1010 214 820 136 600 172S190 212 0 182Z" fill="url(#hdr)"/>
+  <path d="M0 182C190 212 380 140 600 172S1010 214 ${W} 168" fill="none" stroke="${C('accent')}" stroke-opacity="0.55" stroke-width="2">${A('stroke', 'accent')}</path>
+  <text x="600" y="98" text-anchor="middle" font-family="${SANS}" font-size="70" font-weight="800" fill="${C('headerFg')}">${A('fill', 'headerFg')}Yash Hooda</text>
+  <text x="600" y="136" text-anchor="middle" font-family="${SANS}" font-size="19" font-weight="600" letter-spacing="0.5" fill="${C('h1b')}">${A('fill', 'h1b')}Software Engineer \u00b7 Production LLM Systems</text>
+</svg>`;
+}
+
+function renderFooter() {
+  const W = 1200, H = 120;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="footer">
+  <defs>
+    ${waveGradient('ftr', true)}
+  </defs>
+  <path d="M0 ${H}H${W}V44C1010 8 820 74 600 46S190 10 0 40Z" fill="url(#ftr)"/>
+  <path d="M0 40C190 10 380 74 600 46S1010 8 ${W} 44" fill="none" stroke="${C('accent')}" stroke-opacity="0.55" stroke-width="2">${A('stroke', 'accent')}</path>
+</svg>`;
+}
+
 function renderError(msg) {
   return frame(450, 90, 'Stats unavailable',
-    `<text x="22" y="58" font-family="${FONT}" font-size="12" fill="${THEME.muted}">${esc(msg)}</text>`);
+    muted(`<text x="22" y="58" font-family="${FONT}" font-size="12">${esc(msg)}</text>`));
 }
  
 // ── HANDLER ──────────────────────────────────────────────────────────────────
@@ -331,20 +395,31 @@ export default async function handler(req, res) {
   const login = String(req.query.username || DEFAULT_LOGIN);
   const count = Math.min(12, Math.max(1, parseInt(req.query.langs_count, 10) || 8));
   const days  = Math.min(90, Math.max(7, parseInt(req.query.days, 10) || 31));
- 
+  const pinned = req.query.theme ? themeById(String(req.query.theme).toLowerCase()) : null;
+  const send  = svg => res.status(200).send(paint(svg, pinned));
+
   res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
-  // camo caches aggressively; this is what tells it when to come back.
-  res.setHeader('Cache-Control', `public, max-age=${CACHE_SECONDS}, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=86400`);
- 
+  // The card's data is cached in Upstash for 6h, but each response carries the
+  // current theme and animation offset, so neither camo nor browsers may keep
+  // it: no-cache makes GitHub re-fetch on every profile view. Vercel's edge
+  // may hold it 10s, so the rotation is at most 10s behind the favicon.
+  res.setHeader('Cache-Control', 'no-cache, no-store, max-age=0, must-revalidate');
+  res.setHeader('Vercel-CDN-Cache-Control', 'max-age=10');
+
   if (!ALLOWED_LOGINS.includes(login)) {
-    return res.status(200).send(renderError('This endpoint only serves ' + DEFAULT_LOGIN + '.'));
+    return send(renderError('This endpoint only serves ' + DEFAULT_LOGIN + '.'));
   }
- 
-  const key = `ghcard:${card}:${login}:${count}:${days}`;
- 
+
+  // Decorative cards need no GitHub data.
+  if (card === 'banner') return send(renderBanner());
+  if (card === 'footer') return send(renderFooter());
+
+  // v2: cached cards are colour-token templates (see paint()).
+  const key = `ghcard2:${card}:${login}:${count}:${days}`;
+
   try {
     const hit = await cacheGet(key);
-    if (hit) return res.status(200).send(hit.svg);
+    if (hit) return send(hit.svg);
  
     let svg;
     if (card === 'langs')      svg = renderLangs(await fetchLangs(login, count));
@@ -352,7 +427,7 @@ export default async function handler(req, res) {
     else                       svg = renderStats(await fetchStats(login));
  
     await cacheSet(key, { svg });
-    return res.status(200).send(svg);
+    return send(svg);
  
   } catch (err) {
     console.error('[GH-STATS]', card, err);
@@ -360,10 +435,8 @@ export default async function handler(req, res) {
  
     // Serve the last good card if we have one rather than showing a broken image.
     const stale = await cacheGet(key);
-    if (stale) return res.status(200).send(stale.svg);
- 
-    // Short cache on the error so a transient failure doesn't stick for 6 hours.
-    res.setHeader('Cache-Control', 'public, max-age=300');
-    return res.status(200).send(renderError(err.message.slice(0, 60)));
+    if (stale) return send(stale.svg);
+
+    return send(renderError(err.message.slice(0, 60)));
   }
 }

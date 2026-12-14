@@ -594,7 +594,7 @@
           <button class="btn-secondary" type="button" onclick="YH.askAbout('Fit Check result — discuss the gaps and how Yash would close them for this role')">💬 Discuss in chat</button>
           <a class="btn-primary" href="mailto:yash.hooda6@gmail.com?subject=${encodeURIComponent('Re: ' + (who || 'your Fit Check') + ' — let\'s talk')}">📬 Reach out</a>
         </div>
-        <div class="fc-meta">${d.cached ? 'cached result · ' : ''}model ${esc(d.model || '')} · model score ${esc(d.model_score)} blended with keyword coverage</div>`;
+        <div class="fc-meta">${d.example ? esc(d.example) + ' · ' : ''}${d.cached ? 'cached result · ' : ''}model ${esc(d.model || '')} · model score ${esc(d.model_score)} blended with keyword coverage</div>`;
       fit.last = d;
     },
     copy() {
@@ -606,6 +606,21 @@
   function wireFit() {
     const ta = $('#fc-jd'); if (!ta) return;
     let t; ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => fit.renderKeywords(fit.scan(ta.value)), 160); });
+    // Saved real-world run (case study card): static files only, no API call, so it works logged out and with the kill switch on.
+    document.querySelectorAll('[data-fc-example]').forEach(b => b.addEventListener('click', async () => {
+      const base = b.dataset.fcExample; const out = $('#fc-out');
+      try {
+        const [report, jd] = await Promise.all([
+          fetch(base + '.report.json').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
+          fetch(base + '.jd.txt').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); }),
+        ]);
+        ta.value = jd; fit.renderKeywords(fit.scan(jd));
+        fit.render({ ...report, example: `saved report from a real run on ${report.run_on || 'the live site'}` });
+        out?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (e) {
+        if (out) out.innerHTML = `<div class="fc-placeholder">⚠️ Couldn't load the saved report: ${esc(e.message || e)}</div>`;
+      }
+    }));
   }
 
   /* ══════════════════════════════════════════════════════════════════════

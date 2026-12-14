@@ -4563,6 +4563,53 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             </div>
         </div>
         <div class="fc-meta">Model: Claude Haiku 4.5 · deterministic keyword coverage blended at 25% · results cached 24h · rate-limited &amp; kill-switch protected like every HoodaAgents endpoint.</div>
+
+        <!-- Case study: a real run on a real job description (saved report + JD in fit-check/examples/) -->
+        <div class="fc-case" id="fc-case">
+            <h3>Real-world test: Indeed's AI Engineer job description</h3>
+            <p class="fc-note fc-case-lede">
+                The sample button above runs a built-in example. This one is a job description I didn't write: Example 1 from Indeed's public
+                <a href="https://www.indeed.com/hire/job-description/ai-engineer" target="_blank" rel="noopener">AI Engineer job description</a> page,
+                an MLOps-heavy role that asks for 3+ years of production ML, MLflow and a major cloud. I pasted its requirements into the live
+                Fit Check on December 14, 2026, and it came back <strong>Partial fit, 69 / 100</strong>.
+            </p>
+            <div class="fc-case-grid">
+                <div>
+                    <div class="fc-score">
+                        <div class="fc-ring" style="--p:69"><b>69</b></div>
+                        <div class="fc-verdict">Partial fit<small>Strong MLOps and LLM production chops; lacks 3-year production depth and MLflow/AWS—but ships hardened systems solo.</small></div>
+                    </div>
+                    <div class="fc-keywords" aria-label="Keyword scan from this run">
+                        <span class="fc-kw hit">✓ Azure</span><span class="fc-kw hit">✓ Data Quality</span><span class="fc-kw hit">✓ LLM APIs</span><span class="fc-kw hit">✓ RAG</span><span class="fc-kw hit">✓ LangChain</span><span class="fc-kw hit">✓ ML / Stats</span><span class="fc-kw hit">✓ Evals</span><span class="fc-kw hit" title="partial evidence">✓ Docker / K8s ~</span><span class="fc-kw miss">✗ AWS</span><span class="fc-kw miss">✗ GCP</span><span class="fc-kw miss">✗ Scala / Java</span><span class="fc-kw">8/11 keyword coverage</span>
+                    </div>
+                    <div class="fc-cols fc-case-cols">
+                        <div class="fc-col strong"><h5>✓ Strengths it backed with proof</h5><ul><li>LLM production &amp; RAG</li><li>Model tuning &amp; fine-tuning</li><li>Docker &amp; deployment</li><li>Software engineering rigor</li><li>Cloud (partial)</li><li>APIs &amp; integrations</li></ul></div>
+                        <div class="fc-col gap"><h5>◆ Gaps it named</h5><ul><li>Production depth</li><li>MLflow or equivalent</li><li>AWS &amp; GCP</li><li>Scala / Java</li></ul></div>
+                    </div>
+                </div>
+                <div>
+                    <p class="fc-note fc-case-why">
+                        <b>Why Partial fit and not Good fit.</b> The model scored it 68 on its own, the keyword scan found 8 of the 11 skill groups the
+                        job touches, and the 75 / 25 blend lands on 69. The gaps it named are the right ones for this role: nothing in my profile shows
+                        MLflow or AWS and GCP production work, and the role wants three years of putting models into production.
+                    </p>
+                    <p class="fc-note fc-case-why">
+                        <b>What I'd still check.</b> The years line is the weak spot. The profile the model reads gives dates for only one contract, so it
+                        counted about half a year, even though the independent work it was given runs from 2025 to now. That's a gap in the profile,
+                        not something to fix in the answer. The keyword scan matches substrings, so "scalable" counts as Scala and "retrieval" counts
+                        as an eval. With whole-word matching it reads 7 of 10 and the score still comes out 69, which is why keywords only get a
+                        quarter of the vote. It also doesn't yet catch "tuning models" or "APIs", both of which this job asks for. Two smaller things:
+                        the first strength is cut off at the server's 220-character limit, and the pitch says "at scale", which the profile doesn't.
+                    </p>
+                    <p class="fc-note">Nothing here is edited. The report below is exactly what the live run returned, cut-off line included.</p>
+                </div>
+            </div>
+            <div class="fc-dl">
+                <button type="button" data-fc-example="/fit-check/examples/indeed-ai-engineer">🎯 Open this report in the panel</button>
+                <a href="/fit-check/examples/indeed-ai-engineer.report.json" download="fit-check-indeed-ai-engineer.json">⬇ Report JSON</a>
+                <a href="/fit-check/examples/indeed-ai-engineer.jd.txt" download="indeed-ai-engineer-jd.txt">⬇ Job description</a>
+            </div>
+        </div>
     </section>
 
     <section id="projects">

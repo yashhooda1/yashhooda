@@ -412,6 +412,21 @@ section:hover .yh-sec-btn, .yh-sec-btn:focus { opacity: 1; }
 #fit-check .fc-kw.miss { text-decoration: line-through; opacity: .6; }
 #fit-check .fc-foot { margin-top: .8rem; display: flex; gap: .5rem; flex-wrap: wrap; }
 #fit-check .fc-meta { font-family: 'Space Mono', monospace; font-size: .62rem; color: var(--text-muted); margin-top: .6rem; }
+/* Real-world case study card (mirrors #docshield .ds-case) */
+#fit-check .fc-case { margin-top: 1.25rem; border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; background: rgba(var(--fg-rgb),.02); }
+#fit-check .fc-case h3 { margin: 0 0 .6rem; font-size: 1rem; }
+#fit-check .fc-note { font-size: .74rem; color: var(--text-muted); line-height: 1.55; margin: .7rem 0 0; }
+#fit-check .fc-case-lede { max-width: 860px; margin: 0 0 .9rem; font-size: .8rem; }
+#fit-check .fc-case-lede strong, #fit-check .fc-case-why b { color: var(--text); font-weight: 600; }
+#fit-check .fc-case-lede a { color: var(--green); }
+#fit-check .fc-case-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+#fit-check .fc-case-why { margin: 0 0 .7rem; }
+#fit-check .fc-case-cols { margin-top: .9rem; }
+#fit-check .fc-case-cols li { padding: .15rem 0 .15rem 1.1rem; font-size: .78rem; }
+#fit-check .fc-dl { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .9rem; }
+#fit-check .fc-dl button, #fit-check .fc-dl a { font: inherit; font-size: .74rem; cursor: pointer; color: var(--text); text-decoration: none; background: transparent; border: 1px solid var(--border); border-radius: 6px; padding: .3rem .7rem; }
+#fit-check .fc-dl button:hover, #fit-check .fc-dl a:hover { border-color: var(--green); }
+@media (max-width: 860px) { #fit-check .fc-case-grid { grid-template-columns: 1fr; } }
 
 /* ── Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {

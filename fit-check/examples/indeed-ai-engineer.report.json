@@ -1,0 +1,77 @@
+{
+  "score": 69,
+  "model_score": 68,
+  "verdict": "Partial fit",
+  "headline": "Strong MLOps and LLM production chops; lacks 3-year production depth and MLflow/AWS—but ships hardened systems solo.",
+  "role_title": "",
+  "company": "",
+  "strengths": [
+    "LLM production & RAG: HoodaAgents (multi-model routing, hybrid RAG, Upstash Vector, ReAct agents, Stripe-gated tiers, 7-layer security gateway that survived real attack); SLTX AI Data Extractor (Azure OpenAI + Document I",
+    "Model tuning & fine-tuning: Running Coach SFT (1,527-example dataset, LoRA on Qwen2.5-3B with honest negative results); PySpark Coding Assistant (QLoRA on free Colab); offline eval harnesses with golden sets.",
+    "Docker & deployment: mcp-apple-workouts (FastMCP server, 226 pytest tests, Docker + Railway); HoodaAgents (Vercel serverless); Infinite Flight Live Tracker (FastAPI + caching); all CI/CD on GitHub Actions.",
+    "Software engineering rigor: mypy --strict, Hypothesis property tests, pytest across Linux/macOS/Windows; deterministic logic with LLMs as interface; honest post-mortems.",
+    "Cloud (partial): Azure OpenAI, Azure Document Intelligence, Vercel, Railway, Render—but no AWS or GCP production work.",
+    "APIs & integrations: FastAPI, JWT auth, rate limiting, kill switches, Stripe; MCP servers (Garmin, Apple Workouts, QuickBooks↔Excel); voice I/O, image analysis."
+  ],
+  "gaps": [
+    "Production depth: ~0.5 years shipped solo (2025–present) + contract work (GSR, Ternio, Archrock, CIMCO, Outlier AI dates unclear); JD requires 3+ years. Offset by hardened, live systems, but seniority gap is real.",
+    "MLflow or equivalent: No evidence of MLflow, Weights & Biases, Neptune, or similar model lifecycle management tools. Uses GitHub Actions + custom eval harnesses instead.",
+    "AWS & GCP: All cloud work is Azure (OpenAI, Document Intelligence), Vercel, Railway, Render. No AWS SageMaker, EC2, S3, or GCP Vertex AI production experience.",
+    "Scala / Java: Not mentioned; data work is Python/PySpark only."
+  ],
+  "pitch": "I've shipped LLM systems to production solo—HoodaAgents runs multi-model routing with hybrid RAG, Stripe billing, and a 7-layer security gateway that held through a real attack; SLTX AI extracts policy data at scale with Azure OpenAI and Document Intelligence. I write deterministic logic with LLMs as the interface, use Docker + GitHub Actions CI across three OSes, and tune models honestly (LoRA on Qwen2.5-3B, fine-tuned on 1,527 examples). I'm missing 2.5 years of the 3-year bar and haven't used MLflow or AWS, but I've built and operated production systems end-to-end with rate limiters, kill switches, and monitoring—and I ship fast.",
+  "questions": [
+    "What's the primary cloud platform for this role—AWS, GCP, or Azure? I have Azure production depth but no AWS/GCP, and I'd want to know if that's a blocker or a ramp.",
+    "Does the team use MLflow, Weights & Biases, or another model lifecycle tool, or is there flexibility in how we track experiments and model versions?",
+    "What does 'solution architecture validation for LLMs' mean in practice here—code review, load testing, security audit, or something else? I've done security hardening and eval harnesses, but want to align on the scope."
+  ],
+  "keywords": {
+    "hits": [
+      {
+        "name": "Azure",
+        "partial": false
+      },
+      {
+        "name": "Data Quality",
+        "partial": false
+      },
+      {
+        "name": "LLM APIs",
+        "partial": false
+      },
+      {
+        "name": "RAG",
+        "partial": false
+      },
+      {
+        "name": "LangChain",
+        "partial": false
+      },
+      {
+        "name": "ML / Stats",
+        "partial": false
+      },
+      {
+        "name": "Evals",
+        "partial": false
+      },
+      {
+        "name": "Docker / K8s",
+        "partial": true
+      }
+    ],
+    "misses": [
+      "AWS",
+      "GCP",
+      "Scala / Java"
+    ]
+  },
+  "model": "claude-haiku-4-5-20251001",
+  "run_on": "2026-12-14",
+  "source": {
+    "jd": "Indeed's AI Engineer job description template, Example 1 (requirements and job details as pasted)",
+    "jd_url": "https://www.indeed.com/hire/job-description/ai-engineer",
+    "jd_file": "/fit-check/examples/indeed-ai-engineer.jd.txt",
+    "note": "Copied from the live Fit Check report on yashhooda.ai, word for word. role_title and company were empty in the live render. keywords were recomputed with lib/profile.js scanKeywords() on the same text and match the live chips (8/11)."
+  }
+}

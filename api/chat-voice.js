@@ -31,6 +31,8 @@ const MODELS = {
   'llama-4-maverick':       { provider: 'together',  api: 'meta-llama/Llama-4-Maverick-17B-128E-Instruct-Turbo' },
   'llama-3.3-70b':          { provider: 'together',  api: 'meta-llama/Llama-3.3-70B-Instruct-Turbo' },
   // Oct 2026 additions (Claude 5.5 family, GPT-6.x, Gemini 4, Grok 4.6/4.7) — see lib/models.js
+  // Nov–Dec 2026: Fable 5.2, Opus 4.8, Haiku 4.5, DeepSeek V4, GPT-6.3 Astra, GPT-6.2 Astra/Sol also arrive here
+  // (tests/models-sync.test.js checks this list matches index.html)
   ...MODEL_ADDITIONS,
 };
 const DEFAULT_MODEL = process.env.DEFAULT_CHAT_MODEL || 'gpt-5.5';

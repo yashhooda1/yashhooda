@@ -7011,6 +7011,10 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 border: 1px solid rgba(var(--fg-rgb),0.12); border-radius: 8px;
                 padding: 0.4rem 0.55rem; font: inherit; font-size: 0.85rem;
             }
+            #hoodarun .hr-timehead { display: flex; justify-content: space-between; align-items: baseline; gap: 0.4rem; }
+            #hoodarun label.hr-allday { display: inline-flex; align-items: center; gap: 0.3rem; cursor: pointer; }
+            #hoodarun .hr-allday input { width: auto; min-height: 0; margin: 0; padding: 0; accent-color: var(--green); }
+            #hoodarun input:disabled { opacity: 0.45; cursor: not-allowed; }
             #hoodarun input:focus, #hoodarun select:focus {
                 outline: 2px solid var(--green); outline-offset: 1px;
             }
@@ -7122,7 +7126,9 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 </div>
                 <div class="hr-row3 hr-field">
                     <div><label for="hr-date">Date</label><input id="hr-date" type="date"></div>
-                    <div><label for="hr-time">Time</label><input id="hr-time" type="time" value="06:00"></div>
+                    <div><div class="hr-timehead"><label for="hr-time">Time</label>
+                        <label class="hr-allday" title="Calendar event shows at the top of the day, with no start time"><input type="checkbox" id="hr-allday"> All day</label></div>
+                        <input id="hr-time" type="time" value="06:00"></div>
                     <div><label for="hr-loc">Where</label>
                         <select id="hr-loc"><option value="outdoor">Outdoor</option><option value="indoor">Treadmill</option></select>
                     </div>
@@ -7162,8 +7168,9 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                         <button type="button" id="hr-ics" title="Download an .ics calendar event with the workout steps in the notes">Add to Calendar</button>
                     </div>
                     <p class="hr-note">No HoodaRun app? <b>Add to Calendar</b> saves this workout as a calendar
-                        event with the steps in its notes and a 15-minute alert. The Workout app can't read
-                        calendar events, so it's a reminder: start a run on your Watch and follow the steps.</p>
+                        event with the steps in its notes, at your start time with a 15-minute alert. Tick
+                        <b>All day</b> to put it at the top of that day instead, with a 7 AM alert. The Workout
+                        app can't read calendar events, so it's a reminder: start a run on your Watch and follow the steps.</p>
                 </div>
 
                 <div class="hr-card" style="margin-top:1.25rem">
@@ -7403,6 +7410,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             });
             sel.addEventListener('change', function () { loadTemplate(sel.value); });
             ['hr-name', 'hr-date', 'hr-time', 'hr-loc'].forEach(function (id) { $(id).addEventListener('input', renderPreview); });
+            $('hr-allday').addEventListener('change', function () { $('hr-time').disabled = this.checked; renderPreview(); });
 
             // ---------------------------------------------------------- preview
             function goalText(g) {
@@ -7428,7 +7436,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 var w = t.strength
                     ? compileStrength({ name: name, minutes: t.minutes, exercises: t.exercises })
                     : compileRun({ name: name, location: $('hr-loc').value, steps: state.steps });
-                var date = $('hr-date').value, time = $('hr-time').value || null;
+                var date = $('hr-date').value, time = $('hr-allday').checked ? null : ($('hr-time').value || null);
                 if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Pick a date');
                 if (date < today()) throw new Error('Pick today or a future date');
                 return { name: name, date: date, time: time, sport: t.strength ? 'strength' : 'running', workout: w };
@@ -7449,7 +7457,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                         lines.push(b.iterations > 1 ? '<span class="hr-k">' + b.iterations + '×</span> [ ' + inner + ' ]' : inner);
                     });
                     if (w.cooldown) lines.push('<span class="hr-k">Cooldown</span> ' + stepText(w.cooldown));
-                    out.innerHTML = '<b>' + esc(c.name) + '</b><br>' + esc(c.date) + (c.time ? ' · ' + esc(c.time) : '') +
+                    out.innerHTML = '<b>' + esc(c.name) + '</b><br>' + esc(c.date) + (c.time ? ' · ' + esc(c.time) : ' · all day') +
                         ' · ' + (w.activity !== 'running' ? 'strength' : w.location === 'indoor' ? 'treadmill' : 'outdoor') +
                         '<br><br>' + lines.join('<br>');
                     err.textContent = '';

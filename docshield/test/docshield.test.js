@@ -51,6 +51,13 @@ test('chromium PDF: clean memo is allowed and accents survive the CMap', () => {
 });
 
 /* ── PDF parser details ──────────────────────────────────────────────────── */
+test('pdf: off-page text is reported with a readable detail', () => {
+  const buf = buildPdf({ pages: ['BT /F1 10 Tf 1 0 0 1 30000 700 Tm (parked off the page) Tj ET'] });
+  const f = scanBuffer(buf, { fileName: 'offpage.pdf' }).findings.find(x => x.rule === 'DS-PDF-011');
+  assert.ok(f, 'off-page text should raise DS-PDF-011');
+  assert.equal(f.detail, '19 characters of text placed off the page.');
+});
+
 test('pdf: q/Q restores fill colour, so text after a white block is visible', () => {
   const buf = buildPdf({ pages: ['q 1 1 1 rg BT /F1 10 Tf 72 700 Td (hidden words) Tj ET Q\nBT /F1 10 Tf 72 680 Td (visible words) Tj ET'] });
   const a = analysePdf(buf);

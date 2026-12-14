@@ -16,6 +16,8 @@
 //   • size checked on the base64 length BEFORE decoding
 //   • nothing is stored; logs carry only a hash prefix, size, type and verdict
 // Kill switch: SET killswitch:docshield on   (or DOCSHIELD_OFF=1)
+//   The global cost switch (killswitch:global / ENDPOINT_KILL_ALL) does NOT stop
+//   DocShield: it is in GLOBAL_EXEMPT in lib/killSwitch.js, since it costs nothing.
 // ══════════════════════════════════════════════════════════════════════════════
 import { gate }      from '../lib/gateway.js';
 import { rateLimit } from '../lib/rateLimit.js';

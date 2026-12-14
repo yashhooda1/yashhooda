@@ -5214,6 +5214,60 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             </div>
         </div>
 
+        <!-- Case study: a real scan of a real file (saved report in docshield/examples/; the PDF itself is not in the repo) -->
+        <div class="ds-card ds-case" id="ds-case">
+            <h3>Real-world test: my ATP ground school notes</h3>
+            <p class="ds-note ds-case-lede">
+                The built-in samples are files I wrote to attack the scanner. This one is a real document with nothing planted in it:
+                the 41-page notes PDF from my ATP Private Elevate ground school (1.25 MB). I uploaded it to the live scanner above,
+                and it came back <strong>REVIEW</strong> in 1.3 seconds after decoding 52 streams across 5,016 objects.
+            </p>
+            <div class="ds-case-grid">
+                <div>
+                    <div class="ds-verdict">
+                        <span class="ds-badge ds-v-REVIEW">⚠️ REVIEW</span>
+                        <div class="ds-meter"><span>Risk score 16 / 100</span><div class="ds-bar"><i style="width:16%"></i></div></div>
+                    </div>
+                    <ul class="ds-findings ds-case-findings">
+                        <li class="ds-f ds-s-medium">
+                            <div class="ds-f-head"><span class="ds-sev">medium</span><span class="ds-f-title">Hidden text layer</span><span class="ds-rule">DS-PDF-011</span></div>
+                            <div class="ds-f-detail">20,754 characters sit outside the page box, about 45% of the text in the file. The evidence is ordinary course headings:</div>
+                            <code class="ds-ev">Right-of-way rules · Fuel requirements for VFR flight · 49 CFR - NTSB</code>
+                        </li>
+                        <li class="ds-f ds-s-low">
+                            <div class="ds-f-head"><span class="ds-sev">low</span><span class="ds-f-title">Incremental update</span><span class="ds-rule">DS-PDF-009</span></div>
+                            <div class="ds-f-detail">The PDF was saved once more after it was first written.</div>
+                        </li>
+                    </ul>
+                    <div class="ds-fw">
+                        <span class="ds-chip ds-owasp">LLM01:2025 Prompt Injection</span>
+                        <span class="ds-chip ds-atlas">AML.T0051.001 Indirect</span>
+                        <span class="ds-chip ds-attack">T1027 Obfuscated Files</span>
+                    </div>
+                </div>
+                <div>
+                    <p class="ds-note ds-case-why">
+                        <b>Why REVIEW and not BLOCK.</b> A model would read text that a person reading the PDF never sees, so the gate stops and asks.
+                        No instruction phrases turned up in that layer, so nothing escalated to critical. A reviewer opens the notes, finds the same
+                        headings on the page and passes it. Hidden text in a harmless file costs one glance; the same layer carrying
+                        "ignore previous instructions" would have been BLOCK.
+                    </p>
+                    <p class="ds-note ds-case-why">
+                        <b>What I'd still check.</b> Off-page text in a real export is usually a quirk of the tool that wrote the PDF, not an attack.
+                        The off-page rule also reads positions in text space and doesn't yet apply the page's transformation matrix, so some of
+                        those characters may be on the page after all. That's a false-positive risk I'm tracking, and one more reason hidden text
+                        alone asks a human instead of blocking.
+                    </p>
+                    <p class="ds-note">The PDF stays private. The report and SARIF below are exactly what the scanner returned.</p>
+                </div>
+            </div>
+            <div class="ds-dl">
+                <button type="button" data-ds-example="/docshield/examples/atp-elevate-notes">🛡️ Open this report in the panel</button>
+                <a href="/docshield/examples/atp-elevate-notes.report.json" download="docshield-001b30ec.json">⬇ Report JSON</a>
+                <a href="/docshield/examples/atp-elevate-notes.sarif" download="docshield-001b30ec.sarif">⬇ SARIF 2.1.0</a>
+            </div>
+        </div>
+
         <div class="ds-lower">
             <div class="ds-card ds-bench">
                 <h3>Benchmark: same corpus, two gates</h3>

@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "DocShield",
+          "semanticVersion": "1.0.0",
+          "informationUri": "https://yashhooda.ai/#docshield",
+          "rules": [
+            {
+              "id": "DS-PDF-009",
+              "name": "PDFModifiedAfterCreationIncrementalUpdates",
+              "shortDescription": {
+                "text": "PDF modified after creation (incremental updates)"
+              },
+              "helpUri": "https://github.com/yashhooda1/yashhooda/blob/main/docshield/README.md#detections",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "pdf-integrity"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "DS-PDF-011",
+              "name": "HiddenTextLayerInvisibleToAHumanVisibleToAnAI",
+              "shortDescription": {
+                "text": "Hidden text layer (invisible to a human, visible to an AI)"
+              },
+              "helpUri": "https://github.com/yashhooda1/yashhooda/blob/main/docshield/README.md#detections",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "hidden-content",
+                  "LLM01:2025 Prompt Injection",
+                  "T1027 Obfuscated Files or Information",
+                  "AML.T0051.001 LLM Prompt Injection: Indirect"
+                ],
+                "security-severity": "5.5"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "DS-PDF-011",
+          "ruleIndex": 1,
+          "level": "warning",
+          "message": {
+            "text": "Hidden text layer (invisible to a human, visible to an AI): 20754 characters of placed off the page. Evidence: Right-of-way rules Balloon Glider Emergency Airship Aircraft towing / refueling Other Day 6 notes Fuel requirements for VFR flight (heading only) 49 CFR - NTSB:"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "ATP Private Elevate Ground School Notes.pdf"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "docshield/v1": "001b30ec773161f2:DS-PDF-011:hidden-text"
+          },
+          "properties": {
+            "severity": "medium",
+            "source": "hidden-text",
+            "verdict": "REVIEW",
+            "score": 16
+          }
+        },
+        {
+          "ruleId": "DS-PDF-009",
+          "ruleIndex": 0,
+          "level": "note",
+          "message": {
+            "text": "PDF modified after creation (incremental updates): 1 incremental update(s) appended after the original save — content can be changed or overlaid after signing."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "ATP Private Elevate Ground School Notes.pdf"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "docshield/v1": "001b30ec773161f2:DS-PDF-009:file"
+          },
+          "properties": {
+            "severity": "low",
+            "source": "file",
+            "verdict": "REVIEW",
+            "score": 16
+          }
+        }
+      ]
+    }
+  ]
+}

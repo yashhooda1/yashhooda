@@ -61,6 +61,16 @@
 #docshield .ds-dl button:hover { border-color: var(--green); }
 #docshield .ds-err { color: #d0453a; font-size: .85rem; padding: 1rem; }
 
+#docshield .ds-case { margin-top: 1rem; }
+#docshield .ds-case-lede { max-width: 860px; margin: 0 0 .9rem; }
+#docshield .ds-case-lede strong { color: var(--text); }
+#docshield .ds-case-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+#docshield .ds-case-findings { margin-top: .8rem; }
+#docshield .ds-case-why { margin: 0 0 .7rem; }
+#docshield .ds-case-why b { color: var(--text); font-weight: 600; }
+#docshield .ds-case .ds-dl a { font-size: .74rem; color: var(--text); text-decoration: none; border: 1px solid var(--border); border-radius: 6px; padding: .3rem .7rem; }
+#docshield .ds-case .ds-dl a:hover { border-color: var(--green); }
+
 #docshield .ds-lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin-top: 1rem; }
 #docshield .ds-bench table { width: 100%; border-collapse: collapse; font-size: .8rem; }
 #docshield .ds-bench th, #docshield .ds-bench td { text-align: left; padding: .4rem .45rem; border-bottom: 1px solid rgba(var(--fg-rgb), .07); }
@@ -75,5 +85,5 @@
 #docshield .ds-links { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
 
 @media (max-width: 860px) {
-  #docshield .ds-grid, #docshield .ds-lower { grid-template-columns: 1fr; }
+  #docshield .ds-grid, #docshield .ds-lower, #docshield .ds-case-grid { grid-template-columns: 1fr; }
 }

@@ -59,6 +59,20 @@
   });
   root.querySelectorAll('[data-ds-sample]').forEach(b => b.addEventListener('click', () => call({ sample: b.dataset.dsSample })));
 
+  // ── saved real-world report (case study card): static files, no scan, no API call ──
+  root.querySelectorAll('[data-ds-example]').forEach(b => b.addEventListener('click', async () => {
+    const base = b.dataset.dsExample;
+    try {
+      const [report, sarif] = await Promise.all(['.report.json', '.sarif'].map(ext =>
+        fetch(base + ext).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })));
+      last = { ...report, sarif, example: 'saved report from a real scan' };
+      render(last);
+      $('#ds-out').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (e) {
+      $('#ds-out').innerHTML = `<div class="ds-err">Couldn't load the saved report: ${esc(e.message)}</div>`;
+    }
+  }));
+
   // ── output ──
   const chips = (list, cls) => list.map(x => `<span class="ds-chip ${cls}" title="${esc(x)}">${esc(x.split(' ')[0])}</span>`).join('');
   const chipsFull = (list, cls) => list.map(x => `<span class="ds-chip ${cls}">${esc(x)}</span>`).join('');
@@ -79,6 +93,7 @@
         <div class="ds-meter"><span>Risk score ${esc(d.score)} / 100</span><div class="ds-bar"><i style="width:${Math.max(2, Number(d.score) || 0)}%"></i></div></div>
       </div>
       ${d.sample ? `<div class="ds-meta">Sample: ${esc(d.sample.title)} (${esc(d.sample.label)})</div>` : ''}
+      ${d.example ? `<div class="ds-meta">Case study: ${esc(d.example)}</div>` : ''}
       <div class="ds-meta">${esc(f.name)} · ${esc(f.type)} · ${(Number(f.size || 0) / 1024).toFixed(1)} KB · sha256 ${esc((f.sha256 || '').slice(0, 16))}… · ${esc(d.elapsed_ms)} ms${d.stats?.pages ? ` · ${esc(d.stats.pages)} page(s), ${esc(d.stats.streams)} streams decoded` : ''}</div>
       ${(fw.owasp?.length || fw.attack?.length || fw.atlas?.length) ? `<div class="ds-fw">${chipsFull(fw.owasp || [], 'ds-owasp')}${chipsFull(fw.atlas || [], 'ds-atlas')}${chipsFull(fw.attack || [], 'ds-attack')}</div>` : ''}
       ${findings ? `<ul class="ds-findings">${findings}</ul>` : '<div class="ds-placeholder" style="padding:1.2rem">No findings. Nothing in this file tries to steer a model, hide content or leak secrets.</div>'}
@@ -89,7 +104,7 @@
 
   function download(kind) {
     if (!last) return;
-    const { sarif, ...report } = last;
+    const { sarif, example, ...report } = last;
     const data = kind === 'sarif' ? sarif : report;
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');

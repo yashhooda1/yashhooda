@@ -7114,9 +7114,8 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             iPhone picks it up and schedules it in the Workout app with step-by-step pace and
             heart-rate alerts. Claude-built plans from
             <a href="https://github.com/yashhooda1/mcp-apple-workouts" target="_blank" rel="noopener">mcp-apple-workouts</a>
-            use the exact same workout format. Runs, strength and rides go to the Watch today; swims,
-            rowing, elliptical, stair climber and cross training go to your calendar with
-            Add to Calendar until the app supports them. The app's first build is in TestFlight ahead of an
+            use the exact same workout format. Every activity here can go to the Watch; sign in with the
+            same Apple ID your iPhone uses. The app's first build is in TestFlight ahead of an
             App Store release; the source is on
             <a href="https://github.com/yashhooda1/HoodaRun" target="_blank" rel="noopener">GitHub</a>,
             and its <a href="/hoodarun/privacy">privacy policy</a> is here.
@@ -7382,15 +7381,15 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                                   locs: [['indoor', 'Indoor']], targets: [T_NONE] },
                 cycling:        { label: 'Cycling',        hk: 'cycling',        app: true,
                                   locs: [['outdoor', 'Outdoor'], ['indoor', 'Indoor']], targets: [T_NONE, T_HR, ['speed', 'Speed']] },
-                swimming:       { label: 'Swimming',       hk: 'swimming',       app: false,
+                swimming:       { label: 'Swimming',       hk: 'swimming',       app: true ,
                                   locs: [['pool', 'Pool'], ['open_water', 'Open water']], targets: [T_NONE, T_HR] },
-                elliptical:     { label: 'Elliptical',     hk: 'elliptical',     app: false,
+                elliptical:     { label: 'Elliptical',     hk: 'elliptical',     app: true ,
                                   locs: [['indoor', 'Indoor']], targets: [T_NONE, T_HR] },
-                cross_training: { label: 'Cross training', hk: 'cross_training', app: false,
+                cross_training: { label: 'Cross training', hk: 'cross_training', app: true ,
                                   locs: [['indoor', 'Indoor'], ['outdoor', 'Outdoor']], targets: [T_NONE, T_HR] },
-                stair_climbing: { label: 'Stair climber',  hk: 'stair_climbing', app: false,
+                stair_climbing: { label: 'Stair climber',  hk: 'stair_climbing', app: true ,
                                   locs: [['indoor', 'Indoor']], targets: [T_NONE, T_HR] },
-                rowing:         { label: 'Rowing machine', hk: 'rowing',         app: false,
+                rowing:         { label: 'Rowing machine', hk: 'rowing',         app: true ,
                                   locs: [['indoor', 'Indoor']], targets: [T_NONE, T_HR] }
             };
 
@@ -7694,9 +7693,14 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             function updateSaveButton() {
                 var act = state.template ? ACTIVITIES[state.template.activity] : ACTIVITIES.running;
                 $('hr-save').disabled = !(signedIn && lastGood && act.app);
-                $('hr-app-note').hidden = act.app;
-                $('hr-app-note').textContent = act.app ? '' : 'HoodaRun on iPhone can\'t put ' + act.label.toLowerCase() +
-                    ' workouts on your Watch yet, so Send to Apple Watch is off for them. Add to Calendar works.';
+                // Saving needs iCloud: say so, or a signed-out visitor only sees a grey button.
+                var note = !act.app ? 'HoodaRun on iPhone can\'t put ' + act.label.toLowerCase() +
+                        ' workouts on your Watch yet, so Send to Apple Watch is off for them. Add to Calendar works.'
+                    : (db && !signedIn) ? 'Sign in with your Apple ID above to turn on Send to Apple Watch. ' +
+                        'Use the Apple ID your iPhone is signed in to, or HoodaRun won\'t see the workout.'
+                    : '';
+                $('hr-app-note').hidden = !note;
+                $('hr-app-note').textContent = note;
                 $('hr-ics').disabled = !lastGood;
             }
 
@@ -7767,7 +7771,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                         }
                     }]);
                     if (res.hasErrors) throw res.errors[0];
-                    $('hr-err').innerHTML = '<span class="hr-ok">Saved to iCloud. Open HoodaRun on your iPhone to put it on your Watch.</span>';
+                    $('hr-err').innerHTML = '<span class="hr-ok">Saved to iCloud. Open HoodaRun on your iPhone (same Apple ID) to put it on your Watch.</span>';
                     refreshList();
                 } catch (e) {
                     $('hr-err').textContent = 'Save failed: ' + (e.reason || e.message || e);

@@ -109,7 +109,7 @@ test('pool swim: yards, swim wording, no Watch promise', () => {
     assert.match(n, /Warmup: 200 yd/);
     assert.match(n, /- Swim 100 yd/);
     assert.match(n, /Start a Pool Swim in the Workout app/);
-    assert.doesNotMatch(n, /HoodaRun on iPhone can put it/);
+    assert.match(n, /HoodaRun on iPhone can put it on your Watch step by step\./);
     assert.match(unfold(ICS.build({ date: '2026-12-20', time: null, workout: w, now: NOW })), /\r\nCATEGORIES:Swimming\r\n/);
     assert.match(notesOf({ ...w, swimming_location: 'open_water', location: 'outdoor' }), /Start an Open Water Swim/);
 });
@@ -131,7 +131,7 @@ test('rowing, elliptical, cross training and stair climber name the right workou
         blocks: [{ iterations: 5, steps: [step({ type: 'distance', meters: 500 }, { type: 'hr_zone', zone: 4 })] }] };
     assert.match(notesOf({ ...base, activity: 'rowing', display_name: 'Row' }), /Repeat 5x:\\n   - Row 500 m @ HR zone 4.*Start a Rower workout/);
     assert.equal(ICS.estimateMinutes({ ...base, activity: 'rowing' }), 15);   // 5x500m at 2:15 = 11:15, floor of 15
-    assert.match(notesOf({ ...base, activity: 'elliptical', display_name: 'E' }), /Start an Elliptical workout/);
+    assert.match(notesOf({ ...base, activity: 'elliptical', display_name: 'E' }), /Start an Elliptical workout.*step by step\./);
     assert.match(notesOf({ ...base, activity: 'cross_training', display_name: 'X' }), /Start a Cross Training workout/);
     assert.match(notesOf({ ...base, activity: 'stair_climbing', display_name: 'S' }), /Start a Stair Stepper workout/);
 });

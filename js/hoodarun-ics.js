@@ -23,15 +23,15 @@
         functional_strength_training: STRENGTH,
         cycling: { verb: 'Ride', category: 'Cycling', speed: 16 * MPH, app: true,
                    kind: function (w) { return w.location === 'indoor' ? ['indoor ride', 'an Indoor Cycle'] : ['outdoor ride', 'an Outdoor Cycle']; } },
-        swimming: { verb: 'Swim', category: 'Swimming', speed: 100 * M_PER_YARD / 120, app: false,
+        swimming: { verb: 'Swim', category: 'Swimming', speed: 100 * M_PER_YARD / 120, app: true,
                     kind: function (w) { return w.swimming_location === 'open_water' ? ['open water swim', 'an Open Water Swim'] : ['pool swim', 'a Pool Swim']; } },
-        elliptical: { verb: 'Work', category: 'Elliptical', speed: DEFAULT_MPS, app: false,
+        elliptical: { verb: 'Work', category: 'Elliptical', speed: DEFAULT_MPS, app: true,
                       kind: function () { return ['elliptical workout', 'an Elliptical workout']; } },
-        cross_training: { verb: 'Work', category: 'Cross Training', speed: DEFAULT_MPS, app: false,
+        cross_training: { verb: 'Work', category: 'Cross Training', speed: DEFAULT_MPS, app: true,
                           kind: function () { return ['cross training session', 'a Cross Training workout']; } },
-        stair_climbing: { verb: 'Climb', category: 'Stair Climbing', speed: DEFAULT_MPS, app: false,
+        stair_climbing: { verb: 'Climb', category: 'Stair Climbing', speed: DEFAULT_MPS, app: true,
                           kind: function () { return ['stair climber workout', 'a Stair Stepper workout']; } },
-        rowing: { verb: 'Row', category: 'Rowing', speed: 500 / 135, app: false,
+        rowing: { verb: 'Row', category: 'Rowing', speed: 500 / 135, app: true,
                   kind: function () { return ['rowing workout', 'a Rower workout']; } }
     };
     function act(w) { return ACTS[w && w.activity] || ACTS.running; }
@@ -115,7 +115,9 @@
         lines.push('This is a calendar reminder, not a Watch workout. Start ' + kind[1] +
             ' in the Workout app and follow these steps.' +
             (!a.app ? '' : a === STRENGTH ? ' HoodaRun on iPhone can put it on your Watch with each set and rest as its own step.'
-                : ' HoodaRun on iPhone can put it on your Watch with ' + (w.activity === 'cycling' ? 'speed' : 'pace') + ' and heart-rate alerts.'));
+                : w.activity === 'running' ? ' HoodaRun on iPhone can put it on your Watch with pace and heart-rate alerts.'
+                : w.activity === 'cycling' ? ' HoodaRun on iPhone can put it on your Watch with speed and heart-rate alerts.'
+                : ' HoodaRun on iPhone can put it on your Watch step by step.'));
         lines.push('Built at https://yashhooda.ai/#hoodarun');
         return lines.join('\n');
     }

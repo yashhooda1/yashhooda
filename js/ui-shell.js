@@ -250,7 +250,6 @@
      ══════════════════════════════════════════════════════════════════════ */
   const ACTIONS = [
     { id: 'act-chat',    emoji: '💬', title: 'Open HoodaAgents chat', sub: 'talk to the multi-model assistant', kbd: 'c', run: () => { try { if (typeof chatOpen === 'undefined' || !chatOpen) toggleChat(); } catch {} } },
-    { id: 'act-fit',     emoji: '🎯', title: 'Run a Fit Check on a job description', sub: 'AI scores the match, lists gaps', run: () => { jump('fit-check'); setTimeout(() => $('#fc-jd')?.focus(), 500); } },
     { id: 'act-theme',   emoji: '🎨', title: 'Change theme', sub: `${THEMES.length} themes · press t to cycle`, kbd: 't', run: () => setTimeout(() => theme.toggle(), 50) },
     ...THEMES.map(t => ({ id: 'theme-' + t.id, emoji: '◐', title: `Theme: ${t.name}`, sub: t.sub, run: () => theme.apply(t.id), hidden: true })),
     { id: 'act-top',     emoji: '⬆️', title: 'Back to top', sub: '', run: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
@@ -258,6 +257,7 @@
     { id: 'act-github',  emoji: '⭐', title: 'Open GitHub profile', sub: 'github.com/yashhooda1', run: () => window.open('https://github.com/yashhooda1', '_blank', 'noopener') },
     { id: 'act-email',   emoji: '📬', title: 'Email Yash', sub: 'yash.hooda6@gmail.com', run: () => { location.href = 'mailto:yash.hooda6@gmail.com'; } },
     { id: 'act-keys',    emoji: '⌨️', title: 'Keyboard shortcuts', sub: 'press ? anytime', kbd: '?', run: () => YH.keys.show() },
+    { id: 'act-fit',     emoji: '🎯', title: 'Run a Fit Check on a job description', sub: 'AI scores the match, lists gaps', run: () => { jump('fit-check'); setTimeout(() => $('#fc-jd')?.focus(), 500); } },
   ];
   // fuzzy score: exact > prefix > word-start > subsequence; title weighs more than hint
   function score(q, item) {
@@ -415,10 +415,10 @@
      RAIL + SCROLL-SPY + BREADCRUMB + MOBILE BAR
      ══════════════════════════════════════════════════════════════════════ */
   const RAIL = [ // curated: one dot per destination worth a glance
-    ['about', '⚡', 'About'], ['fit-check', '🎯', 'Fit Check'], ['projects', '🚀', 'Projects'], ['governance', '🛡️', 'AI Governance'], null,
+    ['about', '⚡', 'About'], ['music', '🎧', 'SoundPulse'], ['projects', '🚀', 'Projects'], ['governance', '🛡️', 'AI Governance'], null,
     ['aviation', '✈️', 'Aviation'], ['infinite-flight', '🛫', 'Infinite Flight'], ['metar', '🌪️', 'METAR Stream'], ['climate', '🌡️', 'Climate'], ['datacenters', '🖥️', 'Data Centers'], ['elections', '🗳️', 'Elections'], ['apple-lab', '🍎', 'Apple Lab'], null,
     ['running', '🏃', 'Running'], ['heat-pace', '🌡️', 'Running Tools'], ['strava-feed', '📡', 'Live Strava'], null,
-    ['certifications', '🏆', 'Certs'], ['buildlog', '📋', 'Build Log'], ['contact', '📬', 'Contact'],
+    ['certifications', '🏆', 'Certs'], ['fit-check', '🎯', 'Fit Check'], ['buildlog', '📋', 'Build Log'], ['contact', '📬', 'Contact'],
   ];
   const rail = YH.rail = { el: null, active: null };
   function buildRail() {
@@ -431,9 +431,9 @@
   }
   function buildMobileBar() {
     const el = document.createElement('div'); el.id = 'yh-mobilebar'; el.setAttribute('role', 'navigation'); el.setAttribute('aria-label', 'Quick actions');
-    el.innerHTML = `<button data-act="top"><span>🏠</span>Home</button><button data-act="palette"><span>🔎</span>Jump</button><button data-act="chat"><span>💬</span>AI Chat</button><button data-act="fit"><span>🎯</span>Fit</button><button data-act="theme"><span>🎨</span>Theme</button>`;
+    el.innerHTML = `<button data-act="top"><span>🏠</span>Home</button><button data-act="palette"><span>🔎</span>Jump</button><button data-act="chat"><span>💬</span>AI Chat</button><button data-act="music"><span>🎧</span>Music</button><button data-act="theme"><span>🎨</span>Theme</button>`;
     el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act;
-      if (a === 'top') window.scrollTo({ top: 0, behavior: 'smooth' }); else if (a === 'palette') palette.open(); else if (a === 'chat') { try { toggleChat(); } catch {} } else if (a === 'fit') { jump('fit-check'); } else if (a === 'theme') theme.toggle(e); });
+      if (a === 'top') window.scrollTo({ top: 0, behavior: 'smooth' }); else if (a === 'palette') palette.open(); else if (a === 'chat') { try { toggleChat(); } catch {} } else if (a === 'music') { jump('music'); } else if (a === 'theme') theme.toggle(e); });
     document.body.appendChild(el);
   }
   function spy() {

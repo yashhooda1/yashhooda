@@ -135,3 +135,21 @@ test('rowing, elliptical, cross training and stair climber name the right workou
     assert.match(notesOf({ ...base, activity: 'cross_training', display_name: 'X' }), /Start a Cross Training workout/);
     assert.match(notesOf({ ...base, activity: 'stair_climbing', display_name: 'S' }), /Start a Stair Stepper workout/);
 });
+
+test('custom strength: weights and bodyweight in the notes, a set with no rest', () => {
+    const work = (name, load) => ({ purpose: 'work', step: { goal: { type: 'open' }, alert: null, display_name: name, load } });
+    const w = { schema: 'hooda.workouts.custom/v1', activity: 'traditional_strength_training', location: 'indoor',
+        display_name: 'Track power', warmup: null, cooldown: null, estimated_seconds: 2400,
+        blocks: [
+            { iterations: 4, steps: [work('Trap Bar Deadlift · 5 reps · 185 lb', { type: 'weight', value: 185, unit: 'lb' }),
+                { purpose: 'recovery', step: { goal: { type: 'time', seconds: 150 }, alert: null, display_name: 'Rest' } }] },
+            { iterations: 3, steps: [work('Nordic Hamstring Curl · 5 reps · 10 kg', { type: 'weight', value: 10, unit: 'kg' })] },
+            { iterations: 3, steps: [work('Copenhagen Plank · 20s hold', { type: 'bodyweight' })] },
+        ] };
+    assert.equal(ICS.estimateMinutes(w), 40);
+    const n = notesOf(w);
+    assert.match(n, /Repeat 4x:\\n   - Trap Bar Deadlift · 5 reps · 185 lb\\n   - Rest 2:30/);
+    assert.match(n, /Repeat 3x:\\n   - Nordic Hamstring Curl · 5 reps · 10 kg\\n3\./);
+    assert.match(n, /Copenhagen Plank · 20s hold/);
+    assert.match(n, /each set and rest as its own step/);
+});

@@ -7079,6 +7079,18 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             #hoodarun .hr-empty { font-size: 0.8rem; color: var(--text-muted); }
             #hoodarun .hr-list li.hr-empty { display: block; }
             #hoodarun .hr-exlist { margin: 0.25rem 0 0; padding-left: 1.1rem; font-size: 0.82rem; line-height: 1.7; }
+            #hoodarun .hr-ex {
+                display: flex; flex-direction: column; gap: 0.35rem;
+                border: 1px solid rgba(var(--fg-rgb),0.08); border-radius: 8px; padding: 0.45rem;
+            }
+            #hoodarun .hr-ex-top { display: grid; grid-template-columns: 1.6rem minmax(0,1fr) auto; gap: 0.4rem; align-items: center; }
+            #hoodarun .hr-ex-n { font-family: 'Space Mono', monospace; font-size: 0.72rem; color: var(--text-muted); text-align: right; }
+            #hoodarun .hr-ex-row {
+                display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem;
+                font-family: 'Space Mono', monospace; font-size: 0.72rem; color: var(--text-muted); padding-left: 2rem;
+            }
+            #hoodarun .hr-ex-row input { width: 4.2rem; }
+            #hoodarun .hr-ex-row select { width: auto; }
             @media (max-width: 860px) {
                 #hoodarun .hr-grid { grid-template-columns: minmax(0, 1fr); }
             }
@@ -7095,7 +7107,8 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
         <h2>⌚ HoodaRun — Build a Workout, Run It on Apple Watch</h2>
         <p class="hr-lede">
             HoodaRun is my Apple Watch Ultra workout app: a Garmin Connect–style builder for
-            easy runs, tempos, intervals, mile repeats, fartleks and long runs, plus rides, swims,
+            easy runs, tempos, intervals, mile repeats, fartleks and long runs, strength sessions built
+            for runners (sets, reps, holds, weight in lb or kg, or bodyweight), plus rides, swims,
             rowing, elliptical, stair climber and cross training. Build one here,
             sign in with your Apple ID, and it's saved to your own iCloud. HoodaRun on your
             iPhone picks it up and schedules it in the Workout app with step-by-step pace and
@@ -7152,8 +7165,25 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 </div>
                 <div id="hr-strength-editor" hidden>
                     <label>Exercises</label>
-                    <ol class="hr-exlist" id="hr-exlist"></ol>
-                    <p class="hr-note">Rep sets end with the Action button; holds and rest are timed.</p>
+                    <div class="hr-steps" id="hr-exlist"></div>
+                    <div class="hr-actions">
+                        <button type="button" id="hr-add-ex">+ Exercise</button>
+                    </div>
+                    <datalist id="hr-ex-names">
+                        <option value="Romanian Deadlift"><option value="Single-Leg Romanian Deadlift"><option value="Trap Bar Deadlift">
+                        <option value="Back Squat"><option value="Goblet Squat"><option value="Bulgarian Split Squat"><option value="Step-Up">
+                        <option value="Walking Lunge"><option value="Lateral Lunge"><option value="Hip Thrust"><option value="Glute Bridge">
+                        <option value="Single-Leg Hip Raise"><option value="Nordic Hamstring Curl"><option value="Hamstring Curl">
+                        <option value="Single-Leg Calf Raise"><option value="Bent-Knee Calf Raise"><option value="Tibialis Raise">
+                        <option value="Copenhagen Plank"><option value="Banded Lateral Walk"><option value="Clamshell">
+                        <option value="Box Jump"><option value="Pogo Hops"><option value="Bounding"><option value="Single-Leg Hops">
+                        <option value="Med Ball Slam"><option value="Kettlebell Swing"><option value="Power Clean">
+                        <option value="Single-Arm Dumbbell Row"><option value="Push-Up"><option value="Pull-Up"><option value="Overhead Press">
+                        <option value="Plank"><option value="Side Plank"><option value="Dead Bug"><option value="Bird Dog">
+                        <option value="Pallof Press"><option value="Hanging Knee Raise"><option value="Hollow Hold"><option value="Russian Twist">
+                    </datalist>
+                    <p class="hr-note">Pick reps or a timed hold, and a weight in lb or kg, or bodyweight.
+                        The weight shows on the Watch with each set. Rep sets end with the Action button; holds and rest are timed.</p>
                 </div>
             </div>
 
@@ -7295,20 +7325,50 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 }
                 return w;
             }
+            // Strength exercise, as edited: { name, sets, mode: 'reps'|'hold', amount, unit: 'bw'|'lb'|'kg', weight, rest }.
+            // Older template shape { name, sets, reps | hold, rest, lb?, kg? } is converted by exEdit().
+            function exEdit(e) {
+                return { name: e.name, sets: e.sets, mode: e.hold ? 'hold' : 'reps', amount: e.hold || e.reps,
+                         unit: e.kg ? 'kg' : e.lb ? 'lb' : 'bw', weight: e.kg || e.lb || '', rest: e.rest };
+            }
+            function intIn(v, lo, hi, msg) {
+                var n = Number(v);
+                if (!(Number.isInteger(n) && n >= lo && n <= hi)) throw new Error(msg);
+                return n;
+            }
             function compileStrength(spec) {
+                if (!spec.exercises.length) throw new Error('Add at least one exercise');
+                var secs = 0;
+                var blocks = spec.exercises.map(function (e, i) {
+                    var label = 'Exercise ' + (i + 1) + ': ';
+                    var name = String(e.name || '').trim();
+                    if (!name) throw new Error(label + 'give it a name');
+                    if (name.length > 40) throw new Error(label + 'keep the name under 40 characters');
+                    var sets = intIn(e.sets, 1, 20, label + 'sets must be 1–20');
+                    var hold = e.mode === 'hold';
+                    var amount = hold ? intIn(e.amount, 5, 600, label + 'hold must be 5–600 seconds')
+                                      : intIn(e.amount, 1, 100, label + 'reps must be 1–100');
+                    var rest = intIn(e.rest, 0, 600, label + 'rest must be 0–600 seconds');
+                    var load = { type: 'bodyweight' }, loadText = '';
+                    if (e.unit === 'lb' || e.unit === 'kg') {
+                        var wt = Number(e.weight), max = e.unit === 'kg' ? 500 : 1100;
+                        if (!(wt > 0 && wt <= max && Math.round(wt * 10) === wt * 10)) throw new Error(label + 'weight must be 0.1–' + max + ' ' + e.unit);
+                        load = { type: 'weight', value: wt, unit: e.unit };
+                        loadText = ' · ' + wt + ' ' + e.unit;
+                    }
+                    var work = hold
+                        ? { goal: { type: 'time', seconds: amount }, alert: null, display_name: name + ' · ' + amount + 's hold' + loadText, load: load }
+                        : { goal: { type: 'open' }, alert: null, display_name: name + ' · ' + amount + ' reps' + loadText, load: load };
+                    // About 3 s a rep plus 15 s to set up, or the hold itself, then the rest.
+                    secs += sets * ((hold ? amount : amount * 3 + 15) + rest);
+                    var steps = [{ purpose: 'work', step: work }];
+                    if (rest > 0) steps.push({ purpose: 'recovery', step: { goal: { type: 'time', seconds: rest }, alert: null, display_name: 'Rest' } });
+                    return { iterations: sets, steps: steps };
+                });
                 return { schema: SCHEMA, activity: 'traditional_strength_training',
                          fallback_activity: 'functional_strength_training', location: 'indoor',
                          display_name: spec.name, warmup: null, cooldown: null,
-                         estimated_seconds: spec.minutes * 60,
-                         blocks: spec.exercises.map(function (e) {
-                             var work = e.hold
-                                 ? { goal: { type: 'time', seconds: e.hold }, alert: null, display_name: e.name + ' · ' + e.hold + 's hold' }
-                                 : { goal: { type: 'open' }, alert: null, display_name: e.name + ' · ' + e.reps + ' reps' };
-                             return { iterations: e.sets, steps: [
-                                 { purpose: 'work', step: work },
-                                 { purpose: 'recovery', step: { goal: { type: 'time', seconds: e.rest }, alert: null, display_name: 'Rest' } }
-                             ] };
-                         }) };
+                         estimated_seconds: Math.max(600, Math.round(secs / 60) * 60), blocks: blocks };
             }
 
             // ---------------------------------------------------------- activities
@@ -7346,20 +7406,36 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 { key: 'long', name: 'Long run 12mi', steps: [S('run', '12mi', 'hr', '2')] },
                 { key: 'longhmp', name: 'Long 12mi, last 3 @ HMP', steps: [S('run', '9mi', 'hr', '2'), S('run', '3mi', 'pace', '6:22-6:30')] },
                 { key: 'blank', name: 'Custom workout', steps: [S('run', '3mi', 'none', '')] },
-                { key: 'strA', name: 'Strength A — posterior chain + core', strength: true, minutes: 30, exercises: [
+                { key: 'strA', name: 'Strength A — posterior chain + core', strength: true, exercises: [
                     { name: 'Romanian Deadlift', sets: 4, reps: 8, rest: 90 },
                     { name: 'Bulgarian Split Squat', sets: 3, reps: 8, rest: 75 },
                     { name: 'Single-Leg Calf Raise', sets: 3, reps: 12, rest: 45 },
                     { name: 'Single-Arm Dumbbell Row', sets: 3, reps: 10, rest: 60 },
                     { name: 'Plank', sets: 3, hold: 45, rest: 45 },
                     { name: 'Dead Bug', sets: 3, reps: 10, rest: 45 } ] },
-                { key: 'strB', name: 'Strength B — hips + anti-rotation', strength: true, minutes: 28, exercises: [
+                { key: 'strB', name: 'Strength B — hips + anti-rotation', strength: true, exercises: [
                     { name: 'Single-Leg Hip Raise', sets: 3, reps: 12, rest: 45 },
                     { name: 'Banded Lateral Walk', sets: 3, reps: 12, rest: 45 },
                     { name: 'Walking Lunge', sets: 3, reps: 10, rest: 60 },
                     { name: 'Push-Up', sets: 3, reps: 12, rest: 45 },
                     { name: 'Side Plank', sets: 3, hold: 30, rest: 30 },
                     { name: 'Bird Dog', sets: 3, reps: 10, rest: 30 } ] },
+                { key: 'strCore', name: 'Core circuit — bodyweight', strength: true, exercises: [
+                    { name: 'Dead Bug', sets: 3, reps: 10, rest: 30 },
+                    { name: 'Side Plank', sets: 3, hold: 30, rest: 20 },
+                    { name: 'Copenhagen Plank', sets: 3, hold: 20, rest: 30 },
+                    { name: 'Hollow Hold', sets: 3, hold: 30, rest: 30 },
+                    { name: 'Bird Dog', sets: 3, reps: 10, rest: 30 },
+                    { name: 'Glute Bridge', sets: 3, reps: 15, rest: 30 } ] },
+                { key: 'strPower', name: 'Track power — lifts + plyos', strength: true, exercises: [
+                    { name: 'Pogo Hops', sets: 3, reps: 20, rest: 60 },
+                    { name: 'Box Jump', sets: 4, reps: 4, rest: 90 },
+                    { name: 'Trap Bar Deadlift', sets: 4, reps: 5, lb: 185, rest: 150 },
+                    { name: 'Step-Up', sets: 3, reps: 6, lb: 25, rest: 90 },
+                    { name: 'Nordic Hamstring Curl', sets: 3, reps: 5, rest: 90 },
+                    { name: 'Single-Leg Calf Raise', sets: 3, reps: 12, lb: 35, rest: 60 } ] },
+                { key: 'strBlank', name: 'Custom strength workout', strength: true, exercises: [
+                    { name: 'Goblet Squat', sets: 3, reps: 10, lb: 35, rest: 60 } ] },
                 { key: 'bike60', activity: 'cycling', loc: 'outdoor', name: 'Easy ride 60 min', steps: [S('run', '60:00', 'hr', '2')] },
                 { key: 'biketempo', activity: 'cycling', loc: 'indoor', name: 'Bike 4x8 min tempo', steps: [S('warmup', '10:00', 'hr', '2'), R(4, [S('run', '8:00', 'hr', '4'), S('recovery', '3:00', 'hr', '2')]), S('cooldown', '10:00', 'hr', '1')] },
                 { key: 'bikeblank', activity: 'cycling', loc: 'outdoor', name: 'Custom ride', steps: [S('run', '10mi', 'none', '')] },
@@ -7373,7 +7449,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             TEMPLATES.forEach(function (t) { t.activity = t.activity || (t.strength ? 'strength' : 'running'); });
 
             // ---------------------------------------------------------- state + editor
-            var state = { template: null, steps: [] };
+            var state = { template: null, steps: [], exercises: [] };
             var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
 
             function esc(s) {
@@ -7405,18 +7481,13 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 var t = TEMPLATES.filter(function (x) { return x.key === key; })[0];
                 state.template = t;
                 state.steps = t.strength ? [] : clone(t.steps);
+                state.exercises = t.strength ? t.exercises.map(exEdit) : [];
                 $('hr-name').value = t.name;
                 $('hr-run-editor').hidden = !!t.strength;
                 $('hr-strength-editor').hidden = !t.strength;
                 if (actSel.value !== t.activity || !sel.options.length) { actSel.value = t.activity; fillTemplates(t.activity); }
                 sel.value = t.key;
                 fillLocs(t.activity, t.loc);
-                if (t.strength) {
-                    $('hr-exlist').innerHTML = t.exercises.map(function (e) {
-                        return '<li>' + e.sets + ' × ' + (e.hold ? e.hold + 's' : e.reps) + ' ' + esc(e.name) +
-                            ' <span class="hr-date">rest ' + e.rest + 's</span></li>';
-                    }).join('');
-                }
                 render();
             }
 
@@ -7516,7 +7587,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 var t = state.template;
                 var name = $('hr-name').value.trim() || t.name;
                 var w = t.strength
-                    ? compileStrength({ name: name, minutes: t.minutes, exercises: t.exercises })
+                    ? compileStrength({ name: name, exercises: state.exercises })
                     : compileRun({ name: name, activity: t.activity, location: $('hr-loc').value, steps: state.steps });
                 var date = $('hr-date').value, time = $('hr-allday').checked ? null : ($('hr-time').value || null);
                 if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Pick a date');
@@ -7556,7 +7627,45 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 if (act === 'running') return c.workout.location === 'indoor' ? 'treadmill' : 'outdoor';
                 return ACTIVITIES[act].label.toLowerCase() + ' · ' + loc.options[loc.selectedIndex].text.toLowerCase();
             }
-            function render() { renderSteps(); renderPreview(); }
+            function exRow(e, i) {
+                var o = function (v, l, cur) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + l + '</option>'; };
+                return '<div class="hr-ex" data-i="' + i + '">' +
+                    '<div class="hr-ex-top"><span class="hr-ex-n">' + (i + 1) + '.</span>' +
+                    '<input data-f="name" list="hr-ex-names" value="' + esc(e.name) + '" aria-label="Exercise name" placeholder="Exercise" maxlength="40">' +
+                    '<button type="button" class="hr-x" data-act="del" aria-label="Remove exercise">✕</button></div>' +
+                    '<div class="hr-ex-row">' +
+                    '<input data-f="sets" type="number" min="1" max="20" value="' + esc(e.sets) + '" aria-label="Sets"><span>sets ×</span>' +
+                    '<input data-f="amount" type="number" min="1" max="600" value="' + esc(e.amount) + '" aria-label="' + (e.mode === 'hold' ? 'Hold seconds' : 'Reps') + '">' +
+                    '<select data-f="mode" aria-label="Reps or hold">' + o('reps', 'reps', e.mode) + o('hold', 'sec hold', e.mode) + '</select>' +
+                    '<select data-f="unit" aria-label="Weight">' + o('bw', 'bodyweight', e.unit) + o('lb', 'lb', e.unit) + o('kg', 'kg', e.unit) + '</select>' +
+                    (e.unit === 'bw' ? '' : '<input data-f="weight" type="number" min="0" step="0.5" value="' + esc(e.weight) + '" aria-label="Weight in ' + e.unit + '">') +
+                    '<span>rest</span><input data-f="rest" type="number" min="0" max="600" step="15" value="' + esc(e.rest) + '" aria-label="Rest seconds"><span>s</span>' +
+                    '</div></div>';
+            }
+            function renderExercises() {
+                $('hr-exlist').innerHTML = state.exercises.map(exRow).join('');
+            }
+            $('hr-exlist').addEventListener('input', function (e) {
+                var f = e.target.getAttribute('data-f'); if (!f) return;
+                var ex = state.exercises[+e.target.closest('[data-i]').getAttribute('data-i')];
+                ex[f] = e.target.value;
+                if (f === 'mode') { ex.amount = ex.mode === 'hold' ? 30 : 10; renderExercises(); }
+                if (f === 'unit') { if (ex.unit === 'bw') ex.weight = ''; renderExercises(); }
+                renderPreview();
+            });
+            $('hr-exlist').addEventListener('click', function (e) {
+                if (e.target.getAttribute('data-act') !== 'del') return;
+                state.exercises.splice(+e.target.closest('[data-i]').getAttribute('data-i'), 1);
+                renderExercises(); renderPreview();
+            });
+            $('hr-add-ex').addEventListener('click', function () {
+                var last = state.exercises[state.exercises.length - 1];
+                state.exercises.push({ name: '', sets: 3, mode: 'reps', amount: 10, unit: last ? last.unit : 'bw', weight: '', rest: 60 });
+                renderExercises(); renderPreview();
+                var names = $('hr-exlist').querySelectorAll('[data-f="name"]');
+                if (names.length) names[names.length - 1].focus();
+            });
+            function render() { if (state.template && state.template.strength) renderExercises(); renderSteps(); renderPreview(); }
 
             $('hr-copy').addEventListener('click', function () {
                 if (!lastGood) return;

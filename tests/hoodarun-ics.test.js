@@ -91,3 +91,47 @@ test('strength uses its own duration and wording', () => {
 test('filename is a safe slug', () => {
     assert.equal(ICS.filename('Tempo 3x2mi / HMP!', '2026-12-14'), 'hoodarun-tempo-3x2mi-hmp-2026-12-14.ics');
 });
+
+const step = (goal, alert, purpose = 'work') => ({ purpose, step: { goal, alert: alert || null, display_name: null } });
+const notesOf = (w) => unfold(ICS.build({ name: w.display_name, date: '2026-12-20', time: '07:00', workout: w, now: NOW, uid: 'x@yashhooda.ai' }))
+    .match(/\r\nDESCRIPTION:([^\r]*)\r\n/)[1];
+
+test('pool swim: yards, swim wording, no Watch promise', () => {
+    const w = { schema: 'hooda.workouts.custom/v1', activity: 'swimming', location: 'indoor', swimming_location: 'pool',
+        display_name: 'Pool swim 10x100yd',
+        warmup: { goal: { type: 'distance', meters: 182.88 }, alert: null, display_name: null },
+        blocks: [{ iterations: 10, steps: [step({ type: 'distance', meters: 91.44 }), step({ type: 'time', seconds: 20 }, null, 'recovery')] }],
+        cooldown: { goal: { type: 'distance', meters: 182.88 }, alert: null, display_name: null }, estimated_seconds: 3600 };
+    // 200yd + 10x(100yd + 20s) + 200yd at 2:00/100yd = 4:00 + 23:20 + 4:00 = 31:20, rounded up to 35
+    assert.equal(ICS.estimateMinutes(w), 35);
+    const n = notesOf(w);
+    assert.match(n, /\(pool swim\)/);
+    assert.match(n, /Warmup: 200 yd/);
+    assert.match(n, /- Swim 100 yd/);
+    assert.match(n, /Start a Pool Swim in the Workout app/);
+    assert.doesNotMatch(n, /HoodaRun on iPhone can put it/);
+    assert.match(unfold(ICS.build({ date: '2026-12-20', time: null, workout: w, now: NOW })), /\r\nCATEGORIES:Swimming\r\n/);
+    assert.match(notesOf({ ...w, swimming_location: 'open_water', location: 'outdoor' }), /Start an Open Water Swim/);
+});
+
+test('cycling: mph targets and the Watch line stays', () => {
+    const w = { schema: 'hooda.workouts.custom/v1', activity: 'cycling', location: 'indoor', display_name: 'Bike tempo',
+        warmup: null, blocks: [{ iterations: 1, steps: [step({ type: 'distance', meters: 16093.4 }, { type: 'speed', min_mps: 7.6, max_mps: 8.494 })] }],
+        cooldown: null, estimated_seconds: 3600 };
+    const n = notesOf(w);
+    assert.match(n, /Ride 10 mi @ 17-19 mph/);
+    assert.match(n, /Start an Indoor Cycle/);
+    assert.match(n, /HoodaRun on iPhone can put it on your Watch with speed and heart-rate alerts/);
+    // 10 mi at ~18 mph = 33.3 min, rounded up to 35
+    assert.equal(ICS.estimateMinutes(w), 35);
+});
+
+test('rowing, elliptical, cross training and stair climber name the right workout', () => {
+    const base = { schema: 'hooda.workouts.custom/v1', location: 'indoor', warmup: null, cooldown: null, estimated_seconds: 3600,
+        blocks: [{ iterations: 5, steps: [step({ type: 'distance', meters: 500 }, { type: 'hr_zone', zone: 4 })] }] };
+    assert.match(notesOf({ ...base, activity: 'rowing', display_name: 'Row' }), /Repeat 5x:\\n   - Row 500 m @ HR zone 4.*Start a Rower workout/);
+    assert.equal(ICS.estimateMinutes({ ...base, activity: 'rowing' }), 15);   // 5x500m at 2:15 = 11:15, floor of 15
+    assert.match(notesOf({ ...base, activity: 'elliptical', display_name: 'E' }), /Start an Elliptical workout/);
+    assert.match(notesOf({ ...base, activity: 'cross_training', display_name: 'X' }), /Start a Cross Training workout/);
+    assert.match(notesOf({ ...base, activity: 'stair_climbing', display_name: 'S' }), /Start a Stair Stepper workout/);
+});

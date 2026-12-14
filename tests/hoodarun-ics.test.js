@@ -56,10 +56,16 @@ test('crossing midnight moves the end date', () => {
     assert.match(u, /DTEND:20270101T004000/);
 });
 
-test('no time: all-day event without an alarm', () => {
+test('all day: date-only event for that one day with a 7 AM alert', () => {
     const u = unfold(ICS.build({ date: '2026-02-28', time: null, workout: tempo, now: NOW }));
     assert.match(u, /DTSTART;VALUE=DATE:20260228\r\nDTEND;VALUE=DATE:20260301/);
-    assert.ok(!u.includes('VALARM'));
+    assert.ok(!/DTSTART:/.test(u), 'no timed start');
+    assert.match(u, /BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:[^\r]+ today\r\nTRIGGER:PT7H\r\nEND:VALARM/);
+});
+
+test('all day across a year end', () => {
+    const u = unfold(ICS.build({ date: '2026-12-31', time: null, workout: tempo, now: NOW }));
+    assert.match(u, /DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101/);
 });
 
 test('lines fold at 75 octets without splitting characters', () => {

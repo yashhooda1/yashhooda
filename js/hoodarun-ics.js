@@ -123,7 +123,7 @@
         return id + '@yashhooda.ai';
     }
 
-    // opts: { name, date: 'YYYY-MM-DD', time: 'HH:MM' or null, workout, now?: Date, uid?: string }
+    // opts: { name, date: 'YYYY-MM-DD', time: 'HH:MM' or null (null = all-day event), workout, now?: Date, uid?: string }
     function build(opts) {
         var w = opts.workout;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(opts.date || '')) throw new Error('Pick a date');
@@ -158,11 +158,11 @@
             'URL:https://yashhooda.ai/#hoodarun',
             'CATEGORIES:' + escapeText(w.activity === 'running' ? 'Running' : 'Strength')
         );
-        // A 15-minute alert only makes sense for a timed event; an all-day one would fire the night before.
-        if (timed) {
-            lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + escapeText(name + ' in 15 minutes'),
-                'TRIGGER:-PT15M', 'END:VALARM');
-        }
+        // Timed: 15 minutes before. All day: 7 AM that morning (7 hours after the day starts),
+        // since a "before" alert on an all-day event would fire the night before.
+        lines.push('BEGIN:VALARM', 'ACTION:DISPLAY',
+            'DESCRIPTION:' + escapeText(timed ? name + ' in 15 minutes' : name + ' today'),
+            'TRIGGER:' + (timed ? '-PT15M' : 'PT7H'), 'END:VALARM');
         lines.push('END:VEVENT', 'END:VCALENDAR');
         return lines.map(fold).join('\r\n') + '\r\n';
     }

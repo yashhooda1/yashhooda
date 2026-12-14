@@ -9,14 +9,45 @@
     var M_PER_MILE = 1609.34;
     var DEFAULT_MPS = M_PER_MILE / 510;   // 8:30/mi when a distance step has no pace target
     var OPEN_SECONDS = 300;               // an "open" (lap button) step counts as 5 minutes
+    var M_PER_YARD = 0.9144, MPH = 0.44704;
+
+    // How each activity reads in the notes and which Workout app workout to start.
+    // speed: assumed m/s for a distance step with no speed target. app: HoodaRun on iPhone
+    // can schedule it on the Watch today.
+    var STRENGTH = { verb: 'Work', category: 'Strength', speed: DEFAULT_MPS, app: true,
+                     kind: function () { return ['strength workout', 'a Strength workout']; } };
+    var ACTS = {
+        running: { verb: 'Run', category: 'Running', speed: DEFAULT_MPS, app: true,
+                   kind: function (w) { return w.location === 'indoor' ? ['treadmill run', 'an Indoor Run'] : ['outdoor run', 'an Outdoor Run']; } },
+        traditional_strength_training: STRENGTH,
+        functional_strength_training: STRENGTH,
+        cycling: { verb: 'Ride', category: 'Cycling', speed: 16 * MPH, app: true,
+                   kind: function (w) { return w.location === 'indoor' ? ['indoor ride', 'an Indoor Cycle'] : ['outdoor ride', 'an Outdoor Cycle']; } },
+        swimming: { verb: 'Swim', category: 'Swimming', speed: 100 * M_PER_YARD / 120, app: false,
+                    kind: function (w) { return w.swimming_location === 'open_water' ? ['open water swim', 'an Open Water Swim'] : ['pool swim', 'a Pool Swim']; } },
+        elliptical: { verb: 'Work', category: 'Elliptical', speed: DEFAULT_MPS, app: false,
+                      kind: function () { return ['elliptical workout', 'an Elliptical workout']; } },
+        cross_training: { verb: 'Work', category: 'Cross Training', speed: DEFAULT_MPS, app: false,
+                          kind: function () { return ['cross training session', 'a Cross Training workout']; } },
+        stair_climbing: { verb: 'Climb', category: 'Stair Climbing', speed: DEFAULT_MPS, app: false,
+                          kind: function () { return ['stair climber workout', 'a Stair Stepper workout']; } },
+        rowing: { verb: 'Row', category: 'Rowing', speed: 500 / 135, app: false,
+                  kind: function () { return ['rowing workout', 'a Rower workout']; } }
+    };
+    function act(w) { return ACTS[w && w.activity] || ACTS.running; }
 
     // ------------------------------------------------------------------ text helpers
     function pace(mps) {
         var s = Math.round(M_PER_MILE / mps);
         return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     }
-    function goalText(g) {
+    function goalText(g, w) {
         if (!g || g.type === 'open') return 'open (press lap to move on)';
+        if (g.type === 'distance' && w && w.activity === 'swimming') {
+            var yd = g.meters / M_PER_YARD;
+            return Math.abs(g.meters - Math.round(g.meters)) > 0.05 && Math.abs(yd - Math.round(yd)) < 0.05
+                ? Math.round(yd) + ' yd' : Math.round(g.meters) + ' m';
+        }
         if (g.type === 'distance') {
             var mi = g.meters / M_PER_MILE;
             return Math.abs(mi - Math.round(mi * 100) / 100) < 0.005 && mi >= 0.99
@@ -25,37 +56,40 @@
         var s = Math.round(g.seconds);
         return s < 60 ? s + 's' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     }
-    function alertText(a) {
+    function alertText(a, w) {
         if (!a) return '';
         if (a.type === 'hr_zone') return ' @ HR zone ' + a.zone;
+        if (a.type === 'speed' && w && w.activity === 'cycling') {
+            return ' @ ' + (+(a.min_mps / MPH).toFixed(1)) + '-' + (+(a.max_mps / MPH).toFixed(1)) + ' mph';
+        }
         if (a.type === 'speed') return ' @ ' + pace(a.max_mps) + '-' + pace(a.min_mps) + '/mi';
         return '';
     }
-    function stepLine(item) {
+    function stepLine(item, w) {
         var st = item.step;
-        if (st.display_name) return st.display_name + (st.goal && st.goal.type === 'time' && st.display_name === 'Rest' ? ' ' + goalText(st.goal) : '') + alertText(st.alert);
-        var label = item.purpose === 'recovery' ? 'Recover ' : 'Run ';
-        return label + goalText(st.goal) + alertText(st.alert);
+        if (st.display_name) return st.display_name + (st.goal && st.goal.type === 'time' && st.display_name === 'Rest' ? ' ' + goalText(st.goal, w) : '') + alertText(st.alert, w);
+        var label = item.purpose === 'recovery' ? 'Recover ' : act(w).verb + ' ';
+        return label + goalText(st.goal, w) + alertText(st.alert, w);
     }
 
     // ------------------------------------------------------------------ duration
-    function stepSeconds(st) {
+    function stepSeconds(st, w) {
         var g = st && st.goal;
         if (!g || g.type === 'open') return OPEN_SECONDS;
         if (g.type === 'time') return g.seconds;
-        var a = st.alert, mps = a && a.type === 'speed' ? (a.min_mps + a.max_mps) / 2 : DEFAULT_MPS;
+        var a = st.alert, mps = a && a.type === 'speed' ? (a.min_mps + a.max_mps) / 2 : act(w).speed;
         return g.meters / mps;
     }
     // Estimated minutes, rounded up to the next 5, never under 15.
     function estimateMinutes(w) {
         var secs = 0;
-        if (w.activity === 'running') {
-            if (w.warmup) secs += stepSeconds(w.warmup);
+        if (act(w) !== STRENGTH) {
+            if (w.warmup) secs += stepSeconds(w.warmup, w);
             (w.blocks || []).forEach(function (b) {
-                var one = (b.steps || []).reduce(function (t, s) { return t + stepSeconds(s.step); }, 0);
+                var one = (b.steps || []).reduce(function (t, s) { return t + stepSeconds(s.step, w); }, 0);
                 secs += one * (b.iterations || 1);
             });
-            if (w.cooldown) secs += stepSeconds(w.cooldown);
+            if (w.cooldown) secs += stepSeconds(w.cooldown, w);
         } else {
             secs = w.estimated_seconds || 1800;
         }
@@ -64,24 +98,24 @@
 
     // ------------------------------------------------------------------ notes
     function notes(w, minutes) {
-        var running = w.activity === 'running';
-        var kind = running ? (w.location === 'indoor' ? 'treadmill run' : 'outdoor run') : 'strength workout';
-        var lines = ['HoodaRun workout: ' + w.display_name + ' (' + kind + ')', 'About ' + minutes + ' min.', ''];
+        var a = act(w), kind = a.kind(w);
+        var lines = ['HoodaRun workout: ' + w.display_name + ' (' + kind[0] + ')', 'About ' + minutes + ' min.', ''];
         var n = 0;
-        if (w.warmup) lines.push((++n) + '. Warmup: ' + goalText(w.warmup.goal) + alertText(w.warmup.alert));
+        if (w.warmup) lines.push((++n) + '. Warmup: ' + goalText(w.warmup.goal, w) + alertText(w.warmup.alert, w));
         (w.blocks || []).forEach(function (b) {
             if ((b.iterations || 1) > 1) {
                 lines.push((++n) + '. Repeat ' + b.iterations + 'x:');
-                b.steps.forEach(function (s) { lines.push('   - ' + stepLine(s)); });
+                b.steps.forEach(function (s) { lines.push('   - ' + stepLine(s, w)); });
             } else {
-                b.steps.forEach(function (s) { lines.push((++n) + '. ' + stepLine(s)); });
+                b.steps.forEach(function (s) { lines.push((++n) + '. ' + stepLine(s, w)); });
             }
         });
-        if (w.cooldown) lines.push((++n) + '. Cooldown: ' + goalText(w.cooldown.goal) + alertText(w.cooldown.alert));
+        if (w.cooldown) lines.push((++n) + '. Cooldown: ' + goalText(w.cooldown.goal, w) + alertText(w.cooldown.alert, w));
         lines.push('');
-        lines.push('This is a calendar reminder, not a Watch workout. Start ' +
-            (running ? (w.location === 'indoor' ? 'an Indoor Run' : 'an Outdoor Run') : 'a Strength workout') +
-            ' in the Workout app and follow these steps. HoodaRun on iPhone can put it on your Watch with pace and heart-rate alerts.');
+        lines.push('This is a calendar reminder, not a Watch workout. Start ' + kind[1] +
+            ' in the Workout app and follow these steps.' +
+            (a.app ? ' HoodaRun on iPhone can put it on your Watch with ' +
+                (w.activity === 'running' ? 'pace' : w.activity === 'cycling' ? 'speed' : 'step') + ' and heart-rate alerts.' : ''));
         lines.push('Built at https://yashhooda.ai/#hoodarun');
         return lines.join('\n');
     }
@@ -156,7 +190,7 @@
             'SUMMARY:' + escapeText(name),
             'DESCRIPTION:' + escapeText(notes(w, minutes)),
             'URL:https://yashhooda.ai/#hoodarun',
-            'CATEGORIES:' + escapeText(w.activity === 'running' ? 'Running' : 'Strength')
+            'CATEGORIES:' + escapeText(act(w).category)
         );
         // Timed: 15 minutes before. All day: 7 AM that morning (7 hours after the day starts),
         // since a "before" alert on an all-day event would fire the night before.

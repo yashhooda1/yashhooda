@@ -7042,7 +7042,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             #hoodarun button.hr-primary {
                 background: var(--green); border-color: var(--green); color: var(--bg); font-weight: 700;
             }
-            #hoodarun button.hr-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+            #hoodarun button.hr-primary:disabled, #hoodarun #hr-ics:disabled { opacity: 0.45; cursor: not-allowed; }
             #hoodarun button.hr-x { padding: 0.35rem 0.55rem; color: var(--text-muted); }
             #hoodarun .hr-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
             #hoodarun .hr-preview {
@@ -7159,7 +7159,11 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                     <div class="hr-actions">
                         <button type="button" class="hr-primary" id="hr-save" disabled>Send to Apple Watch</button>
                         <button type="button" id="hr-copy">Copy JSON</button>
+                        <button type="button" id="hr-ics" title="Download an .ics calendar event with the workout steps in the notes">Add to Calendar</button>
                     </div>
+                    <p class="hr-note">No HoodaRun app? <b>Add to Calendar</b> saves this workout as a calendar
+                        event with the steps in its notes and a 15-minute alert. The Workout app can't read
+                        calendar events, so it's a reminder: start a run on your Watch and follow the steps.</p>
                 </div>
 
                 <div class="hr-card" style="margin-top:1.25rem">
@@ -7171,6 +7175,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             </div>
         </div>
 
+        <script src="/js/hoodarun-ics.js"></script>
         <script>
         (function () {
             'use strict';
@@ -7464,10 +7469,26 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 });
             });
 
+            // Calendar reminder (.ics), built in the browser: no sign-in needed.
+            $('hr-ics').addEventListener('click', function () {
+                if (!lastGood || !window.HoodaRunICS) return;
+                try {
+                    window.HoodaRunICS.download({ name: lastGood.name, date: lastGood.date,
+                        time: lastGood.time, workout: lastGood.workout });
+                    $('hr-ics').textContent = 'Downloaded';
+                    setTimeout(function () { $('hr-ics').textContent = 'Add to Calendar'; }, 1500);
+                } catch (e) {
+                    $('hr-err').textContent = 'Calendar file failed: ' + (e.message || e);
+                }
+            });
+
             // ---------------------------------------------------------- CloudKit
             var db = null, signedIn = false;
             function setAuth(msg) { $('hr-auth-state').textContent = msg; }
-            function updateSaveButton() { $('hr-save').disabled = !(signedIn && lastGood); }
+            function updateSaveButton() {
+                $('hr-save').disabled = !(signedIn && lastGood);
+                $('hr-ics').disabled = !lastGood;
+            }
 
             async function sha16(s) {
                 if (!(window.crypto && crypto.subtle)) return String(Date.now());

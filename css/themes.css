@@ -377,42 +377,6 @@ section:hover .yh-sec-btn, .yh-sec-btn:focus { opacity: 1; }
 #yh-keys td:first-child { width: 42%; }
 #yh-keys kbd { font-family: 'Space Mono', monospace; font-size: .7rem; border: 1px solid rgba(var(--fg-rgb),.18); border-bottom-width: 2px; border-radius: 5px; padding: .1rem .4rem; margin-right: .2rem; background: rgba(var(--fg-rgb),.04); }
 
-/* ── Fit Check section (AI job-description analyzer) ── */
-#fit-check .fc-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.25rem; }
-@media (max-width: 860px) { #fit-check .fc-grid { grid-template-columns: 1fr; } }
-#fit-check textarea {
-  width: 100%; min-height: 220px; resize: vertical; background: rgba(var(--fg-rgb),.04); border: 1px solid var(--border); color: var(--text);
-  border-radius: 10px; padding: .85rem; font-family: 'DM Sans', sans-serif; font-size: .9rem; line-height: 1.55; outline: none; transition: border-color .2s;
-}
-#fit-check textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(var(--accent-rgb),.12); }
-#fit-check .fc-actions { display: flex; gap: .5rem; align-items: center; margin-top: .6rem; flex-wrap: wrap; }
-#fit-check .fc-hint { font-family: 'Space Mono', monospace; font-size: .66rem; color: var(--text-muted); }
-#fit-check .fc-out { min-height: 220px; border: 1px dashed var(--border); border-radius: 12px; padding: 1rem; background: rgba(var(--fg-rgb),.02); }
-#fit-check .fc-out .fc-placeholder { color: var(--text-muted); font-size: .85rem; text-align: center; padding: 2.5rem 1rem; }
-#fit-check .fc-score { display: flex; align-items: center; gap: 1rem; margin-bottom: .9rem; }
-#fit-check .fc-ring { --p: 0; width: 84px; height: 84px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center;
-  background: conic-gradient(var(--green) calc(var(--p) * 1%), rgba(var(--fg-rgb),.08) 0); position: relative; }
-#fit-check .fc-ring::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--bg-card); }
-#fit-check .fc-ring b { position: relative; font-family: 'Space Mono', monospace; font-size: 1.25rem; color: var(--green); }
-#fit-check .fc-verdict { font-size: 1rem; font-weight: 600; }
-#fit-check .fc-verdict small { display: block; font-weight: 400; color: var(--text-muted); font-size: .8rem; margin-top: .15rem; }
-#fit-check .fc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
-@media (max-width: 560px) { #fit-check .fc-cols { grid-template-columns: 1fr; } }
-#fit-check .fc-col h5 { font-family: 'Space Mono', monospace; font-size: .64rem; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 .4rem; color: var(--text-muted); }
-#fit-check .fc-col.strong h5 { color: var(--green); }
-#fit-check .fc-col.gap h5 { color: #f59e0b; }
-#fit-check .fc-col ul li { padding: .3rem 0 .3rem 1.1rem; font-size: .84rem; border: none; }
-#fit-check .fc-col ul li::before { top: .4rem; font-size: .7rem; }
-#fit-check .fc-col.gap ul li::before { color: #f59e0b; content: '◆'; }
-#fit-check .fc-pitch { margin-top: .9rem; padding: .8rem .9rem; border-left: 3px solid var(--green); background: rgba(var(--accent-rgb),.06); border-radius: 0 10px 10px 0; font-size: .88rem; line-height: 1.6; }
-#fit-check .fc-pitch .lbl { font-family: 'Space Mono', monospace; font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: var(--green); display: block; margin-bottom: .25rem; }
-#fit-check .fc-keywords { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .8rem; }
-#fit-check .fc-kw { font-family: 'Space Mono', monospace; font-size: .62rem; padding: .18rem .5rem; border-radius: 999px; border: 1px solid var(--border); color: var(--text-muted); }
-#fit-check .fc-kw.hit { color: var(--green); border-color: rgba(var(--accent-rgb),.5); background: rgba(var(--accent-rgb),.08); }
-#fit-check .fc-kw.miss { text-decoration: line-through; opacity: .6; }
-#fit-check .fc-foot { margin-top: .8rem; display: flex; gap: .5rem; flex-wrap: wrap; }
-#fit-check .fc-meta { font-family: 'Space Mono', monospace; font-size: .62rem; color: var(--text-muted); margin-top: .6rem; }
-
 /* ── Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
   html.yh-theme-anim, html.yh-theme-anim * { transition: none !important; }

@@ -90,7 +90,6 @@ const SHIPPED_MILESTONES = [
     tags:    ['redesign', 'themes', 'command-palette', 'accessibility', 'ai-features', 'fit-check', 'vanilla-js', 'vercel', 'claude-haiku'],
     type:    'shipped',
     links:   [
-      { label: 'Fit Check', url: 'https://www.yashhooda.ai/#fit-check' },
       { label: 'GitHub PR', url: 'https://github.com/yashhooda1/yashhooda/pulls' },
     ],
   },

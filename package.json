@@ -9,6 +9,7 @@
     "test:docshield": "node --test docshield/test/*.test.js",
     "test:watch": "node --test tests/watch.test.js",
     "test:models": "node --test tests/models-sync.test.js",
+    "test:jobfit": "node --test tests/jobfit.test.js",
     "eval:docshield": "node docshield/eval.js --check",
     "docshield": "node docshield/cli.js",
     "ingest": "node --env-file=.env.local scripts/ingest.mjs"

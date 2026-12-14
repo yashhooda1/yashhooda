@@ -27,7 +27,7 @@
     </script>
     <meta name="theme-color" content="#0d1117" id="meta-theme-color">
     <meta property="og:title" content="Yash Hooda — Software Engineer">
-    <meta property="og:description" content="Production LLM systems, real-time data pipelines, and build-in-public engineering. Talk to HoodaAgents or run a Fit Check against any job description.">
+    <meta property="og:description" content="Production LLM systems, real-time data pipelines, and build-in-public engineering. Talk to HoodaAgents, or paste a job description into the chat to see how I fit.">
     <meta property="og:image" content="https://www.yashhooda.ai/logo-512.png">
     <meta property="og:url" content="https://www.yashhooda.ai/">
     <meta property="og:type" content="website">
@@ -4380,7 +4380,6 @@
                     <a href="#apple-lab">Apple Silicon Lab 🍎</a>
                     <a href="#snow">Snow ❄️</a>
                     <a href="#travel">Travel 🧳</a>
-                    <a href="#fit-check" title="Paste a job description — AI scores the fit">Fit Check 🎯</a>
                     <a href="#network">Network 🔍</a>
                     <a href="#sports">Sports 🏆</a>
                 </div>
@@ -8392,27 +8391,6 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
         <div id="travel-root"></div>
     </section>
 
-    <!-- ═══ FIT CHECK — AI job-description analyzer (api/fit-check.js, js/ui-shell.js) ═══ -->
-    <section id="fit-check">
-        <h2>🎯 Fit Check — Paste a Job Description</h2>
-        <p>Hiring for a Software, Data or AI Engineer? Paste the role below. A deterministic keyword scan runs instantly in your browser; the AI report scores the fit, names the proof behind each strength, and lists the honest gaps — it is told which skills I <em>don't</em> have so it can't bluff. Nothing you paste is stored beyond a 24-hour cache key.</p>
-        <div class="fc-grid">
-            <div>
-                <textarea id="fc-jd" placeholder="Paste the full job description here (responsibilities + requirements)…" aria-label="Job description" spellcheck="false"></textarea>
-                <div class="fc-actions">
-                    <button class="btn-primary" id="fc-run" onclick="YH.fit.run()">✨ Run AI Fit Check</button>
-                    <button class="btn-secondary" onclick="YH.fit.sample()">Try a sample JD</button>
-                    <button class="btn-secondary" onclick="YH.fit.clear()">Clear</button>
-                    <span class="fc-hint" id="fc-hint">Keyword scan is free &amp; instant · AI report requires a free login</span>
-                </div>
-                <div class="fc-keywords" id="fc-keywords" aria-live="polite"></div>
-            </div>
-            <div class="fc-out" id="fc-out" aria-live="polite">
-                <div class="fc-placeholder">🎯 Your fit report will appear here.<br><small>Score · strengths with proof · honest gaps · a tailored 4-sentence pitch · questions to ask me.</small></div>
-            </div>
-        </div>
-        <div class="fc-meta">Model: Claude Haiku 4.5 · deterministic keyword coverage blended at 25% · results cached 24h · rate-limited &amp; kill-switch protected like every HoodaAgents endpoint.</div>
-    </section>
     
 
 

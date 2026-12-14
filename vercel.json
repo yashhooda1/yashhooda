@@ -77,9 +77,6 @@
       "maxDuration": 120,
       "memory": 1024
     },
-    "api/fit-check.js": {
-      "maxDuration": 45
-    },
     "api/preflight-brief.js": {
       "maxDuration": 30
     },

@@ -12,7 +12,6 @@
      YH.mobile   — bottom tab bar on phones
      YH.sections — "✨ Ask AI" + "🔗" tools injected into every section h2
      YH.keys     — keyboard shortcuts (?, /, t, c, g+letter, Esc)
-     YH.fit      — Fit Check: instant keyword scan + /api/fit-check report
      YH.toast    — tiny toast helper
 
    Loaded with `defer`, so it runs after the inline page scripts and can call
@@ -163,7 +162,6 @@
   // Human hints help the AI navigator and the fuzzy matcher (synonyms users type).
   const HINTS = {
     'about': 'bio, who is yash, background, resume, experience, skills',
-    'fit-check': 'job description, JD, hiring, recruiter, match score, am I a fit, resume match',
     'projects': 'portfolio, github, what has he built, HoodaAgents, METAR, PaceForge, fine-tuning, RAG',
     'governance': 'AI governance studio, responsible AI, risk tiers, human oversight, NIST, EU AI Act',
     'docshield': 'cybersecurity, security, prompt injection, malicious PDF, file upload scanner, threat model, OWASP LLM Top 10, MITRE ATT&CK, ATLAS, secrets, PII, SARIF, appsec',
@@ -257,7 +255,7 @@
     { id: 'act-github',  emoji: '⭐', title: 'Open GitHub profile', sub: 'github.com/yashhooda1', run: () => window.open('https://github.com/yashhooda1', '_blank', 'noopener') },
     { id: 'act-email',   emoji: '📬', title: 'Email Yash', sub: 'yash.hooda6@gmail.com', run: () => { location.href = 'mailto:yash.hooda6@gmail.com'; } },
     { id: 'act-keys',    emoji: '⌨️', title: 'Keyboard shortcuts', sub: 'press ? anytime', kbd: '?', run: () => YH.keys.show() },
-    { id: 'act-fit',     emoji: '🎯', title: 'Run a Fit Check on a job description', sub: 'AI scores the match, lists gaps', run: () => { jump('fit-check'); setTimeout(() => $('#fc-jd')?.focus(), 500); } },
+    { id: 'act-fit',     emoji: '💬', title: 'Ask the chat if Yash fits a role', sub: 'paste a job description into HoodaAgents', hint: 'job description, JD, hiring, recruiter, fit, match', run: () => { try { if (typeof chatOpen === 'undefined' || !chatOpen) toggleChat(); } catch {} const i = $('#chat-input'); if (i) { i.value = 'Is Yash a good fit for this role? '; i.focus(); } } },
   ];
   // fuzzy score: exact > prefix > word-start > subsequence; title weighs more than hint
   function score(q, item) {
@@ -418,7 +416,7 @@
     ['about', '⚡', 'About'], ['music', '🎧', 'SoundPulse'], ['projects', '🚀', 'Projects'], ['governance', '🛡️', 'AI Governance'], null,
     ['aviation', '✈️', 'Aviation'], ['infinite-flight', '🛫', 'Infinite Flight'], ['metar', '🌪️', 'METAR Stream'], ['climate', '🌡️', 'Climate'], ['datacenters', '🖥️', 'Data Centers'], ['elections', '🗳️', 'Elections'], ['apple-lab', '🍎', 'Apple Lab'], null,
     ['running', '🏃', 'Running'], ['heat-pace', '🌡️', 'Running Tools'], ['strava-feed', '📡', 'Live Strava'], null,
-    ['certifications', '🏆', 'Certs'], ['fit-check', '🎯', 'Fit Check'], ['buildlog', '📋', 'Build Log'], ['contact', '📬', 'Contact'],
+    ['certifications', '🏆', 'Certs'], ['travel', '🧳', 'Travel'], ['buildlog', '📋', 'Build Log'], ['contact', '📬', 'Contact'],
   ];
   const rail = YH.rail = { el: null, active: null };
   function buildRail() {
@@ -488,7 +486,7 @@
   /* ══════════════════════════════════════════════════════════════════════
      KEYBOARD SHORTCUTS
      ══════════════════════════════════════════════════════════════════════ */
-  const GO = { a: 'about', p: 'projects', f: 'fit-check', g: 'governance', r: 'running', b: 'buildlog', c: 'contact', m: 'metar', w: 'weather', s: 'strava-feed' };
+  const GO = { a: 'about', p: 'projects', g: 'governance', r: 'running', b: 'buildlog', c: 'contact', m: 'metar', w: 'weather', s: 'strava-feed' };
   const keys = YH.keys = { el: null,
     show() {
       if (!keys.el) {
@@ -499,7 +497,7 @@
           <tr><td><kbd>Tab</kbd> in palette</td><td>Toggle AI mode</td></tr>
           <tr><td><kbd>c</kbd></td><td>Open / close HoodaAgents chat</td></tr>
           <tr><td><kbd>t</kbd></td><td>Cycle themes</td></tr>
-          <tr><td><kbd>g</kbd> then <kbd>a</kbd> <kbd>p</kbd> <kbd>f</kbd> <kbd>r</kbd> <kbd>b</kbd> <kbd>c</kbd> <kbd>m</kbd></td><td>Go to About · Projects · Fit Check · Running · Build Log · Contact · METAR</td></tr>
+          <tr><td><kbd>g</kbd> then <kbd>a</kbd> <kbd>p</kbd> <kbd>r</kbd> <kbd>b</kbd> <kbd>c</kbd> <kbd>m</kbd></td><td>Go to About · Projects · Running · Build Log · Contact · METAR</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>Close any overlay</td></tr>
           <tr><td><kbd>?</kbd></td><td>This help</td></tr></table></div>`;
         el.addEventListener('click', e => { if (e.target === el || e.target.closest('h4 button')) keys.hide(); });
@@ -526,94 +524,11 @@
   });
 
   /* ══════════════════════════════════════════════════════════════════════
-     FIT CHECK
-     ══════════════════════════════════════════════════════════════════════ */
-  // Mirrors lib/profile.js SKILL_GROUPS / KNOWN_GAPS for the instant, offline scan.
-  const SKILLS = [
-    ['Python', ['python']], ['SQL', ['sql', 't-sql', 'postgres', 'mysql', 'snowflake', 'bigquery', 'redshift']], ['PySpark / Spark', ['pyspark', 'spark', 'structured streaming']],
-    ['Databricks', ['databricks', 'delta lake', 'delta live', 'unity catalog']], ['Microsoft Fabric', ['fabric', 'synapse', 'power bi', 'azure data factory', 'adf']], ['Azure', ['azure', 'azure openai', 'document intelligence']],
-    ['AWS', ['aws', 's3', 'glue', 'lambda', 'athena', 'emr', 'kinesis']], ['GCP', ['gcp', 'google cloud', 'dataflow', 'pub/sub']], ['Kafka / Streaming', ['kafka', 'redpanda', 'streaming', 'real-time', 'realtime', 'event-driven']],
-    ['ETL / ELT', ['etl', 'elt', 'data pipeline', 'pipelines', 'ingestion', 'medallion', 'data warehouse', 'lakehouse']], ['Orchestration', ['airflow', 'dagster', 'prefect', 'github actions', 'orchestration', 'scheduling']], ['dbt', ['dbt']],
-    ['Data Quality', ['data quality', 'great expectations', 'reconciliation', 'validation', 'observability']], ['LLM APIs', ['llm', 'openai', 'anthropic', 'claude', 'gpt', 'gemini', 'large language']],
-    ['RAG', ['rag', 'retrieval', 'vector', 'embedding', 'embeddings', 'faiss', 'chroma', 'pinecone', 'weaviate', 'upstash']], ['Agents / MCP', ['agent', 'agentic', 'mcp', 'tool use', 'function calling', 'react']],
-    ['LangChain', ['langchain', 'langgraph', 'llamaindex']], ['Fine-tuning', ['fine-tun', 'finetun', 'lora', 'qlora', 'peft', 'sft', 'pytorch', 'hugging face', 'huggingface', 'transformers']],
-    ['ML / Stats', ['machine learning', 'scikit', 'sklearn', 'pandas', 'numpy', 'regression', 'statistics', 'statistical']], ['Evals', ['eval', 'evaluation', 'benchmark', 'golden']],
-    ['Node.js / JS', ['node', 'javascript', 'typescript', 'react.js', 'next.js']], ['FastAPI / APIs', ['fastapi', 'rest', 'api design', 'microservice']], ['Docker / K8s', ['docker', 'kubernetes', 'k8s', 'container']],
-    ['CI/CD', ['ci/cd', 'cicd', 'continuous integration', 'testing', 'pytest', 'unit test']], ['Serverless', ['serverless', 'vercel', 'cloud functions']], ['Redis', ['redis', 'caching']], ['Security', ['security', 'auth', 'rate limit', 'jwt', 'oauth']],
-    ['Swift / iOS', ['swift', 'swiftui', 'ios', 'watchos', 'xcode']], ['Terraform / IaC', ['terraform', 'infrastructure as code', 'iac', 'cloudformation']], ['Scala / Java', ['scala', 'java ']], ['Go', [' go ', 'golang']], ['Tableau / BI', ['tableau', 'looker', 'business intelligence', 'dashboards']],
-  ];
-  const GAPS = new Set(['AWS', 'GCP', 'dbt', 'Terraform / IaC', 'Scala / Java', 'Go']);
-  const PARTIAL = new Set(['Docker / K8s', 'Tableau / BI']);
-  const SAMPLE_JD = `Senior Data Engineer — AI Platform (Remote, US)\n\nWe're building the data backbone for an LLM-powered analytics product. You'll own streaming and batch pipelines on Databricks (PySpark, Delta Lake, medallion architecture), stand up retrieval infrastructure for our RAG features (vector stores, embeddings, evaluation), and partner with ML engineers on agent tooling.\n\nRequirements\n• 3+ years building production data pipelines (Spark, Kafka or similar streaming)\n• Strong SQL and Python; experience with Databricks or a comparable lakehouse\n• Hands-on with LLM APIs (OpenAI/Anthropic), RAG, and evaluation harnesses\n• CI/CD, testing, and observability for data systems\n• Nice to have: Azure, dbt, Terraform, MCP/agent frameworks, Docker/Kubernetes`;
-  const fit = YH.fit = {
-    scan(text) {
-      const t = ` ${String(text || '').toLowerCase().replace(/\s+/g, ' ')} `;
-      const hits = [], misses = [];
-      SKILLS.forEach(([name, al]) => { if (al.some(a => t.includes(a))) (GAPS.has(name) ? misses : hits).push({ name, partial: PARTIAL.has(name) }); });
-      return { hits, misses };
-    },
-    renderKeywords(k) {
-      const el = $('#fc-keywords'); if (!el) return;
-      if (!k.hits.length && !k.misses.length) { el.innerHTML = ''; return; }
-      el.innerHTML = k.hits.map(h => `<span class="fc-kw hit" title="${h.partial ? 'partial evidence' : 'strong evidence on this site'}">✓ ${esc(h.name)}${h.partial ? ' ~' : ''}</span>`).join('') +
-        k.misses.map(m => `<span class="fc-kw miss" title="no strong evidence — will be reported as a gap">✗ ${esc(m.name)}</span>`).join('') +
-        `<span class="fc-kw">${k.hits.length}/${k.hits.length + k.misses.length} keyword coverage</span>`;
-    },
-    sample() { const ta = $('#fc-jd'); if (ta) { ta.value = SAMPLE_JD; ta.dispatchEvent(new Event('input')); ta.focus(); } },
-    clear() { const ta = $('#fc-jd'); if (ta) { ta.value = ''; ta.dispatchEvent(new Event('input')); } const o = $('#fc-out'); if (o) o.innerHTML = '<div class="fc-placeholder">🎯 Your fit report will appear here.</div>'; },
-    async run() {
-      const jd = ($('#fc-jd')?.value || '').trim(); const out = $('#fc-out'); const btn = $('#fc-run');
-      if (jd.length < 80) { YH.toast('Paste a fuller job description (a few sentences at least)'); return; }
-      if (!isLoggedIn()) { try { showAuthModal('login'); } catch {} YH.toast('Log in (free) to run the AI report — keyword scan is shown below'); return; }
-      btn.disabled = true; const label = btn.textContent; btn.textContent = '⏳ Analyzing…';
-      out.innerHTML = `<div class="fc-placeholder"><span class="pal-spin"></span><br><br>Reading the role, matching against shipped systems, checking for gaps…</div>`;
-      try {
-        const body = { jd }; if (adminPw()) body.adminPassword = adminPw();
-        const r = await fetch('/api/fit-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-        const data = await r.json();
-        if (!r.ok) throw new Error(data.message || data.error || `HTTP ${r.status}`);
-        fit.render(data);
-      } catch (e) {
-        out.innerHTML = `<div class="fc-placeholder">⚠️ ${esc(e.message || e)}<br><small>The free keyword scan still works without the AI report.</small></div>`;
-      } finally { btn.disabled = false; btn.textContent = label; }
-    },
-    render(d) {
-      const out = $('#fc-out'); if (!out) return;
-      const who = [d.role_title, d.company].filter(Boolean).join(' @ ');
-      out.innerHTML = `
-        <div class="fc-score"><div class="fc-ring" style="--p:${Math.round(d.score)}"><b>${Math.round(d.score)}</b></div>
-          <div class="fc-verdict">${esc(d.verdict)}${who ? ` — ${esc(who)}` : ''}<small>${esc(d.headline)}</small></div></div>
-        <div class="fc-cols">
-          <div class="fc-col strong"><h5>✓ Strengths (with proof)</h5><ul>${(d.strengths || []).map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
-          <div class="fc-col gap"><h5>◆ Honest gaps</h5><ul>${(d.gaps || []).map(s => `<li>${esc(s)}</li>`).join('') || '<li>None flagged</li>'}</ul></div>
-        </div>
-        <div class="fc-pitch"><span class="lbl">Tailored pitch (first person)</span>${esc(d.pitch)}</div>
-        ${(d.questions || []).length ? `<div class="fc-col" style="margin-top:.8rem"><h5>❓ Questions I'd ask you</h5><ul>${d.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
-        <div class="fc-foot">
-          <button class="btn-secondary" type="button" onclick="YH.fit.copy()">📋 Copy report</button>
-          <button class="btn-secondary" type="button" onclick="YH.askAbout('Fit Check result — discuss the gaps and how Yash would close them for this role')">💬 Discuss in chat</button>
-          <a class="btn-primary" href="mailto:yash.hooda6@gmail.com?subject=${encodeURIComponent('Re: ' + (who || 'your Fit Check') + ' — let\'s talk')}">📬 Reach out</a>
-        </div>
-        <div class="fc-meta">${d.cached ? 'cached result · ' : ''}model ${esc(d.model || '')} · model score ${esc(d.model_score)} blended with keyword coverage</div>`;
-      fit.last = d;
-    },
-    copy() {
-      const d = fit.last; if (!d) return;
-      const txt = `Fit Check — ${d.verdict} (${d.score}/100)\n${d.headline}\n\nStrengths:\n${(d.strengths || []).map(s => '• ' + s).join('\n')}\n\nGaps:\n${(d.gaps || []).map(s => '• ' + s).join('\n')}\n\nPitch:\n${d.pitch}\n\nQuestions:\n${(d.questions || []).map(s => '• ' + s).join('\n')}\n\n— generated on yashhooda.ai/#fit-check`;
-      navigator.clipboard?.writeText(txt).then(() => YH.toast('Report copied'));
-    },
-  };
-  function wireFit() {
-    const ta = $('#fc-jd'); if (!ta) return;
-    let t; ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => fit.renderKeywords(fit.scan(ta.value)), 160); });
-  }
-
-  /* ══════════════════════════════════════════════════════════════════════
      BOOT
      ══════════════════════════════════════════════════════════════════════ */
   function boot() {
     INDEX = buildIndex();
-    buildRail(); buildMobileBar(); spy(); injectSectionTools(); wireFit();
+    buildRail(); buildMobileBar(); spy(); injectSectionTools();
     // deep link on load: reveal + mark recent without scrolling twice
     if (location.hash && location.hash.length > 1) { const id = location.hash.slice(1); const el = document.getElementById(id); if (el) el.classList.add('visible'); }
     // one-time hint for first-time visitors

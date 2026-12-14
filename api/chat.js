@@ -11,6 +11,7 @@ import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser } from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
+import { isJobFitQuery, jobFitBrief } from '../lib/jobFit.js';
 import { MODEL_ADDITIONS, FAST_MODEL, THINKS_BY_DEFAULT_RE, isModelAccessError as modelAccessError, fallbackFor, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import crypto            from 'crypto';
 
@@ -514,6 +515,9 @@ const AGENTS = {
 };
 
 function routeToAgent(queryText) {
+    // Job-fit questions and pasted job descriptions come first: a JD mentions
+    // "training", "remote", "pipeline" etc. and would otherwise land on another agent.
+    if (isJobFitQuery(queryText)) return { key: 'jobfit', label: 'Job Fit Agent', systemExt: jobFitBrief(queryText) };
     for (const [key, agent] of Object.entries(AGENTS)) {
         if (agent.keywords && agent.keywords.test(queryText)) return { key, ...agent };
     }
@@ -617,6 +621,7 @@ async function generateSuggestions(query, reply, agentKey, apiKey) {
             running:     'running, training, pace, races',
             engineering: 'data pipelines, RAG, LLM systems, architecture',
             career:      'data engineering and AI engineering careers, portfolios, hiring',
+            jobfit:      'whether Yash fits a specific data or AI engineering role',
             travel:      'travel, hiking, destinations',
             general:     'Yash Hooda, his engineering projects, his stack',
         }[agentKey] || 'Yash Hooda';

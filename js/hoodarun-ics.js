@@ -114,8 +114,8 @@
         lines.push('');
         lines.push('This is a calendar reminder, not a Watch workout. Start ' + kind[1] +
             ' in the Workout app and follow these steps.' +
-            (a.app ? ' HoodaRun on iPhone can put it on your Watch with ' +
-                (w.activity === 'running' ? 'pace' : w.activity === 'cycling' ? 'speed' : 'step') + ' and heart-rate alerts.' : ''));
+            (!a.app ? '' : a === STRENGTH ? ' HoodaRun on iPhone can put it on your Watch with each set and rest as its own step.'
+                : ' HoodaRun on iPhone can put it on your Watch with ' + (w.activity === 'cycling' ? 'speed' : 'pace') + ' and heart-rate alerts.'));
         lines.push('Built at https://yashhooda.ai/#hoodarun');
         return lines.join('\n');
     }

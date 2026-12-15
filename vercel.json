@@ -96,6 +96,10 @@
       "destination": "/solutions/ai-governance/index.html"
     },
     {
+      "source": "/aviation",
+      "destination": "/aviation/index.html"
+    },
+    {
       "source": "/hoodarun/privacy",
       "destination": "/hoodarun/privacy/index.html"
     },

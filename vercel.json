@@ -90,6 +90,14 @@
       "maxDuration": 30
     }
   },
+  "redirects": [
+    {
+      "source": "/((?!api/).*)",
+      "has": [{ "type": "host", "value": "yashhooda1.vercel.app" }],
+      "destination": "https://www.yashhooda.ai/$1",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/solutions/ai-governance",

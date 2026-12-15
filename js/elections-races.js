@@ -236,7 +236,9 @@
     const w = v => (v / total * 100).toFixed(3) + '%';
     const none = dN + rN === 0;
     if (none) gain = null;
-    const so = pend && gain != null ? ' so far' : '';
+    // 'so far' only while races are still uncalled; independents and faithless electors don't count
+    const live = S.race === 'president' ? 0 : (b.seats.pending || 0);
+    const so = live && gain != null ? ' so far' : '';
     const g = gain == null ? '' : gain === 0 ? '<span>No net change</span><span>No net change</span>'
       : `<span>${gain > 0 ? 'Gained' : 'Lost'} ${Math.abs(gain)} ${unit === 'seats' ? (Math.abs(gain) === 1 ? 'seat' : 'seats') : 'EV vs ' + (S.year - 4)}${so}</span><span>${gain > 0 ? 'Lost' : 'Gained'} ${Math.abs(gain)} ${unit === 'seats' ? (Math.abs(gain) === 1 ? 'seat' : 'seats') : 'EV vs ' + (S.year - 4)}${so}</span>`;
     $('#elr-tally').innerHTML = `

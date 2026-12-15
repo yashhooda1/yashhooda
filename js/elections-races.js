@@ -1,5 +1,5 @@
 /* js/elections-races.js — race-by-race results for #elections, laid out like Google's election panel.
-   Every cycle 2016–2026 × Senate / House / Governor / President: chamber tally with the majority line,
+   2000, 2004, 2008, 2012 and every cycle 2016–2026 × Senate / House / Governor / President: chamber tally with the majority line,
    seats gained/lost, a state map (won / leading / no election), key races, and a per-state race card.
    Data: /data/elections/gold/races.json (pipelines/elections/build_races.py).
    Map:  states layer of /data/elections/us-counties-albers-10m.json (shared with js/elections.js).
@@ -13,7 +13,7 @@
   const fmt = n => n == null ? '—' : Math.round(n).toLocaleString('en-US');
   const p2 = v => v == null ? '—' : v.toFixed(2) + '%';
 
-  const YEARS = [2016, 2018, 2020, 2022, 2024, 2026];
+  const YEARS = [2000, 2004, 2008, 2012, 2016, 2018, 2020, 2022, 2024, 2026];
   const RACES = [['senate', 'Senate'], ['house', 'House'], ['governor', 'Governor'], ['president', 'President']];
   const TITLE = { senate: 'US Senate results', house: 'US House results', governor: 'Governor results', president: 'Presidential results' };
   const PARTY = { D: 'Democratic Party', R: 'Republican Party', I: 'Independent (caucuses with Democrats)', O: 'Independent / other' };
@@ -204,10 +204,11 @@
     return latest;
   }
   function renderMeta() {
-    const live = S.year === 2026, a = asOf();
-    $('#elr-meta').innerHTML = live
-      ? `<span class="elr-live">● Unofficial</span><span>${a ? 'Results as of ' + esc(a) : 'Results added as states report'} · replaced as states certify</span>`
-      : `<span class="elr-cert">✔ Certified</span><span>Final results</span>`;
+    const b = block(), live = S.year === 2026, a = asOf();
+    const open = S.race === 'president' ? 0 : b.seats.pending;
+    $('#elr-meta').innerHTML = !live ? `<span class="elr-cert">✔ Certified</span><span>Final results</span>`
+      : open ? `<span class="elr-live">● Unofficial</span><span>${a ? 'Results as of ' + esc(a) : 'Results added as states report'} · replaced as states certify</span>`
+        : `<span class="elr-cert">✔ All races called</span><span>${a ? 'Counts as of ' + esc(a) + ' · ' : ''}small changes possible until every state certifies</span>`;
     $('#elr-title').textContent = `${S.year} ${TITLE[S.race]}`;
     $('#elr-src').innerHTML = S.year === 2026 ? 'Statewide returns from news and state election sites; each race links its source' : S.race === 'house' && S.year === 2016
       ? 'From <a href="https://github.com/MEDSL/constituency-returns" target="_blank" rel="noopener">MIT Election Lab</a>' : 'From <a href="https://github.com/fivethirtyeight/election-results" target="_blank" rel="noopener">FiveThirtyEight election results</a> (certified)';
@@ -235,7 +236,9 @@
     const w = v => (v / total * 100).toFixed(3) + '%';
     const none = dN + rN === 0;
     if (none) gain = null;
-    const so = pend && gain != null ? ' so far' : '';
+    // 'so far' only while races are still uncalled; independents and faithless electors don't count
+    const live = S.race === 'president' ? 0 : (b.seats.pending || 0);
+    const so = live && gain != null ? ' so far' : '';
     const g = gain == null ? '' : gain === 0 ? '<span>No net change</span><span>No net change</span>'
       : `<span>${gain > 0 ? 'Gained' : 'Lost'} ${Math.abs(gain)} ${unit === 'seats' ? (Math.abs(gain) === 1 ? 'seat' : 'seats') : 'EV vs ' + (S.year - 4)}${so}</span><span>${gain > 0 ? 'Lost' : 'Gained'} ${Math.abs(gain)} ${unit === 'seats' ? (Math.abs(gain) === 1 ? 'seat' : 'seats') : 'EV vs ' + (S.year - 4)}${so}</span>`;
     $('#elr-tally').innerHTML = `
@@ -284,12 +287,19 @@
 
   function renderNotes() {
     const b = block(), n = [];
-    if (S.race === 'senate') n.push('Seat totals count the latest election for all 100 seats. Independents Sanders and King caucus with Democrats and are counted with them.');
-    if (S.race === 'governor') n.push('Totals count the sitting governor in all 50 states after this election, including odd-year races (VA, NJ, KY, LA, MS) and Jim Justice\'s 2017 switch to Republican.');
+    if (S.race === 'senate') n.push(`Seat totals count the latest election for all 100 seats. Independents who caucus with Democrats (${S.year < 2016 ? 'Jeffords after 2001, Lieberman after 2006, Sanders, King' : 'Sanders and King'}) are counted with them.`);
+    if (S.year === 2000 && S.race === 'senate') n.push('Jim Jeffords (VT) won in 2000 as a Republican and left the party in June 2001, so the Senate shows 50–50 right after this election.');
+    if (S.year === 2008 && S.race === 'senate') n.push('Includes Minnesota, where Al Franken was seated in July 2009 after a recount. Arlen Specter\'s switch to Democrat in April 2009 came after this election.');
+    if (S.race === 'governor') n.push('Totals count the sitting governor in all 50 states after this election, including odd-year races (VA, NJ, KY, LA, MS)'
+      + (S.year >= 2004 && S.year <= 2012 ? ' and recall elections (California 2003, Wisconsin 2012)' : '') + (S.year >= 2018 ? ' and Jim Justice\'s 2017 switch to Republican' : '') + '. Independent governors are counted on their own.');
     if (S.race === 'house') n.push('District shapes change with redistricting, so each state is shaded by its share of seats won; click a state for every district.');
-    if (S.race === 'president') n.push('Maine and Nebraska split electoral votes by congressional district. 2016 shows electoral votes as won; seven faithless electors changed the certified count to 304–227.');
+    if (S.race === 'president') n.push('Maine and Nebraska split electoral votes by congressional district.' + ({
+      2000: ' 2000 shows electoral votes as won; one DC elector cast a blank ballot, so Gore\'s certified count was 266.',
+      2004: ' 2004 shows electoral votes as won; one Minnesota elector voted for John Edwards, so Kerry\'s certified count was 251.',
+      2016: ' 2016 shows electoral votes as won; seven faithless electors changed the certified count to 304–227.' }[S.year] || ''));
     if (S.year === 2018 && S.race === 'house') n.push('NC-9 (2018) was never certified and stayed vacant until a 2019 re-run, so it counts as undecided.');
     if (S.year === 2026 && S.race === 'house' && b.seats.pending === 435) n.push('2026 district results haven\'t been loaded yet. They go in pipelines/elections/manual/2026_house.csv and appear here on the next build.');
+    if (S.year === 2026 && S.race === 'house' && !b.seats.pending) n.push('Every district is called. Louisiana\'s 5th and 6th were decided in December 12 runoffs (Firment and Miguez, both Republicans); their cards show the November first-round vote. District results were compiled from state returns and checked against the AP count.');
     if (S.year === 2026 && S.race === 'house' && b.seats.pending && b.seats.pending < 435) n.push(`${b.seats.pending} district${b.seats.pending > 1 ? 's' : ''} still pending: Louisiana's 5th and 6th go to runoffs, so they show the first-round vote and count for neither party yet. District results are unofficial, compiled from state returns, and the closest races were checked against the AP count.`);
     if (S.year === 2026 && S.race === 'senate' && b.seats.pending) n.push(`${b.seats.pending} 2026 Senate races aren't loaded yet; their seats count as pending, not for the previous holder.`);
     $('#elr-notes').innerHTML = n.map(x => `<p>${x}</p>`).join('');

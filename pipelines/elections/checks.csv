@@ -1,7 +1,15 @@
 year,state,race,dem_votes,rep_votes,source
+2000,US,president,50999897,50456002,FEC Federal Elections 2000
+2004,US,president,59028444,62040610,FEC Federal Elections 2004
+2008,US,president,69498516,59948323,FEC Federal Elections 2008
+2012,US,president,65915795,60933504,FEC Federal Elections 2012
 2016,US,president,65853514,62984828,FEC Federal Elections 2016
 2020,US,president,81283501,74223975,FEC Federal Elections 2020
 2024,US,president,75017613,77302580,FEC Federal Elections 2024 (certified)
+2000,TX,president,2433746,3799639,Texas SOS canvass
+2004,TX,president,2832704,4526917,Texas SOS canvass
+2008,TX,president,3528633,4479328,Texas SOS canvass
+2012,TX,president,3308124,4569843,Texas SOS canvass
 2016,TX,president,3877868,4685047,Texas SOS canvass
 2020,TX,president,5259126,5890347,Texas SOS canvass
 2024,TX,president,4835250,6393597,Texas SOS canvass

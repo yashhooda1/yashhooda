@@ -1,4 +1,4 @@
-/* js/elections.js — US Elections 2016–2026 dashboard (#elections).
+/* js/elections.js — US Elections 2000–2026 dashboard (#elections).
    Data: /data/elections/gold/{national,counties}.json, built by pipelines/elections/build.py.
    Map:  /data/elections/us-counties-albers-10m.json (us-atlas 3, pre-projected Albers USA).
    Libs: vendored d3 7.9 + topojson-client 3.1 (js/vendor), loaded only when the section
@@ -17,7 +17,8 @@
   const mLabel = v => v == null ? '—' : Math.abs(v) < 0.05 ? 'Even' : (v > 0 ? 'D+' : 'R+') + Math.abs(v).toFixed(1);
   const sLabel = v => v == null ? '—' : Math.abs(v) < 0.05 ? 'No change' : (v > 0 ? '→ D ' : '→ R ') + Math.abs(v).toFixed(1);
 
-  const YEARS = [2016, 2018, 2020, 2022, 2024, 2026];
+  const YEARS = [2000, 2004, 2008, 2012, 2016, 2018, 2020, 2022, 2024, 2026];
+  const SPOT = YEARS.filter(y => y >= 2016);  // Texas and Houston spotlights cover every cycle since 2016
   const RACE = { president: 'President', senate: 'US Senate', senate_special: 'US Senate (special)', governor: 'Governor', house: 'US House (all seats)' };
   const FACTORS = {
     hisp: ['Hispanic or Latino', '%'], white: ['White, non-Hispanic', '%'], black: ['Black', '%'], foreign: ['Foreign-born', '%'],
@@ -53,8 +54,8 @@
     const a = C.results[String(y)] && C.results[String(y)][f];
     return a ? { d: a[0], r: a[1], t: a[2] } : null;
   }
-  function prevYear(y) {
-    const i = YEARS.indexOf(y), j = S.cmp === 'type' ? i - 2 : i - 1;
+  function prevYear(y) {  // 'prev': the election before; 'type': the last one of the same kind (president or midterm)
+    const i = YEARS.indexOf(y), j = S.cmp === 'type' ? YEARS.slice(0, i).map(v => v % 4 === y % 4).lastIndexOf(true) : i - 1;
     return j >= 0 ? YEARS[j] : null;
   }
   function value(rec, prevRec) {
@@ -74,7 +75,7 @@
   }
   async function boot() {
     try {
-      $('#el-status').textContent = 'Loading map and 18,000 county results…';
+      $('#el-status').textContent = 'Loading map and 28,000 county results…';
       const json = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
       const [g, c, t] = await Promise.all([
         json('/data/elections/gold/national.json'),
@@ -312,7 +313,7 @@
           <td><span class="el-chip" style="--c:${r.m >= 0 ? P.poleD : P.poleR}">${mLabel(r.m)}</span></td><td>${fmt(r.t)}</td><td>${p1(r.share)}</td><td>${r.sw == null ? '—' : sLabel(r.sw).replace('→ ', '').replace('No change', '0')}</td></tr>`).join('') + '</tbody>';
   }
 
-  // ── detail: one county or state across all six elections ──
+  // ── detail: one county or state across every election ──
   function renderDetail() {
     const box = $('#el-detail');
     if (!S.state) { box.hidden = true; return; }
@@ -330,20 +331,21 @@
       ${demo ? `<div class="el-demo">${Object.entries(FACTORS).filter(([k]) => demo[k] != null).map(([k, [l, u]]) => `<span><b>${u === '$' ? '$' + fmt(demo[k]) : demo[k].toFixed(1) + '%'}</b>${esc(l)}</span>`).join('')}<em>ACS 2012–2016 estimates · population ${fmt(demo.pop)}</em></div>` : ''}`;
   }
 
-  // ── trend: margin over six elections for the current scope (one series) ──
-  function trendSeries(scopeFn) { return YEARS.map(y => { const rec = scopeFn(y); return { y, m: margin(rec), mid: G.elections.find(e => e.year === y).type === 'midterm', race: rec && rec.race }; }); }
+  // ── trend: margin over every election for the current scope (one series) ──
+  function trendSeries(scopeFn, ys = YEARS) { return ys.map(y => { const rec = scopeFn(y); return { y, m: margin(rec), mid: G.elections.find(e => e.year === y).type === 'midterm', race: rec && rec.race }; }); }
   function drawTrend(el, series, opts = {}) {
     const W = Math.max(280, el.clientWidth || 520), H = opts.h || 190, pad = { l: 46, r: 18, t: 16, b: 28 };
     const pts = series.filter(s => s.m != null);
     if (!pts.length) { el.innerHTML = '<p class="el-empty">No results to chart.</p>'; return; }
     const max = Math.max(10, Math.ceil(d3.max(pts, s => Math.abs(s.m)) / 10) * 10);
-    const x = d3.scalePoint().domain(YEARS).range([pad.l, W - pad.r]).padding(0.3), yS = d3.scaleLinear().domain([-max, max]).range([H - pad.b, pad.t]);
+    const ys = series.map(s => s.y), short = (W - pad.l - pad.r) / ys.length < 36;  // '00 style labels when crowded
+    const x = d3.scalePoint().domain(ys).range([pad.l, W - pad.r]).padding(0.3), yS = d3.scaleLinear().domain([-max, max]).range([H - pad.b, pad.t]);
     const ticks = [-max, -max / 2, 0, max / 2, max];
     const line = d3.line().x(s => x(s.y)).y(s => yS(s.m)).defined(s => s.m != null);
     const ext = pts.reduce((a, b) => Math.abs(b.m) > Math.abs(a.m) ? b : a), last = pts[pts.length - 1];
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(opts.label || 'Margin by election')}">
       ${ticks.map(t => `<line class="el-grid${t === 0 ? ' el-zero' : ''}" x1="${pad.l}" x2="${W - pad.r}" y1="${yS(t)}" y2="${yS(t)}"/><text class="el-axis" x="${pad.l - 6}" y="${yS(t) + 3.5}" text-anchor="end">${mLabel(t).replace('.0', '')}</text>`).join('')}
-      ${YEARS.map(y => `<text class="el-axis" x="${x(y)}" y="${H - 8}" text-anchor="middle">${y}</text>`).join('')}
+      ${ys.map(y => `<text class="el-axis" x="${x(y)}" y="${H - 8}" text-anchor="middle">${short ? '\u2019' + String(y).slice(2) : y}</text>`).join('')}
       <path class="el-tline" d="${line(series)}"/>
       ${pts.map(s => `<circle class="el-tpt" cx="${x(s.y)}" cy="${yS(s.m)}" r="4.5" fill="${s.mid ? 'var(--bg-card, #111)' : (s.m >= 0 ? P.poleD : P.poleR)}" stroke="${s.m >= 0 ? P.poleD : P.poleR}" stroke-width="2"/>`).join('')}
       ${[...new Set([ext, last])].map(s => `<text class="el-tlabel" x="${x(s.y)}" y="${yS(s.m) + (s.m >= 0 ? -10 : 18)}" text-anchor="middle">${mLabel(s.m)}</text>`).join('')}
@@ -358,7 +360,7 @@
   function renderTrend() {
     if (!ready) return;
     const { label } = scopeRec();
-    $('#el-trend-title').textContent = `${label}: margin, 2016–2026`;
+    $('#el-trend-title').textContent = `${label}: margin, ${YEARS[0]}–${YEARS[YEARS.length - 1]}`;
     drawTrend($('#el-trend'), trendSeries(y => { const r = scopeRec(y).rec; if (r && !r.race) r.race = G.elections.find(e => e.year === y).type === 'presidential' ? 'president' : null; return r; }), { label: label + ' margin by election' });
   }
 
@@ -418,7 +420,7 @@
     if (!ready) return;
     renderHouston();
     const tx = G.states.TX, r26 = tx.results['2026'];
-    const series = trendSeries(y => tx.results[String(y)]);
+    const series = trendSeries(y => tx.results[String(y)], SPOT);
     drawTrend($('#el-tx-trend'), series, { h: 170, label: 'Texas statewide margin by election, 2016 to 2026' });
     const hero = $('#el-tx-hero');
     if (r26) {
@@ -435,7 +437,7 @@
     const txc = counties.filter(f => f.id.startsWith('48')), [[x0, y0], [x1, y1]] = path.bounds(stateFeat['48']);
     const vb = `${x0 - 2} ${y0 - 2} ${x1 - x0 + 4} ${y1 - y0 + 4}`, mScale = d3.scaleLinear().domain([-60, -40, -20, 0, 20, 40, 60])
       .range([P.R[2], P.R[1], P.R[0], P.mid, P.D[0], P.D[1], P.D[2]]).interpolate(d3.interpolateLab).clamp(true);
-    $('#el-tx-multiples').innerHTML = YEARS.map(y => {
+    $('#el-tx-multiples').innerHTML = SPOT.map(y => {
       const sr = tx.results[String(y)], countyLevel = sr && sr.county_level !== false;
       const body = countyLevel
         ? txc.map(f => { const c = countyRec(f.id, y); return `<path d="${path(f)}" fill="${c ? mScale(margin(c)) : P.none}"/>`; }).join('')
@@ -445,7 +447,7 @@
         <figcaption><b>${y}</b> ${esc(RACE[sr && sr.race] || '')} <span style="color:${sr && margin(sr) >= 0 ? P.poleD : P.poleR}">${sr ? mLabel(margin(sr)) : '—'}</span>${countyLevel ? '' : '<small>statewide · counties pending</small>'}</figcaption></figure>`;
     }).join('');
     // biggest county shifts: latest pair of elections that both have Texas county data
-    const withCounties = YEARS.filter(y => tx.results[String(y)] && tx.results[String(y)].county_level !== false);
+    const withCounties = SPOT.filter(y => tx.results[String(y)] && tx.results[String(y)].county_level !== false);
     const b = withCounties[withCounties.length - 1], a = withCounties.includes(b - 4) ? b - 4 : withCounties[withCounties.length - 2];
     const sh = txc.map(f => { const p = countyRec(f.id, a), c = countyRec(f.id, b); return p && c ? { id: f.id, s: margin(c) - margin(p), t: c.t } : null; }).filter(Boolean).filter(x => x.t >= 20000);
     sh.sort((p, q) => q.s - p.s);
@@ -453,7 +455,7 @@
     $('#el-tx-shifts').innerHTML = `<h4>Biggest county shifts, ${a} → ${b} <small>(counties with 20,000+ votes)</small></h4>
       <div class="el-shift-cols"><div><h5 style="color:${P.poleD}">Toward Democrats</h5><ol>${sh.slice(0, 5).filter(x => x.s > 0).map(li).join('') || '<li>None</li>'}</ol></div>
       <div><h5 style="color:${P.poleR}">Toward Republicans</h5><ol>${sh.slice(-5).reverse().filter(x => x.s < 0).map(li).join('') || '<li>None</li>'}</ol></div></div>`;
-    $$('[data-tx]').forEach(btn => btn.onclick = () => { S.year = b; S.view = 'swing'; S.cmp = YEARS.indexOf(b) - YEARS.indexOf(a) === 2 ? 'type' : 'prev'; makeScale(); selectState('TX'); selectCounty(btn.dataset.tx); $('#el-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    $$('[data-tx]').forEach(btn => btn.onclick = () => { S.year = b; S.view = 'swing'; S.cmp = b - a === 4 ? 'type' : 'prev'; makeScale(); selectState('TX'); selectCounty(btn.dataset.tx); $('#el-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   }
 
   // ── Greater Houston spotlight: five counties, 2016 → 2026 ──
@@ -473,7 +475,7 @@
   }
   const houName = s => s === 'region' ? 'Houston area' : HOU.find(h => h[0] === s)[1] + ' County';
   function houShift(scope, y, back) {  // back = 1: previous election; 2: previous election of the same type
-    const i = YEARS.indexOf(y), py = YEARS[i - back];
+    const i = SPOT.indexOf(y), py = SPOT[i - back];
     const c = houRec(scope, y), p = py && houRec(scope, py);
     return c && p ? margin(c) - margin(p) : null;
   }
@@ -483,7 +485,7 @@
   }
 
   function renderHouston() {
-    const yrs = YEARS.filter(y => houRec('region', y));
+    const yrs = SPOT.filter(y => houRec('region', y));
     if (!yrs.length) { $('#el-hou').hidden = true; return; }
     if (!yrs.includes(H.year)) H.year = yrs[yrs.length - 1];
     const tx = G.states.TX, mScale = d3.scaleLinear().domain([-60, -40, -20, 0, 20, 40, 60])
@@ -497,7 +499,7 @@
     $('#el-hou-hero').innerHTML = `<div class="el-hero-k">Houston area ${y} · ${esc(RACE[rg.race] || '')}</div>
       <div class="el-hero-v" style="color:${col(margin(rg))}">${mLabel(margin(rg))}</div>
       <div class="el-hero-sub">${esc(dn)} (D) <b>${p1(pct(rg.d, rg.t))}</b> · ${esc(rn)} (R) <b>${p1(pct(rg.r, rg.t))}</b> · ${fmt(rg.t)} votes</div>
-      <div class="el-hero-sub">${s1 == null ? '' : `<b>${sLabel(s1)}</b> vs ${YEARS[YEARS.indexOf(y) - 1]}`}${s1 != null && s2 != null ? ' · ' : ''}${s2 == null ? '' : `<b>${sLabel(s2)}</b> vs ${YEARS[YEARS.indexOf(y) - 2]} <small>(same type)</small>`}</div>
+      <div class="el-hero-sub">${s1 == null ? '' : `<b>${sLabel(s1)}</b> vs ${SPOT[SPOT.indexOf(y) - 1]}`}${s1 != null && s2 != null ? ' · ' : ''}${s2 == null ? '' : `<b>${sLabel(s2)}</b> vs ${SPOT[SPOT.indexOf(y) - 2]} <small>(same type)</small>`}</div>
       <div class="el-hero-sub">${esc(dn)} carried ${won} of 5 counties · the region ran <b>${Math.abs(vsState).toFixed(1)} pts ${vsState >= 0 ? 'more Democratic' : 'more Republican'}</b> than Texas (${mLabel(margin(sr))})</div>
       <div class="el-hero-foot">${y === 2026 ? `County returns ${esc(sr.status || 'unofficial')} · as of Nov 10 · <a href="https://abcnews.com/Elections/texas-county-senate-election-results-2026" target="_blank" rel="noopener">source</a>` : 'Certified county returns'}</div>`;
 
@@ -517,10 +519,10 @@
 
     // trend + drill-down table for the chosen scope
     $('#el-hou-trend-title').textContent = `${houName(H.scope)}: margin, every election`;
-    drawTrend($('#el-hou-trend'), trendSeries(v => houRec(H.scope, v)), { h: 190, label: houName(H.scope) + ' margin by election, 2016 to 2026' });
+    drawTrend($('#el-hou-trend'), trendSeries(v => houRec(H.scope, v), SPOT), { h: 190, label: houName(H.scope) + ' margin by election, 2016 to 2026' });
     const reg = H.scope !== 'region';
     $('#el-hou-table').innerHTML = `<table class="el-dtable el-hou-dt"><thead><tr><th scope="col">Election</th><th scope="col">D %</th><th scope="col">R %</th><th scope="col">Margin</th><th scope="col">Shift vs last</th><th scope="col">Shift vs same type</th><th scope="col">Votes</th>${reg ? '<th scope="col">% of area</th>' : ''}</tr></thead><tbody>${
-      YEARS.map(v => {
+      SPOT.map(v => {
         const c = houRec(H.scope, v), a = houRec('region', v), [d_, r_] = houCands(v), sa = houShift(H.scope, v, 1), sb = houShift(H.scope, v, 2);
         const sh = s => s == null ? '—' : `<span style="color:${Math.abs(s) < .05 ? 'inherit' : col(s)}">${sLabel(s)}</span>`;
         return `<tr${v === y ? ' class="el-hou-cur"' : ''}><th scope="row">${v}<small>${esc(RACE[houRace(v)] || '—')} · ${esc(d_)} v ${esc(r_)}</small></th>
@@ -530,10 +532,10 @@
       }).join('')}</tbody></table>`;
 
     // county × election grid
-    $('#el-hou-grid').innerHTML = `<table class="el-dtable el-hou-grid"><thead><tr><th scope="col">County</th>${YEARS.map(v => `<th scope="col">${v}<small>${esc(RACE[houRace(v)] || '')}</small></th>`).join('')}<th scope="col">2016 → ${yrs[yrs.length - 1]}</th></tr></thead><tbody>${
+    $('#el-hou-grid').innerHTML = `<table class="el-dtable el-hou-grid"><thead><tr><th scope="col">County</th>${SPOT.map(v => `<th scope="col">${v}<small>${esc(RACE[houRace(v)] || '')}</small></th>`).join('')}<th scope="col">2016 → ${yrs[yrs.length - 1]}</th></tr></thead><tbody>${
       [['region', 'Houston area'], ...HOU].map(([k, l]) => {
-        const first = houRec(k, YEARS[0]), last = houRec(k, yrs[yrs.length - 1]), net = first && last ? margin(last) - margin(first) : null;
-        return `<tr${H.scope === k ? ' class="el-hou-cur"' : ''}><th scope="row"><button type="button" data-hous="${k}">${esc(l)}</button></th>${YEARS.map(v => {
+        const first = houRec(k, SPOT[0]), last = houRec(k, yrs[yrs.length - 1]), net = first && last ? margin(last) - margin(first) : null;
+        return `<tr${H.scope === k ? ' class="el-hou-cur"' : ''}><th scope="row"><button type="button" data-hous="${k}">${esc(l)}</button></th>${SPOT.map(v => {
           const c = houRec(k, v), s = houShift(k, v, 1);
           return c ? `<td style="--c:${mScale(margin(c))}"><b>${mLabel(margin(c))}</b><small>${s == null ? '&nbsp;' : sLabel(s)}</small></td>` : '<td>—</td>';
         }).join('')}<td><b style="color:${col(net)}">${sLabel(net)}</b></td></tr>`;

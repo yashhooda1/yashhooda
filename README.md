@@ -188,7 +188,7 @@ Two syntax errors found by `node --check` were fixed on the way: `api/prompt-lab
 ### ⚡ ERCOT Grid (`/#ercot`)
 - Texas grid demand, generation mix and prices joined to METAR weather from six Texas airports, with Houston as the home view; same pipeline as METAR Stream
 
-### 🗳️ US Elections 2016–2026 (`/#elections`)
+### 🗳️ US Elections 2000–2026 (`/#elections`)
 - House, Senate, governor and president results with nationwide → state → county drill-down, built on a bronze/silver/gold pipeline with a CI gate against certified totals
 
 ### ⌚ Watches + HoodaRun (`/#watches`, `/#hoodarun`)

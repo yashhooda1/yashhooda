@@ -11,6 +11,11 @@ for y in 2016 2020 2024; do
   [ -s "tonmcg/$f" ] || curl -sSfL -o "tonmcg/$f" "https://raw.githubusercontent.com/tonmcg/US_County_Level_Election_Results_08-24/master/$f"
 done
 
+# 2000-2012 presidential county returns (MIT Election Lab)
+mkdir -p county-returns
+[ -s county-returns/countypres_2000-2016.csv ] || curl -sSfL -o county-returns/countypres_2000-2016.csv \
+  "https://raw.githubusercontent.com/MEDSL/county-returns/master/countypres_2000-2016.csv"
+
 [ -s election-context-2018.csv ] || curl -sSfL -o election-context-2018.csv \
   "https://raw.githubusercontent.com/MEDSL/2018-elections-unoffical/master/election-context-2018.csv"
 

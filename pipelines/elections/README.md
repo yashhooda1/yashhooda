@@ -1,7 +1,7 @@
 # US elections pipeline
 
-Builds the data behind the **US Elections 2016–2026** dashboard (`/#elections`):
-nationwide, statewide and county results for six elections, with swing and
+Builds the data behind the **US Elections 2000–2026** dashboard (`/#elections`):
+nationwide, statewide and county results for ten elections (presidential years 2000–2012, then every cycle 2016–2026), with swing and
 demographic factors. Python 3.9+ standard library only.
 
 ```
@@ -26,30 +26,31 @@ data-refresh PR.
 ## Race by race (Senate, House, governor, president)
 
 `build_races.py` writes `data/elections/gold/races.json` for the Google-style panel at the top of
-`/#elections` (`js/elections-races.js`): every cycle 2016–2026 split into Senate / House / Governor /
+`/#elections` (`js/elections-races.js`): 2000, 2004, 2008, 2012 and every cycle 2016–2026 split into Senate / House / Governor /
 President, with post-election chamber control, seats gained and lost, key races, flips, and a full
 candidate result for every state and House district.
 
-| Race | 2016–2024 | 2026 |
+| Race | 2000–2024 | 2026 |
 |---|---|---|
 | Senate, governor, president | FiveThirtyEight `election-results` (certified; runoffs and ranked-choice final rounds) | `manual/2026_statewide.csv`, plus `manual/2026_senate_extra.csv` for races that aren't D-vs-R |
-| US House | 538 (2018–2024), MIT `constituency-returns` (2016) | `manual/2026_house.csv` (one row per candidate) |
+| US House | 538 (1998–2012 and 2018–2024), MIT `constituency-returns` (2016) | `manual/2026_house.csv` (one row per candidate) |
 | Governor holdovers | `manual/governor_holdovers.csv` for odd-year races 538 lacks (KY/MS/LA 2023, NJ/VA 2025) | |
 
 Chamber totals count the latest election for every seat (Senate classes, all 50 governors), so seats
 not up still count. A seat that is up in 2026 with no result loaded counts as **pending**, never for
 the old holder. `--check` / `--check-only` assert the known post-election totals (Senate, House,
-governors, electoral votes) for 2016–2024; the CI job runs `--check-only` on every PR.
+governors, electoral votes) for 2000–2026; the CI job runs `--check-only` on every PR.
 
 ## Sources
 
 | Election | Race used | Source |
 |---|---|---|
+| 2000–2012 | President | MEDSL `county-returns` `countypres_2000-2016.csv` (certified county totals); Kansas City MO folded into Jackson County, Bedford city VA into Bedford County, Alaska 2004 from the state canvass |
 | 2016 | President | MEDSL `election-context-2018.csv` (certified county totals); Alaska from the state canvass (`manual/statewide_overrides.csv`) |
 | 2018 | Senate → governor → House | MEDSL `2018-elections-official` precinct files; Indiana from OpenElections |
 | 2020, 2024 | President | `tonmcg/US_County_Level_Election_Results_08-24` |
 | 2022 | Senate → governor → House | MEDSL `2022-elections-official` precinct files; Indiana statewide from the state canvass |
-| 2026 | Senate → governor | `manual/2026_statewide.csv` (unofficial) + optional county files (below) |
+| 2026 | Senate → governor | `manual/2026_statewide.csv` (all races called; counts final or near-final until certified) + optional county files (below) |
 
 Demographics: ACS 2012–2016 5-year county estimates from the same MEDSL context file.
 

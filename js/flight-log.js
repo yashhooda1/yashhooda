@@ -32,6 +32,8 @@
   var HOME_AIRPORT = 'KSGR';
   // ✏️ Where I train now (Dec 2026: transferred from Above & Beyond Aviation at KEDC to KSGR).
   var CURRENT_SCHOOL = 'Anson Aviation';
+  // ✏️ Training status shown in the note. Set to '' when lessons resume.
+  var TRAINING_STATUS = 'on a break from lessons until about March 2027';
 
   // ✏️ One object per flight, newest first. `ldg: null` = not transcribed yet (shows as —).
   var FLIGHTS = [
@@ -126,7 +128,8 @@
     if (note && FLIGHTS.length) {
       note.textContent = 'Weekend flying, logged for fun. Home airport: ' + HOME_AIRPORT +
         (AIRPORTS[HOME_AIRPORT] ? ' (' + AIRPORTS[HOME_AIRPORT].split(' · ')[0] + ')' : '') +
-        ' in the Houston area' + (CURRENT_SCHOOL ? ', where I now train with ' + CURRENT_SCHOOL : '') +
+        ' in the Houston area' + (CURRENT_SCHOOL ? ', where I train with ' + CURRENT_SCHOOL : '') +
+        (TRAINING_STATUS ? ' (' + TRAINING_STATUS + ')' : '') +
         '. Last flight ' + fmtDate(FLIGHTS[0].date) + '.';
     }
   }

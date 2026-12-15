@@ -1454,6 +1454,8 @@
         .journey-label { font-family: 'Space Mono', monospace; font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.6rem; }
         .journey-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
         .journey-note { font-size: 0.72rem; color: var(--text-muted); margin: 0.75rem 0 0; opacity: 0.75; }
+        .journey-status { font-size: 0.88rem; line-height: 1.6; color: var(--text-muted); margin: 0 0 1.25rem; max-width: 68ch; padding: 0.6rem 0.85rem; border-left: 3px solid #93c5fd; border-radius: 4px; background: rgba(147, 197, 253, 0.06); }
+        .journey-status strong { color: #93c5fd; font-weight: 600; }
         .if-badge-cached { display: inline-flex; align-items: center; background: rgba(var(--fg-rgb),0.05); border: 1px solid rgba(var(--fg-rgb),0.12); color: var(--text-muted); padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.72rem; font-family: 'Space Mono', monospace; letter-spacing: 0.05em; }
         /* ── SPORTS SCORES ── */
         .sports-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
@@ -5303,10 +5305,17 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             <p class="journey-goal">
                 Aviation is a hobby, not a career track &mdash; my career is <strong>AI and data engineering</strong>.
                 I fly part-time for fun and I'm working toward a Private Pilot certificate (personal, non-commercial
-                flying) at my own pace, training out of Sugar Land Regional (KSGR) close to home in the Houston area. What the hobby gives my engineering is a steady supply of real-world data:
+                flying) at my own pace, out of Sugar Land Regional (KSGR) close to home in the Houston area. What the hobby gives my engineering is a steady supply of real-world data:
                 the <strong>METAR streaming pipeline</strong> (Kafka &rarr; Spark Structured Streaming &rarr; Delta Lake),
                 the <strong>live ADS-B flight tracker</strong>, and the <a href="#infinite-flight"><strong>Infinite Flight panel</strong></a> below
                 (a serverless API proxy with edge caching and last-known-good fallback) all started here.
+            </p>
+
+            <!-- ✏️ Training status (Dec 2026). Update or remove when lessons resume. -->
+            <p class="journey-status" id="fl-status">
+                <strong>Currently grounded.</strong> I'm on a break from flight lessons at Anson Aviation (KSGR).
+                Winter IFR weather and the shorter days since the daylight saving change haven't cooperated, so I'm
+                planning to resume lessons around March 2027.
             </p>
 
             <div class="journey-cols">
@@ -5337,7 +5346,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                             <div class="aviation-stat-label">Home Airport</div>
                         </div>
                     </div>
-                    <p class="journey-note" id="fl-note">Weekend flying, logged for fun. Home airport: KSGR (Sugar Land Regional) in the Houston area, where I now train with Anson Aviation.</p>
+                    <p class="journey-note" id="fl-note">Weekend flying, logged for fun. Home airport: KSGR (Sugar Land Regional) in the Houston area, where I train with Anson Aviation (on a break from lessons until about March 2027).</p>
                 </div>
           </div><!-- /.journey-cols -->
 

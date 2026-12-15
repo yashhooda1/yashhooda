@@ -2,6 +2,7 @@
 """US elections pipeline: bronze -> silver -> gold for the #elections dashboard.
 
 Bronze (raw, not committed; fetched by fetch_bronze.sh):
+  MEDSL/county-returns                           countypres_2000-2016.csv (presidential county returns 2000-2012)
   tonmcg/US_County_Level_Election_Results_08-24  presidential county returns 2020/2024
   MEDSL/2018-elections-official                  precinct returns (US Senate, governor, US House)
   MEDSL/2022-elections-official                  precinct returns, one zip per state
@@ -49,6 +50,8 @@ PO2FIPS = {po: f for f, (po, _) in STATES.items()}
 NAME2FIPS = {n: f for f, (_, n) in STATES.items()}
 
 ELECTIONS = [
+    {'year': 2000, 'type': 'presidential'}, {'year': 2004, 'type': 'presidential'},
+    {'year': 2008, 'type': 'presidential'}, {'year': 2012, 'type': 'presidential'},
     {'year': 2016, 'type': 'presidential'}, {'year': 2018, 'type': 'midterm'},
     {'year': 2020, 'type': 'presidential'}, {'year': 2022, 'type': 'midterm'},
     {'year': 2024, 'type': 'presidential'}, {'year': 2026, 'type': 'midterm'},
@@ -56,7 +59,7 @@ ELECTIONS = [
 GOV_OFFICES = {'GOVERNOR', 'GOVERNOR/LIEUTENANT GOVERNOR', 'GOVERNOR AND LIEUTENANT GOVERNOR', 'GOVERNOR & LIEUTENANT GOVERNOR'}
 # Alaska reports by state-house district, and Connecticut 2024 by planning region; neither maps to
 # the county shapes, so those county maps are filled with the statewide result and flagged.
-STATEWIDE_FILL = {('02', 2016), ('02', 2018), ('02', 2020), ('02', 2022), ('02', 2024), ('02', 2026), ('09', 2024)}
+STATEWIDE_FILL = {('02', 2000), ('02', 2004), ('02', 2008), ('02', 2012), ('02', 2016), ('02', 2018), ('02', 2020), ('02', 2022), ('02', 2024), ('02', 2026), ('09', 2024)}
 
 
 def num(x):
@@ -68,6 +71,9 @@ def num(x):
 
 # County FIPS changes, mapped onto the codes the map's county shapes use (us-atlas 3).
 FIPS_RENAMES = {'46113': '46102'}  # Shannon County SD -> Oglala Lakota County (2015)
+# Older county returns only: places since folded into today's counties.
+OLD_FIPS_MERGES = {'51515': '51019',  # Bedford city VA -> Bedford County (2013)
+                   '36000': '29095'}  # Kansas City MO, reported apart from its counties -> Jackson County
 
 
 def load_overrides():
@@ -100,7 +106,43 @@ def load_presidential_2016():
     return out
 
 
+def load_presidential_medsl(year):
+    """2000-2012 from MEDSL county-returns (certified county totals). Alaska reports by state-house
+    district, so it becomes one statewide row; a few statewide-only lines (Connecticut write-ins,
+    Maine overseas ballots) get a state row (xx000) so state totals stay whole."""
+    out = {}
+    with open(os.path.join(BRONZE, 'county-returns', 'countypres_2000-2016.csv'), newline='', encoding='latin-1') as f:
+        for r in csv.DictReader(f):
+            if r['year'] != str(year):
+                continue
+            st = NAME2FIPS.get(r['state'])
+            if not st:
+                continue
+            if r['FIPS'] in ('', 'NA'):
+                key, nm = st + '000', STATES[st][1]
+            elif st == '02':
+                key, nm = '02000', 'Alaska'
+            else:
+                key = str(int(float(r['FIPS']))).zfill(5)
+                key = OLD_FIPS_MERGES.get(key, FIPS_RENAMES.get(key, key))
+                nm = r['county']
+            d, rep, t = out.get(key, (0, 0, 0, nm))[:3]
+            v = num(r['candidatevotes'])
+            if r['party'] == 'democrat':
+                d += v
+            elif r['party'] == 'republican':
+                rep += v
+            t += v
+            out[key] = (d, rep, t, out[key][3] if key in out else nm)
+    for (oy, st), o in load_overrides().items():  # e.g. Alaska 2004, overstated in the source
+        if oy == year and o['race'] == 'president':
+            out[st + '000'] = (o['d'], o['r'], o['t'], STATES[st][1])
+    return {k: v for k, v in out.items() if v[2]}
+
+
 def load_presidential(year):
+    if year <= 2012:
+        return load_presidential_medsl(year)
     if year == 2016:
         return load_presidential_2016()
     path = os.path.join(BRONZE, 'tonmcg', f'{year}_US_County_Level_Presidential_Results.csv')
@@ -427,6 +469,7 @@ def main():
         'elections': ELECTIONS,
         'race_rule': 'Midterms: US Senate (regular before special), else governor, else all US House races summed. A race counts only if a Democrat and a Republican each got 15%+ statewide.',
         'sources': [
+            {'name': 'Presidential county returns 2000-2012: MIT Election Data + Science Lab county presidential returns', 'url': 'https://github.com/MEDSL/county-returns'},
             {'name': 'Presidential county returns 2020 and 2024 (tonmcg/US_County_Level_Election_Results_08-24)', 'url': 'https://github.com/tonmcg/US_County_Level_Election_Results_08-24'},
             {'name': 'MIT Election Data + Science Lab, 2018 precinct returns', 'url': 'https://github.com/MEDSL/2018-elections-official'},
             {'name': 'MIT Election Data + Science Lab, 2022 precinct returns', 'url': 'https://github.com/MEDSL/2022-elections-official'},
@@ -435,7 +478,8 @@ def main():
             {'name': '2026, other states: unofficial statewide counts as listed on each race\'s Wikipedia article (per-state link on each result; replaced as states certify)', 'url': 'https://en.wikipedia.org/wiki/2026_United_States_elections'},
         ],
         'caveats': [
-            '2026 results are unofficial until each state certifies them.',
+            '2026: every race has been called; vote counts are final or near-final and may shift slightly as states certify.',
+            '2000-2012 cover presidential elections only at county level. Kansas City, Missouri, which reported apart from its counties, is shown in Jackson County, and Bedford city, Virginia, in Bedford County.',
             'Alaska reports by state-house district, and Connecticut 2024 by planning region, so their county maps show the statewide result.',
             'Midterm totals mix race types across states, so they are not a national popular vote.',
             'Demographics are ACS 2012-2016 estimates; factor charts show association, not cause.',

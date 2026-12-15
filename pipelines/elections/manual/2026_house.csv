@@ -262,8 +262,9 @@ FL,19,false,Jim Schwartzel,R,198768,true,unofficial,2026-12-01,https://en.wikipe
 FL,19,false,Victor Arias,D,122468,false,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Florida#District_19
 FL,19,false,Seth Haskin,O,3998,false,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Florida#District_19
 FL,19,false,Alexandra Zakhvatayev,O,12,false,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Florida#District_19
-FL,20,false,Brent Andersen,R,53403,true,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Florida#District_20
-FL,20,false,Kedner Maxime,O,9599,false,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Florida#District_20
+FL,20,false,Debbie Wasserman Schultz,D,182752,true,final (AP count),2026-12-15,https://www.poliwave.com/us/live/midterms-2026/house/florida-20
+FL,20,false,Brent Andersen,R,53403,false,final (AP count),2026-12-15,https://www.poliwave.com/us/live/midterms-2026/house/florida-20
+FL,20,false,Kedner Maxime,O,9599,false,final (AP count),2026-12-15,https://www.poliwave.com/us/live/midterms-2026/house/florida-20
 FL,21,false,Brian Mast,R,184339,true,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Florida#District_21
 FL,21,false,James Martin,D,153310,false,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Florida#District_21
 FL,21,false,Alexander Cooke,O,4476,false,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Florida#District_21
@@ -687,7 +688,8 @@ NM,1,false,Melanie Stansbury,D,179880,true,unofficial,2026-12-01,https://en.wiki
 NM,1,false,Didi Okapareke,R,102788,false,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_New_Mexico#District_1
 NM,2,false,Gabe Vasquez,D,123757,true,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_New_Mexico#District_2
 NM,2,false,Greg Cunningham,R,86875,false,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_New_Mexico#District_2
-NM,3,false,Martin Zamora,R,87969,true,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_New_Mexico#District_3
+NM,3,false,Teresa Leger Fernandez,D,141512,true,final (NM Secretary of State count),2026-12-15,https://www.pollcheck.com/house/nm-3/
+NM,3,false,Martin Zamora,R,87969,false,final (NM Secretary of State count),2026-12-15,https://www.pollcheck.com/house/nm-3/
 NY,1,false,Nick LaLota,R,152546,true,unofficial (97% reporting),2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_New_York#District_1
 NY,1,false,Chris Gallant,D,145869,false,unofficial (97% reporting),2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_New_York#District_1
 NY,2,false,Andrew Garbarino,R,128184,true,unofficial (97% reporting),2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_New_York#District_2
@@ -1104,7 +1106,9 @@ WA,1,false,Suzan DelBene,D,199779,true,unofficial,2026-12-01,https://en.wikipedi
 WA,1,false,Mary Silva,R,95216,false,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Washington#District_1
 WA,2,false,Rick Larsen,D,232344,true,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Washington#District_2
 WA,2,false,Edwin H. Feller,R,115537,false,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Washington#District_2
-WA,3,false,John Braun,R,161207,true,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Washington#District_3
+WA,3,false,Marie Gluesenkamp Perez,D,190680,true,final,2026-12-15,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Washington#District_3
+WA,3,false,John Braun,R,161207,false,final,2026-12-15,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Washington#District_3
+WA,3,false,Write-in,O,3311,false,final,2026-12-15,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Washington#District_3
 WA,4,false,Amanda McKinney,R,131334,true,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Washington#District_4
 WA,4,false,John Duresky,D,113521,false,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Washington#District_4
 WA,5,false,Michael Baumgartner,R,173026,true,unofficial,2026-12-01,https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections_in_Washington#District_5
@@ -1158,22 +1162,22 @@ ME,2,false,Paul LePage,R,170419,true,certified (AP count); ranked-choice: LePage
 ME,2,false,Matthew Dunlap,D,164889,false,certified (AP count); ranked-choice: LePage 170890 vs Dunlap 165432 final round,2026-12-01,https://www.maine.gov/sos/cec/elec/
 ME,2,false,Write-ins,O,125,false,certified (AP count); ranked-choice: LePage 170890 vs Dunlap 165432 final round,2026-12-01,https://www.maine.gov/sos/cec/elec/
 FL,10,false,Maxwell Alejandro Frost,D,0,true,unopposed (not on ballot under Florida law),2026-12-01,https://dos.fl.gov/elections/
-LA,5,false,Patricia Moore,D,40786,false,"runoff pending: Moore vs Firment (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,5,false,Gabe Firment,R,39126,false,"runoff pending: Moore vs Firment (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,5,false,Misti Cordell,R,33371,false,"runoff pending: Moore vs Firment (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,5,false,Michael Echols,R,32905,false,"runoff pending: Moore vs Firment (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,5,false,Stewart Cathey Jr.,R,28168,false,"runoff pending: Moore vs Firment (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,5,false,Antonio Wilson,D,27373,false,"runoff pending: Moore vs Firment (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,5,false,Dan McKay,D,16051,false,"runoff pending: Moore vs Firment (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,5,false,Austin Magee,R,7910,false,"runoff pending: Moore vs Firment (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,5,false,Oscar Dantzler,R,2233,false,"runoff pending: Moore vs Firment (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,6,false,Chauna Banks,D,51004,false,"runoff pending: Banks vs Miguez (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,6,false,Blake Miguez,R,50376,false,"runoff pending: Banks vs Miguez (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,6,false,Rick Edmonds,R,49420,false,"runoff pending: Banks vs Miguez (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,6,false,Lindsay Garcia,D,33632,false,"runoff pending: Banks vs Miguez (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,6,false,Stephen Wagley,R,28239,false,"runoff pending: Banks vs Miguez (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,6,false,Patrick Forbes,D,23869,false,"runoff pending: Banks vs Miguez (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,6,false,Larry Davis III,R,11388,false,"runoff pending: Banks vs Miguez (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,6,false,Monique Appeaning,R,8139,false,"runoff pending: Banks vs Miguez (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,6,false,Rufus Craig,O,3478,false,"runoff pending: Banks vs Miguez (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
-LA,6,false,Michael Mebruer,R,3167,false,"runoff pending: Banks vs Miguez (Nov 3 first round, AP count)",2026-12-01,https://www.sos.la.gov/ElectionsAndVoting/
+LA,5,false,Patricia Moore,D,40786,false,"Firment won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,5,false,Gabe Firment,R,39126,true,"Firment won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,5,false,Misti Cordell,R,33371,false,"Firment won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,5,false,Michael Echols,R,32905,false,"Firment won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,5,false,Stewart Cathey Jr.,R,28168,false,"Firment won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,5,false,Antonio Wilson,D,27373,false,"Firment won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,5,false,Dan McKay,D,16051,false,"Firment won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,5,false,Austin Magee,R,7910,false,"Firment won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,5,false,Oscar Dantzler,R,2233,false,"Firment won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,6,false,Chauna Banks,D,51004,false,"Miguez won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,6,false,Blake Miguez,R,50376,true,"Miguez won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,6,false,Rick Edmonds,R,49420,false,"Miguez won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,6,false,Lindsay Garcia,D,33632,false,"Miguez won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,6,false,Stephen Wagley,R,28239,false,"Miguez won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,6,false,Patrick Forbes,D,23869,false,"Miguez won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,6,false,Larry Davis III,R,11388,false,"Miguez won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,6,false,Monique Appeaning,R,8139,false,"Miguez won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,6,false,Rufus Craig,O,3478,false,"Miguez won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/
+LA,6,false,Michael Mebruer,R,3167,false,"Miguez won the Dec 12 runoff (AP call); first-round votes shown",2026-12-15,https://www.cbsnews.com/news/louisiana-house-runoffs-republicans-win-midterm-seats/

@@ -882,13 +882,13 @@ Race Time by Temperature is the inverse problem, and the one worth explaining. G
 
 Tech: vanilla JavaScript, no build step, no dependencies, scoped CSS, Vercel serverless function, Upstash Redis cache, NOAA METAR feed.
 
-13. 🗳️ US Elections 2016–2026 — County-Level Drill-Down (Nov 2026)
-A nonpartisan elections dashboard covering six elections (2016, 2020, 2024 presidential; 2018, 2022, 2026 midterms) for all 50 states and DC and 3,100+ counties. Live at yashhooda.ai/#elections.
+13. 🗳️ US Elections 2000–2026 — County-Level Drill-Down (Nov 2026; 2000–2012 added Dec 2026)
+A nonpartisan elections dashboard covering ten elections (2000, 2004, 2008, 2012, 2016, 2020, 2024 presidential; 2018, 2022, 2026 midterms) for all 50 states and DC and 3,100+ counties. Live at yashhooda.ai/#elections.
 The pipeline is a stdlib-Python medallion build. Bronze is raw MIT Election Data + Science Lab precinct returns, certified 2016 county totals, 2020/2024 county returns, OpenElections, and hand-entered 2026 statewide results with source URLs. Silver normalizes everything to county FIPS. Gold is compact JSON the page draws with vendored D3.
 Midterm rule: per state, US Senate, else governor, else all US House races summed.
 The interesting part is the cleaning. Some states report a precinct's TOTAL row and its early/election-day/mail breakdown, which double-counts. Fusion-party lines (NY Conservative, Working Families) undercounted New York's 2022 Republican Senate vote by 20% until credited to the major-party candidate. The common 2016 county file is an election-night scrape about 2 million votes short in slow-counting western states, so 2016 uses certified totals. Undervote/overvote rows and a few mislabeled parties are dropped or corrected.
-A CI gate (GitHub Actions) checks the gold totals against 24 certified statewide and national results within ±1.5%; most match within 0.1%.
-Features: election picker, margin or swing view, nationwide state and county maps, click-to-drill state → county, a county's full six-election history with ACS demographics, a sortable table twin, a "potential factors" scatter (county margin or swing vs Hispanic share, education, income, rural share, age; association, not cause), and a Texas 2016 → 2026 spotlight. Texas went from Trump R+13.7 in 2024 to Talarico D+12.1 in the 2026 Senate race (unofficial). 2026 is statewide-only until certified county files are added.
+A CI gate (GitHub Actions) checks the gold totals against 32 certified statewide and national results within ±1.5%; most match within 0.1%.
+Features: election picker, margin or swing view, nationwide state and county maps, click-to-drill state → county, a county's full election history with ACS demographics, a sortable table twin, a "potential factors" scatter (county margin or swing vs Hispanic share, education, income, rural share, age; association, not cause), and a Texas 2016 → 2026 spotlight. Texas went from Trump R+13.7 in 2024 to Talarico D+12.1 in the 2026 Senate race (unofficial). 2026 is statewide-only until certified county files are added.
 When discussing it, stay neutral: describe the data and the engineering, not a political view.
 GitHub: https://github.com/yashhooda1/yashhooda/tree/main/pipelines/elections
 
@@ -996,7 +996,7 @@ WEBSITE FEATURES — INVENTORY
 - ✈️ Flight Tracker: live flights on an interactive Leaflet map; flight cards with altitude/speed/heading; auto-refresh.
 - 🏃 Live Training Feed + Strava Intelligence: last 30 activities with route maps; CTL/ATL/Form, mileage chart, pace zones, Riegel race predictions, AI Coach insights.
 - 🌡️ Climate / 🌀 Hurricanes / 🌊 Rising Seas / 🖥️ Data Centers dashboards.
-- 🗳️ US Elections 2016–2026: nationwide, statewide and county drill-down maps, swing, demographic factors, Texas spotlight (yashhooda.ai/#elections).
+- 🗳️ US Elections 2000–2026: nationwide, statewide and county drill-down maps, swing, demographic factors, Texas spotlight (yashhooda.ai/#elections).
 - 🌤️ Weather widget: live local weather for the visitor (Open-Meteo).
 - 🔍 Network Analyzer; ❄️ Snow & 🏔️ Hike photo albums.
 - 🤖 AI Chatbot: RAG (Upstash Vector), memory (Upstash Redis, 30 days), voice in/out, page-control commands, chat history.

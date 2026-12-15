@@ -6353,21 +6353,21 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
         </p>
     </section>
 
-    <!-- ═══ US ELECTIONS 2016–2026 — county drill-down (pipelines/elections/, data/elections/, js/elections.js, css/elections.css) ═══ -->
+    <!-- ═══ US ELECTIONS 2000–2026 — county drill-down (pipelines/elections/, data/elections/, js/elections.js, css/elections.css) ═══ -->
     <section id="elections">
-        <h2>🗳️ US Elections 2016–2026 — Nationwide, Statewide &amp; County Drill-Down</h2>
+        <h2>🗳️ US Elections 2000–2026 — Nationwide, Statewide &amp; County Drill-Down</h2>
         <p class="el-lede">
-            Six elections, 3,100+ counties, one pipeline. Raw precinct and county returns (MIT Election Lab, OpenElections, state canvasses)
+            Ten elections, 3,100+ counties, one pipeline. Raw precinct and county returns (MIT Election Lab, OpenElections, state canvasses)
             land in a <strong>bronze</strong> layer, get normalized to county FIPS with fusion-party lines credited to the right candidate and
             duplicate vote-mode rows removed (<strong>silver</strong>), then roll up into compact <strong>gold</strong> JSON this page draws.
-            A CI gate checks the gold totals against 24 certified statewide and national results before anything ships.
+            A CI gate checks the gold totals against 32 certified statewide and national results before anything ships.
             Pick an election, click a state to drill into its counties, click a county for its full history.
         </p>
 
         <!-- Race-by-race results (js/elections-races.js, data/elections/gold/races.json from pipelines/elections/build_races.py) -->
         <div class="el-races" id="el-races">
             <h3 class="elr-h">Results by race · Senate, House, Governor &amp; President</h3>
-            <p class="el-sub">Every federal and governor race from 2016 to 2026: chamber control, seats gained and lost, key races and a full result for every state and district.</p>
+            <p class="el-sub">Every federal and governor race in 2000, 2004, 2008, 2012 and every cycle from 2016 to 2026: chamber control, seats gained and lost, key races and a full result for every state and district.</p>
             <div class="elr-head">
                 <div class="el-years" id="elr-years" role="group" aria-label="Election year"></div>
                 <div class="elr-tabs" id="elr-tabs" role="tablist" aria-label="Race"></div>
@@ -6389,7 +6389,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 <div class="el-card">
                     <h3 id="elr-table-title">All races</h3>
                     <div class="el-table-wrap"><table class="el-table elr-table" id="elr-table"></table></div>
-                    <p class="el-hint">Click a column to sort, a row for the full result. Certified results from FiveThirtyEight's election-results data (2016 House from the MIT Election Lab); 2026 is unofficial.</p>
+                    <p class="el-hint">Click a column to sort, a row for the full result. Certified results from FiveThirtyEight's election-results data (2016 House from the MIT Election Lab); every 2026 race is called, and counts may shift slightly until each state certifies.</p>
                 </div>
             </div>
         </div>
@@ -6427,7 +6427,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 <div class="el-side">
                     <div class="el-card el-detail" id="el-detail" hidden></div>
                     <div class="el-card">
-                        <h3 id="el-trend-title">Margin, 2016–2026</h3>
+                        <h3 id="el-trend-title">Margin, 2000–2026</h3>
                         <div id="el-trend" class="el-trend"></div>
                         <p class="el-hint">● president &nbsp;○ midterm (the race differs by state). Margin = (D − R) ÷ all votes.</p>
                     </div>
@@ -6490,10 +6490,11 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 <ul>
                     <li><b>Midterm race rule:</b> per state, the US Senate race (regular before special), else governor, else every US House race summed. A race counts only if a Democrat and a Republican each won 15%+ statewide, so VT/ME 2018 (independent senators) and CA 2018 (D vs D) fall through to governor.</li>
                     <li><b>Cleaning:</b> undervotes/overvotes and "ballots cast" rows are dropped; a candidate's TOTAL row is dropped when the same precinct also reports early/election-day/mail; fusion lines (NY Conservative, Working Families…) go to the candidate's major party; Indiana 2018 comes from OpenElections because the MIT file is missing it; a few mislabelled parties are corrected by hand and listed in <code>build.py</code>.</li>
+                    <li><b>2000–2012</b> are presidential years only, from the MIT Election Lab's county presidential returns. Kansas City, Missouri, reported apart from its counties, is shown in Jackson County; Bedford city, Virginia, in Bedford County; Alaska 2004 uses the state's certified total because the county file overstates it.</li>
                     <li><b>Geography:</b> Alaska reports by state-house district and Connecticut 2024 by planning region, so their county maps show the statewide result. Indiana 2022 county data is partial; its statewide total comes from the state canvass.</li>
-                    <li><b>2026 is unofficial.</b> Texas statewide results are loaded (Senate as of Nov 8, governor as of Nov 6); county files are added as states certify. The Greater Houston spotlight uses unofficial 2026 US Senate returns for its five counties (<a href="https://abcnews.com/Elections/texas-county-senate-election-results-2026" target="_blank" rel="noopener">ABC News</a>, Nov 10, about 99% counted; third-party and write-in votes from the county reports); the rest of Texas stays statewide until county results are certified.</li>
+                    <li><b>2026 counts are not all certified yet.</b> Texas statewide results are loaded (Senate as of Nov 8, governor as of Nov 6); county files are added as states certify. The Greater Houston spotlight uses unofficial 2026 US Senate returns for its five counties (<a href="https://abcnews.com/Elections/texas-county-senate-election-results-2026" target="_blank" rel="noopener">ABC News</a>, Nov 10, about 99% counted; third-party and write-in votes from the county reports); the rest of Texas stays statewide until county results are certified.</li>
                     <li><b>Factors</b> use ACS 2012–2016 county estimates and show association, not cause.</li>
-                    <li><b>Sources:</b> <a href="https://github.com/MEDSL/2018-elections-official" target="_blank" rel="noopener">MIT Election Lab 2018</a> · <a href="https://github.com/MEDSL/2022-elections-official" target="_blank" rel="noopener">MIT Election Lab 2022</a> · <a href="https://github.com/MEDSL/2018-elections-unoffical" target="_blank" rel="noopener">MIT county context (certified 2016 + ACS)</a> · <a href="https://github.com/tonmcg/US_County_Level_Election_Results_08-24" target="_blank" rel="noopener">2020/2024 county returns</a> · <a href="https://github.com/openelections/openelections-data-in" target="_blank" rel="noopener">OpenElections Indiana</a> · <a href="https://electionresults.sos.state.tx.us/results.html" target="_blank" rel="noopener">Texas SOS</a> · map shapes from us-atlas.</li>
+                    <li><b>Sources:</b> <a href="https://github.com/MEDSL/county-returns" target="_blank" rel="noopener">MIT Election Lab county presidential returns (2000–2012)</a> · <a href="https://github.com/MEDSL/2018-elections-official" target="_blank" rel="noopener">MIT Election Lab 2018</a> · <a href="https://github.com/MEDSL/2022-elections-official" target="_blank" rel="noopener">MIT Election Lab 2022</a> · <a href="https://github.com/MEDSL/2018-elections-unoffical" target="_blank" rel="noopener">MIT county context (certified 2016 + ACS)</a> · <a href="https://github.com/tonmcg/US_County_Level_Election_Results_08-24" target="_blank" rel="noopener">2020/2024 county returns</a> · <a href="https://github.com/openelections/openelections-data-in" target="_blank" rel="noopener">OpenElections Indiana</a> · <a href="https://electionresults.sos.state.tx.us/results.html" target="_blank" rel="noopener">Texas SOS</a> · map shapes from us-atlas.</li>
                 </ul>
                 <div class="el-links">
                     <a class="project-btn" href="https://github.com/yashhooda1/yashhooda/tree/main/pipelines/elections" target="_blank" rel="noopener">📂 Pipeline</a>

@@ -99,6 +99,11 @@
       ? "Logbook from the Infinite Flight Live API. Replays use the position track recorded during each flight."
       : "Flights recorded by this site while they were in the air.";
 
+    // A flight still in the air keeps growing: reload its replay (if it isn't being watched)
+    // so the replay keeps up with the live panel.
+    var sel = selectedId && flights.find(function (f) { return f.replayId === selectedId; });
+    if (sel && (sel.inProgress || meta.inProgress) && !playing && cur === 0) loadReplay(selectedId, false);
+
     // Pre-load the newest replayable flight (paused) so the replay panel is never empty.
     if (!selectedId) {
       var first = flights.find(function (f) { return f.replayId; });
@@ -150,6 +155,22 @@
     return { i: i, lat: lat, lon: lon, alt: alt, gs: gs, trk: trk, vs: vs, dist: CUM[i] + (CUM[i + 1] != null ? (CUM[i + 1] - CUM[i]) * f : 0) };
   }
 
+  /* ------------------------------------------------ airport markers */
+
+  // Origin at the first fix, destination at the last — except while the flight is still
+  // in the air, when the last fix is just where the plane is now. Then the destination
+  // goes at the real airport (sent as destinationPos), or is left off.
+  function aptPoints() {
+    var a = S[0], b = S[S.length - 1], out = [];
+    out.push({ ll: [a[1], a[2]], name: meta.origin ? apt(meta.origin, meta.originCity) : null });
+    var d = meta.inProgress ? meta.destinationPos : [b[1], b[2]];
+    if (d && d[0] != null && d[1] != null) {
+      out.push({ ll: [d[0], d[1]], name: meta.destination ? apt(meta.destination, meta.destinationCity) : null,
+        same: meta.origin && meta.origin === meta.destination });
+    }
+    return out;
+  }
+
   /* ------------------------------------------------ map: Leaflet */
 
   function planeIcon() {
@@ -171,17 +192,17 @@
     mapLayers.push(L.polyline(all, { color: "#7d8894", weight: 1.5, dashArray: "5 6", opacity: 0.8 }).addTo(map));
     flownLine = L.polyline([], { color: "#ffb020", weight: 3, opacity: 0.95, lineJoin: "round" }).addTo(map);
     mapLayers.push(flownLine);
-    [["origin", S[0]], ["destination", S[S.length - 1]]].forEach(function (p) {
-      var name = meta[p[0]] ? apt(meta[p[0]], meta[p[0] + "City"]) : null;
-      var c = L.circleMarker([p[1][1], p[1][2]], { radius: 4.5, color: "#e6ebf0", fillColor: "#e6ebf0", fillOpacity: 1, weight: 1 });
-      if (name) c.bindTooltip(esc(name), { permanent: true, direction: "top", className: "if-tip" });
+    var apts = aptPoints();
+    apts.forEach(function (p) {
+      var c = L.circleMarker(p.ll, { radius: 4.5, color: "#e6ebf0", fillColor: "#e6ebf0", fillOpacity: 1, weight: 1 });
+      if (p.name && !p.same) c.bindTooltip(esc(p.name), { permanent: true, direction: "top", className: "if-tip" });
       mapLayers.push(c.addTo(map));
     });
     planeMk = L.marker(all[0], { icon: planeIcon(), zIndexOffset: 1000 })
       .bindTooltip("", { permanent: true, direction: "right", offset: [14, 0], className: "ifr-label" })
       .addTo(map);
     mapLayers.push(planeMk);
-    map.fitBounds(all, { padding: [30, 30] });
+    map.fitBounds(all.concat(apts.map(function (p) { return p.ll; })), { padding: [30, 30] });
     setTimeout(function () { if (map) map.invalidateSize(); }, 0);
   }
 
@@ -190,7 +211,9 @@
   function buildSvg(el) {
     if (map) { map.remove(); map = null; mapLayers = []; }
     var W = 800, H = 420, PAD = 30;
-    var lats = S.map(function (s) { return s[1]; }), lons = S.map(function (s) { return s[2]; });
+    var apts = aptPoints();
+    var lats = S.map(function (s) { return s[1]; }).concat(apts.map(function (p) { return p.ll[0]; }));
+    var lons = S.map(function (s) { return s[2]; }).concat(apts.map(function (p) { return p.ll[1]; }));
     var minLat = Math.min.apply(null, lats), maxLat = Math.max.apply(null, lats);
     var minLon = Math.min.apply(null, lons), maxLon = Math.max.apply(null, lons);
     var latSpan = Math.max(maxLat - minLat, 0.1), lonSpan = Math.max(maxLon - minLon, 0.1);
@@ -207,17 +230,16 @@
       g += '<line x1="' + (W / 6) * k + '" y1="0" x2="' + (W / 6) * k + '" y2="' + H + '" stroke="#1a2027"/>';
       g += '<line x1="0" y1="' + (H / 5) * k + '" x2="' + W + '" y2="' + (H / 5) * k + '" stroke="#1a2027"/>';
     }
-    function aptMark(s, name) {
-      if (!name) return "";
-      var x = svgProj.x(s[2]), y = svgProj.y(s[1]);
+    function aptMark(p) {
+      if (!p || !p.name || p.same) return "";
+      var name = p.name, x = svgProj.x(p.ll[1]), y = svgProj.y(p.ll[0]);
       return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5" fill="#e6ebf0"/>' +
         '<text x="' + (x + 8).toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" fill="#e6ebf0" font-family="Space Mono, monospace" font-size="14">' + esc(name) + "</text>";
     }
     el.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flight replay map">' + g +
       '<polyline points="' + pts + '" fill="none" stroke="#7d8894" stroke-width="1.5" stroke-dasharray="5 6"/>' +
       '<polyline id="ifr-svg-flown" fill="none" stroke="#ffb020" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
-      aptMark(S[0], meta.origin && apt(meta.origin, meta.originCity)) +
-      aptMark(S[S.length - 1], meta.origin === meta.destination || !meta.destination ? null : apt(meta.destination, meta.destinationCity)) +
+      aptMark(apts[0]) + aptMark(apts[1]) +
       '<g id="ifr-svg-plane">' + PLANE.replace("<path", '<path transform="scale(1.4)"') + "</g></svg>";
     svgFlown = el.querySelector("#ifr-svg-flown");
     svgPlane = el.querySelector("#ifr-svg-plane");
@@ -457,7 +479,7 @@
 
   function start() {
     loadLog();
-    setInterval(function () { if (!document.hidden) loadLog(); }, 5 * 60 * 1000);
+    setInterval(function () { if (!document.hidden) loadLog(); }, 60 * 1000);
   }
   if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(function (entries) {

@@ -634,6 +634,58 @@ async function handleLogbook(res) {
   });
 }
 
+// Pull the Live API's full route for a flight (at most every 30s) into its stored replay.
+async function pullRoute(id, cur, meta, samples) {
+  if (!IF_KEY || !(await redis(["SET", `if:rr:${id}`, "1", "NX", "EX", "30"]))) return { meta, samples };
+  try {
+    const pts = await ifGet(`/flight/${id}/route`);
+    const fresh = (pts || [])
+      .map((p) => toSample(p.date, p.latitude, p.longitude, p.altitude, p.groundSpeed, p.track))
+      .filter(Boolean);
+    if (fresh.length) {
+      meta = await storeReplay(id, meta || { id, callsign: cur.callsign, aircraft: cur.aircraft,
+        server: cur.server, origin: cur.origin && cur.origin.icao,
+        destination: cur.destination && cur.destination.icao, startedAt: cur.startedAt }, fresh) || meta;
+      samples = await rGet(KEY_REPLAY + id) || samples;
+    }
+  } catch { /* keep what's stored */ }
+  return { meta, samples };
+}
+
+// The last-flight card is a snapshot from the last time someone had the page open while
+// flying, so it can stop mid-route. Once the flight is gone from the server, finish it
+// from the recorded replay: the full track to the gate, final position, time and distance.
+async function finishLast(last) {
+  if (!last || !last.flightId || last.mode === "offline" || last.endedAt) return last;
+  let samples = await rGet(KEY_REPLAY + last.flightId);
+  const meta = await hGetMeta(last.flightId);
+  ({ samples } = await pullRoute(last.flightId, last, meta, samples));
+  samples = dropSpikes(samples || [], sampleLL);
+  if (samples.length < 2) return last;
+  const sum = summarize(samples);
+  const end = samples[samples.length - 1];
+  const here = { lat: end[1], lon: end[2] };
+  const dest = last.destination;
+  const remaining = dest && dest.lat != null ? Math.round(nm(here, dest)) : null;
+  const total = last.distanceNm && last.distanceNm.total;
+  const done = {
+    ...last,
+    position: { lat: end[1], lon: end[2], altitudeFt: end[3], groundSpeedKts: end[4],
+      verticalSpeedFpm: 0, headingDeg: end[5], trackDeg: end[5] },
+    track: samples.map((s) => [s[1], s[2]]),
+    durationSec: last.startedAt
+      ? Math.max(0, Math.round((end[0] - Date.parse(last.startedAt)) / 1000)) : sum.durationSec,
+    etaSec: null,
+    distanceNm: { flown: sum.distanceNm, total: total ?? sum.distanceNm, remaining },
+    progressPct: total > 0 && remaining != null
+      ? Math.round(Math.max(0, Math.min(100, ((total - remaining) / total) * 100))) : 100,
+    updatedAt: sum.endedAt,
+    endedAt: sum.endedAt,
+  };
+  await rSet(KEY_LAST, done, 60 * 60 * 24 * 60);
+  return done;
+}
+
 async function handleReplay(res, id) {
   if (!/^[\w-]{1,80}$/.test(id || "")) return res.status(400).json({ error: "Bad flight id." });
   let samples = await rGet(KEY_REPLAY + id);
@@ -649,20 +701,7 @@ async function handleReplay(res, id) {
   let cur = [live, last].find((p) => p && p.flightId === id) || null;
   const airborne = !!(live && live.status === "live" && live.flightId === id);
   if (cur && !airborne && meta && meta.endedAt && Date.now() - Date.parse(meta.endedAt) > 6 * 3600 * 1000) cur = null;  // long landed
-  if (cur && IF_KEY && (await redis(["SET", `if:rr:${id}`, "1", "NX", "EX", "30"]))) {
-    try {
-      const pts = await ifGet(`/flight/${id}/route`);
-      const fresh = (pts || [])
-        .map((p) => toSample(p.date, p.latitude, p.longitude, p.altitude, p.groundSpeed, p.track))
-        .filter(Boolean);
-      if (fresh.length) {
-        meta = await storeReplay(id, meta || { id, callsign: cur.callsign, aircraft: cur.aircraft,
-          server: cur.server, origin: cur.origin && cur.origin.icao,
-          destination: cur.destination && cur.destination.icao, startedAt: cur.startedAt }, fresh) || meta;
-        samples = await rGet(KEY_REPLAY + id) || samples;
-      }
-    } catch { /* keep what's stored */ }
-  }
+  if (cur) ({ meta, samples } = await pullRoute(id, cur, meta, samples));
   if (!samples || samples.length < 2) {
     return res.status(404).json({ error: "No recorded track for this flight." });
   }
@@ -827,7 +866,8 @@ export default async function handler(req, res) {
 
     // Not airborne online. Show whichever record is newer: the last live flight
     // or a manually logged offline flight.
-    const [last, manual] = await Promise.all([rGet(KEY_LAST), rGet(KEY_MANUAL)]);
+    let [last, manual] = await Promise.all([rGet(KEY_LAST), rGet(KEY_MANUAL)]);
+    last = await finishLast(last).catch(() => last);
     const newest =
       last && manual
         ? new Date(manual.updatedAt) > new Date(last.updatedAt)

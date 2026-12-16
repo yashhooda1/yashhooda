@@ -104,6 +104,36 @@ function pathNm(points) {
   return total;
 }
 
+// The Live API's route history now and then carries one stray fix hundreds of miles
+// off the real path (e.g. a point over Georgia on a KIAH-KLAX flight), which drew a
+// line across the map and inflated the distance flown. Drop any fix the aircraft could
+// only reach at an impossible ground speed. `get` maps an item to { lat, lon, ms }.
+const MAX_GS_KT = 1200;
+function impliedKt(a, b) {
+  const hours = Math.max(Math.abs(b.ms - a.ms), 1000) / 3600000;
+  return nm(a, b) / hours;
+}
+function dropSpikes(items, get) {
+  if (!items || items.length < 3) return items || [];
+  const pts = items.map(get);
+  const out = [];
+  let prev = null;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], next = pts[i + 1];
+    const badNext = next ? impliedKt(p, next) > MAX_GS_KT : false;
+    if (prev) {
+      // isolated jump away from the path and back again (or a bad final fix)
+      if (impliedKt(prev, p) > MAX_GS_KT && (badNext || !next)) continue;
+    } else if (badNext && pts[i + 2] && impliedKt(next, pts[i + 2]) <= MAX_GS_KT) {
+      continue; // bad first fix
+    }
+    out.push(items[i]);
+    prev = p;
+  }
+  return out;
+}
+const sampleLL = (s) => ({ lat: s[1], lon: s[2], ms: s[0] });
+
 /* -------------------------------------------------------- flight plan */
 
 // flightPlanItems is a tree: SIDs/STARs/airways carry `children`.
@@ -214,7 +244,7 @@ async function buildLivePayload(session, flight) {
   const leaves = flattenPlan(planRaw?.flightPlanItems);
   const { origin, dest } = endpointsFrom(leaves);
 
-  const track = (routeRaw || [])
+  const track = dropSpikes((routeRaw || [])
     .filter((p) => p.latitude != null && p.longitude != null)
     .map((p) => ({
       lat: p.latitude,
@@ -223,7 +253,7 @@ async function buildLivePayload(session, flight) {
       gs: p.groundSpeed,
       trk: p.track,
       t: p.date,
-    }));
+    })), (p) => ({ lat: p.lat, lon: p.lon, ms: Date.parse(p.t) }));
 
   // Start time: first route sample if available, otherwise the first moment
   // this endpoint ever saw the flight (Casual server has no route history).
@@ -328,7 +358,7 @@ function toSample(t, lat, lon, alt, gs, trk) {
 function mergeSamples(a, b) {
   const byT = new Map();
   for (const s of [...(a || []), ...(b || [])]) if (s && s[0]) byT.set(s[0], s);
-  let out = [...byT.values()].sort((x, y) => x[0] - y[0]);
+  let out = dropSpikes([...byT.values()].sort((x, y) => x[0] - y[0]), sampleLL);
   while (out.length > MAX_SAMPLES) out = out.filter((_, i) => i % 2 === 0 || i === out.length - 1);
   return out;
 }
@@ -366,10 +396,13 @@ async function hAllMeta() {
 }
 
 async function storeReplay(id, meta, samples) {
-  const merged = mergeSamples(await rGet(KEY_REPLAY + id), samples);
+  const stored = await rGet(KEY_REPLAY + id);
+  const merged = mergeSamples(stored, samples);
   const prev = await hGetMeta(id);
-  if (prev && prev.count >= merged.length) return prev;   // nothing new
-  const full = { ...(prev || {}), ...meta, ...summarize(merged) };
+  const sum = summarize(merged);
+  if (prev && prev.count === sum.count && prev.endedAt === sum.endedAt) return prev;   // nothing new
+  if (!stored && prev && prev.count > sum.count) return prev;   // stored track unreadable — don't shrink it
+  const full = { ...(prev || {}), ...meta, ...sum };
   await rSet(KEY_REPLAY + id, merged, REPLAY_TTL);
   await redis(["HSET", KEY_REPLAYS, id, JSON.stringify(full)]);
   await redis(["DEL", KEY_LOGBOOK]);
@@ -588,11 +621,15 @@ async function handleLogbook(res) {
     payload = await buildLogbook();
     await rSet(KEY_LOGBOOK, payload, 300);
   }
+  // The IF logbook lists the flight that's still in the air as a finished one.
+  const live = await rGet(KEY_LIVE);
+  const liveId = live && live.status === "live" ? live.flightId : null;
   res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
   return res.status(200).json({
     ...payload,
     flights: (payload.flights || []).map((f) => ({
       ...f, originCity: cityOf(f.origin), destinationCity: cityOf(f.destination),
+      inProgress: !!(f.inProgress || (liveId && (f.id === liveId || f.replayId === liveId))),
     })),
   });
 }
@@ -605,16 +642,53 @@ async function handleReplay(res, id) {
     meta = await fetchRemoteReplay({ id }) || meta;
     samples = await rGet(KEY_REPLAY + id);
   }
+  // The newest online flight may still be in the air. Its stored track only grows while
+  // someone has the live panel open, so pull the Live API route (at most every 30s)
+  // before answering — otherwise the replay stops wherever the last visitor left it.
+  const [live, last] = await Promise.all([rGet(KEY_LIVE), rGet(KEY_LAST)]);
+  let cur = [live, last].find((p) => p && p.flightId === id) || null;
+  const airborne = !!(live && live.status === "live" && live.flightId === id);
+  if (cur && !airborne && meta && meta.endedAt && Date.now() - Date.parse(meta.endedAt) > 6 * 3600 * 1000) cur = null;  // long landed
+  if (cur && IF_KEY && (await redis(["SET", `if:rr:${id}`, "1", "NX", "EX", "30"]))) {
+    try {
+      const pts = await ifGet(`/flight/${id}/route`);
+      const fresh = (pts || [])
+        .map((p) => toSample(p.date, p.latitude, p.longitude, p.altitude, p.groundSpeed, p.track))
+        .filter(Boolean);
+      if (fresh.length) {
+        meta = await storeReplay(id, meta || { id, callsign: cur.callsign, aircraft: cur.aircraft,
+          server: cur.server, origin: cur.origin && cur.origin.icao,
+          destination: cur.destination && cur.destination.icao, startedAt: cur.startedAt }, fresh) || meta;
+        samples = await rGet(KEY_REPLAY + id) || samples;
+      }
+    } catch { /* keep what's stored */ }
+  }
   if (!samples || samples.length < 2) {
     return res.status(404).json({ error: "No recorded track for this flight." });
   }
-  const recent = meta && meta.endedAt && Date.now() - Date.parse(meta.endedAt) < 10 * 60 * 1000;
-  res.setHeader("Cache-Control", recent
-    ? "public, s-maxage=20, stale-while-revalidate=60"
+  // Tracks stored before the stray-fix filter existed: clean on read, and re-store once.
+  const clean = dropSpikes(samples, sampleLL);
+  if (clean.length !== samples.length) {
+    meta = (await storeReplay(id, meta || { id }, clean).catch(() => null)) || meta;
+    samples = clean;
+  }
+  const sum = summarize(samples);
+  const inProgress = !!(airborne ||
+    (cur && sum.endedAt && Date.now() - Date.parse(sum.endedAt) < 3 * 60 * 1000));
+  const recent = inProgress || (meta && meta.endedAt && Date.now() - Date.parse(meta.endedAt) < 10 * 60 * 1000);
+  res.setHeader("Cache-Control", inProgress
+    ? "public, s-maxage=15, stale-while-revalidate=30"
+    : recent
+    ? "public, s-maxage=30, stale-while-revalidate=60"
     : "public, s-maxage=3600, stale-while-revalidate=86400");
+  const pos = (a) => (a && a.lat != null && a.lon != null ? [a.lat, a.lon] : null);
   return res.status(200).json({
-    id, ...(meta || {}),
+    id, ...(meta || {}), ...sum,
     originCity: cityOf(meta && meta.origin), destinationCity: cityOf(meta && meta.destination),
+    inProgress,
+    // real airport positions when we know them, so an unfinished track isn't labelled as arrived
+    originPos: cur ? pos(cur.origin) : null,
+    destinationPos: cur ? pos(cur.destination) : null,
     samples,
   });
 }

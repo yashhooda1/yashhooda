@@ -5,7 +5,7 @@
  *
  * The replay interpolates between recorded fixes, so the aircraft moves smoothly at any
  * playback speed, and the altitude / ground-speed profile follows the same clock.
- * Leaflet map on desktop (same CARTO tiles as the live panel), inline SVG on phones.
+ * Leaflet map with the same CARTO tiles as the live panel; inline SVG only if Leaflet fails to load.
  */
 (function () {
   "use strict";
@@ -181,7 +181,7 @@
   function buildLeaflet(el) {
     if (!map) {
       el.innerHTML = "";
-      map = L.map(el, { zoomControl: true, attributionControl: false, scrollWheelZoom: false });
+      map = L.map(el, { zoomControl: true, attributionControl: false, scrollWheelZoom: false, dragging: !L.Browser.mobile });
       L.tileLayer(window.CARTO_DARK || "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
         { maxZoom: 13, attribution: "&copy; OpenStreetMap, &copy; CARTO" }).addTo(map);
       L.control.attribution({ prefix: false }).addTo(map);
@@ -422,7 +422,7 @@
           (d.aircraft || "aircraft") + (d.callsign ? " · " + d.callsign : "") + " · " + day(T0);
 
         var el = $("ifr-map");
-        useLeaflet = typeof window.L !== "undefined" && window.innerWidth >= 768;
+        useLeaflet = typeof window.L !== "undefined";
         if (useLeaflet) { try { buildLeaflet(el); } catch (e) { useLeaflet = false; } }
         if (!useLeaflet) buildSvg(el);
         buildChart();

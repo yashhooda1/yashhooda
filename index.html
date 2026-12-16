@@ -15275,7 +15275,7 @@ window.cpUpdateSignal = function (tab) {
       s += '<polyline points="' + poly(flown) + '" fill="none" stroke="#ffb020" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
     }
     // remaining leg — position through fixes ahead to destination
-    if (pos && pos.lat != null && data.destination && data.destination.lat != null) {
+    if (data.status === "live" && pos && pos.lat != null && data.destination && data.destination.lat != null) {
       var dst = data.destination, hereP = { lat: pos.lat, lon: pos.lon };
       var dRem = nmDist(hereP, dst);
       var aheadP = plan.filter(function (w) { return nmDist({ lat: w.lat, lon: w.lon }, dst) < dRem - 1; });

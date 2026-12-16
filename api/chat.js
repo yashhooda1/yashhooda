@@ -12,7 +12,7 @@ import { getAuthUser } from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
 import { isJobFitQuery, jobFitBrief } from '../lib/jobFit.js';
-import { MODEL_ADDITIONS, FAST_MODEL, THINKS_BY_DEFAULT_RE, isModelAccessError as modelAccessError, fallbackFor, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
+import { MODEL_ADDITIONS, FAST_MODEL, THINKS_BY_DEFAULT_RE, isModelAccessError as modelAccessError, fallbackFor, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import crypto            from 'crypto';
 
 export const maxDuration = 60;
@@ -1391,13 +1391,13 @@ export default async function handler(req, res) {
                     body:    JSON.stringify({
                         systemInstruction: { parts: [{ text: systemText }] },
                         contents:          toGeminiMessages(messages),
-                        generationConfig:  { maxOutputTokens: 1024 },
+                        generationConfig:  { maxOutputTokens: geminiMaxTokens(model, 1024) },
                     }),
                 }
             );
             let response = await callGemini(cfg.api);
             let data = await response.json();
-            const geminiFallback = fallbackFor(cfg.api); // Oct 2026: gemini-4-argon → 3.8-flash etc. when not accessible
+            const geminiFallback = fallbackFor(cfg.api); // gemini-4-carbon → 3.8-flash etc. when not accessible
             if (!response.ok && geminiFallback && modelAccessError(response.status, data)) {
                 console.warn(`[Gemini] ${cfg.api} not accessible — falling back to ${geminiFallback}`);
                 response = await callGemini(geminiFallback);

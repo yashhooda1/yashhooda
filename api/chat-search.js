@@ -5,7 +5,7 @@
 import { getAuthUser }  from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
-import { MODEL_ADDITIONS, fallbackFor, isModelAccessError, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
+import { MODEL_ADDITIONS, fallbackFor, isModelAccessError, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import { withTimeout, liteRedis, ragContext, memoryContext, saveTurn } from '../lib/liteContext.js';
 
 export const maxDuration = 60; // seconds — requires Vercel Pro (you already have it)
@@ -147,7 +147,7 @@ export default async function handler(req, res) {
           const callGem = (model) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ systemInstruction: { parts: [{ text: buildSystemPrompt(ctx) }] }, contents: gemContents, generationConfig: { maxOutputTokens: 1024 } }),
+            body: JSON.stringify({ systemInstruction: { parts: [{ text: buildSystemPrompt(ctx) }] }, contents: gemContents, generationConfig: { maxOutputTokens: geminiMaxTokens(model, 1024) } }),
           });
           let r = await callGem(cfg.api);
           let d = await r.json();

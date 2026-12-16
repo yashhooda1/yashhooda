@@ -4,7 +4,7 @@ import { withTimeout, liteRedis, ragContext, memoryContext, saveTurn } from '../
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser }  from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
-import { MODEL_ADDITIONS, THINKS_BY_DEFAULT_RE, fallbackFor, isModelAccessError, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
+import { MODEL_ADDITIONS, THINKS_BY_DEFAULT_RE, fallbackFor, isModelAccessError, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 
 
 export const maxDuration = 120;
@@ -356,12 +356,12 @@ async function streamGemini(model, messages, send, ctx = '') {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: VOICE_PROMPT + ctx }] },
           contents,
-          generationConfig: { maxOutputTokens: 300 },
+          generationConfig: { maxOutputTokens: geminiMaxTokens(model, 300) },
         }),
       }
     );
     const data = await r.json();
-    const alt = fallbackFor(model); // Oct 2026: gemini-4-argon → 3.8-flash when not accessible
+    const alt = fallbackFor(model); // gemini-4-carbon → 3.8-flash when not accessible
     if (!r.ok && alt && isModelAccessError(r.status, data)) { console.warn(`[voice/Gemini] ${model} not accessible — falling back to ${alt}`); return streamGemini(alt, messages, send, ctx); }
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, no response.';
     send({ type: 'token', text });

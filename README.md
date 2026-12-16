@@ -65,7 +65,7 @@ Kill switch for the navigator: `SET killswitch:navigate on` (or env `NAVIGATE_OF
 | Anthropic (Nov 11) | `claude-fable-5-2` (released Nov 9), `claude-opus-4-8`, `claude-haiku-4-5` | → `claude-opus-5-5` / `claude-sonnet-4-6` / — |
 | OpenAI | `gpt-6.1-terra` (Oct 26), `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna`, `gpt-5.4-nano` | → one step down, then `gpt-5.5` |
 | OpenAI (Dec 14) | `gpt-6.3-astra`, `gpt-6.2-astra`, `gpt-6.2-sol` (both released Nov 17) | → `gpt-6.2-astra` / `gpt-6-astra` / `gpt-6.1-sol`, then `gpt-5.5` |
-| Google | `gemini-4-argon`, `gemini-3.6-flash`, `gemini-3.5-flash-lite` | → `gemini-3.8-flash` / `gemini-3.5-flash` |
+| Google | `gemini-4-carbon` (replaced `gemini-4-argon`, Dec 2026), `gemini-3.6-flash`, `gemini-3.5-flash-lite` | → `gemini-3.8-flash` / `gemini-3.5-flash` |
 | xAI | `grok-4.7`, `grok-4.6` | → `grok-4.5` |
 
 Every provider branch in chat, voice and search now retries one step down on a model-access error (404/403/`model_not_found`) instead of surfacing a 502. Nothing was removed — the existing entries stay.

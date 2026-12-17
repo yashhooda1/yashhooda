@@ -13,10 +13,9 @@
       title: 'Chicago',
       date: 'October 2026',
       icon: '🌆',
-      blurb: 'Fall in Chicago: the Field Museum, the Chicago Theatre on State Street, the Riverwalk past Marina City and the Wrigley Building, Michigan Avenue, and the skyline from the Lakefront Trail. Plus my opinion of Trump Tower.',
+      blurb: 'Fall in Chicago: the Field Museum, the Chicago Theatre on State Street, the Riverwalk past Marina City and the Wrigley Building, Michigan Avenue, and the skyline from the Lakefront Trail.',
       folder: 'images/travel/chicago-2026',
       photos: [
-        { file: 'chi3', caption: 'My review of Trump Tower 🖕' },
         { file: 'chi13', caption: 'Skyline from North Avenue Beach' },
         { file: 'chi1', caption: 'Field Museum' },
         { file: 'chi2', caption: 'Chicago Theatre on State Street' },

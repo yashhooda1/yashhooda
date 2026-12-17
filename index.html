@@ -5561,10 +5561,12 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
     <section id="metar">
         <h2>🌪️ METAR Stream — Live US Airspace</h2>
         <p>
-            A snapshot from my real-time streaming pipeline: Kafka → Spark Structured
-            Streaming → Delta Lake, ingesting surface observations from every reporting
-            US airport weather station. Flight categories below are the FAA standard —
-            the same four a pilot checks before departing.
+            Current conditions from every reporting US airport weather station, pulled by
+            a scheduled batch job on GitHub Actions. The Kafka → Spark Structured
+            Streaming → Delta Lake pipeline further down processes the same NOAA feed
+            separately and counts it differently, so its numbers won't match these.
+            Flight categories below are the FAA standard — the same four a pilot checks
+            before departing.
         </p>
  
         <div class="metar-wrap">
@@ -5639,8 +5641,13 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
  
             <p style="font-size:0.8rem;opacity:0.7;margin:0 0 1.25rem">
                 These come from the Kafka → Spark Structured Streaming → Delta Lake
-                pipeline, which runs on demand rather than continuously. The live
-                conditions above refresh hourly from a separate batch job.
+                pipeline on my Mac, counted over every hour it has been running. The
+                producer re-sends the whole current set of reports to Kafka every minute,
+                so Bronze holds each report many times and Silver keeps one copy; a high
+                duplicate rate here is by design. The conditions above come from a
+                separate GitHub Actions batch job that runs roughly hourly (GitHub
+                sometimes delays or skips runs) and counts only new reports per run,
+                so the two sets of numbers measure different things.
             </p>
  
             <div class="pipe-grid" id="pipe-grid"></div>
@@ -5659,7 +5666,9 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 The streaming job writes Silver; dbt owns everything after it — the
                 transformations, the tests, and the lineage. It runs alongside the Spark
                 Gold job rather than replacing it, which means the two can be diffed
-                against each other. That diff is the last number below.
+                against each other. That diff is the last number below. dbt reads the
+                same Silver table as the streaming card, so its observation count
+                matches that card rather than the batch numbers at the top.
             </p>
  
             <div class="pipe-grid" id="dbt-grid"></div>
@@ -12863,13 +12872,14 @@ loadWeather();
         $('metar-meta').innerHTML =
             '<span style="color:' + (fresh ? '#1a9850' : '#c0392b') + '">●</span> ' +
             (fresh ? 'Live — updated ' : 'Last updated ') + when(d.generated_at) +
-            ' · ' + d.stats.stations.toLocaleString() + ' stations reporting';
+            ' · ' + d.stats.stations.toLocaleString() + ' stations reporting' +
+            (d.stats.runs ? ' · totals across ' + fmt(d.stats.runs) + ' batch runs' : '');
  
         $('metar-stats').innerHTML = [
-            [fmt(d.stats.stations), 'stations reporting'],
-            [fmt(d.stats.observations_retained), 'observations retained'],
-            [fmt(d.stats.messages_ingested), 'messages ingested'],
-            [d.stats.dedupe_pct + '%', 'removed as duplicates']
+            [fmt(d.stats.stations), 'stations in latest fetch'],
+            [fmt(d.stats.observations_retained), 'new reports kept'],
+            [fmt(d.stats.messages_ingested), 'reports fetched'],
+            [d.stats.dedupe_pct + '%', 'already seen in an earlier run']
         ].map(([v, l]) =>
             '<div class="metar-stat"><b>' + v + '</b><span>' + l + '</span></div>'
         ).join('');
@@ -15131,13 +15141,20 @@ window.cpUpdateSignal = function (tab) {
         $('pipe-panel').hidden = false;
  
         const ageH = (Date.now() - new Date(d.generated_at)) / 3600000;
-        $('pipe-when').textContent = 'last run ' + when(d.generated_at);
+        // window.from/to are naive timestamps from Spark; show the dates only so
+        // the browser's time zone can't shift them.
+        const day = (s) => new Date(String(s).slice(0, 10) + 'T12:00:00')
+            .toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        $('pipe-when').textContent = 'last run ' + when(d.generated_at) +
+            (d.window && d.window.from && d.window.to
+                ? ' · data from ' + day(d.window.from) + ' to ' + day(d.window.to)
+                : '');
  
         $('pipe-grid').innerHTML = [
-            [fmt(s.messages_ingested || 0), 'messages ingested'],
-            [fmt(s.observations_retained || 0), 'observations retained'],
-            [(s.dedupe_pct ?? 0) + '%', 'removed as duplicates'],
-            [fmt(s.stations || 0), 'stations']
+            [fmt(s.messages_ingested || 0), 'Kafka messages, repeats included'],
+            [fmt(s.observations_retained || 0), 'unique observations in Silver'],
+            [(s.dedupe_pct ?? 0) + '%', 'repeats dropped by Silver'],
+            [fmt(s.stations || 0), 'distinct stations seen']
         ].map(([v, l]) =>
             '<div class="pipe-metric"><b>' + v + '</b><span>' + l + '</span></div>'
         ).join('');

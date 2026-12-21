@@ -490,20 +490,6 @@
       "avg_pace_s_per_mi": null
     }
   ],
-  "predictions": {
-    "method": "Riegel (exponent 1.06) from the best run of the last 90 days",
-    "basis": {
-      "date": "2026-10-31",
-      "miles": 3.28,
-      "time": "19:37"
-    },
-    "races": {
-      "5K": "18:31",
-      "10K": "38:35",
-      "Half": "1:25:09",
-      "Marathon": "2:57:31"
-    }
-  },
   "running_dynamics_monthly": {
     "power_w": [
       {

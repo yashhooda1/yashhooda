@@ -25,11 +25,7 @@ The export XML is parsed as a stream, so memory stays flat however large the fil
 
 ## Gold
 
-`weekly` (52 weeks, empty weeks as zeros), `load` (7-day miles against the 28-day weekly average), `yearly`, `totals`, `pace_by_temperature` (from the weather Apple attaches to outdoor workouts) and `predictions`. It never names an upcoming race, its date or a goal time.
-
-One of these needs a caveat, and the site states it:
-
-- **Predictions** apply Riegel to the best run of the last 90 days. Training runs are not races, so this is a floor.
+`weekly` (52 weeks, empty weeks as zeros), `load` (7-day miles against the 28-day weekly average), `yearly`, `totals` and `pace_by_temperature` (from the weather Apple attaches to outdoor workouts). It never names an upcoming race, its date, a goal time or a predicted race time.
 
 "Now" is the date of the last run in the export, so an old export does not show up as weeks of zero mileage.
 

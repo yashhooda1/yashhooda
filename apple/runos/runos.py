@@ -57,7 +57,6 @@ DYNAMICS = {
 }
 
 KM_PER_MI = 1.609344
-RACES_MI = {"5K": 3.10686, "10K": 6.21371, "Half": 13.1094, "Marathon": 26.2188}
 
 DEFAULT_CONFIG = {
     "source_priority": ["Watch", "Garmin", "Strava"],
@@ -296,10 +295,6 @@ def week_start(d: date) -> date:
     return d - timedelta(days=d.weekday())  # Monday, same as the Strava panel
 
 
-def riegel(time_s: float, dist_mi: float, target_mi: float) -> float:
-    return time_s * (target_mi / dist_mi) ** 1.06
-
-
 def fmt_hms(seconds: float) -> str:
     s = int(round(seconds))
     h, rem = divmod(s, 3600)
@@ -396,21 +391,9 @@ def build_gold(runs: list[dict], buckets: dict, report: dict, stats: dict, cfg: 
                      "avg_pace_s_per_mi": weighted_pace(br)})
     gold["pace_by_temperature"] = heat
 
-    # Race predictions: Riegel from the single best run of the last 90 days.
-    # Training runs are not races, so read these as a conservative floor.
-    recent = [r for r in runs if (today - r["_d"]).days <= 90 and r["miles"] >= 3]
-    if recent:
-        best = min(recent, key=lambda r: riegel(r["minutes"] * 60, r["miles"], RACES_MI["Marathon"]))
-        gold["predictions"] = {
-            "method": "Riegel (exponent 1.06) from the best run of the last 90 days",
-            "basis": {"date": best["date"], "miles": round(best["miles"], 2),
-                      "time": fmt_hms(best["minutes"] * 60)},
-            "races": {name: fmt_hms(riegel(best["minutes"] * 60, best["miles"], d))
-                      for name, d in RACES_MI.items()},
-        }
-
-    # No goal race: the public gold file never names an upcoming race, its date or a
-    # goal time, even if an older config.json still has a goal_race block.
+    # No goal race and no race-time estimates: running is by feel, so the public gold
+    # file never names an upcoming race, its date, a goal time or a predicted time,
+    # even if an older config.json still has a goal_race block.
 
     dyn = {k: _monthly(buckets.get(k, {})) for k in DYNAMICS.values() if buckets.get(k)}
     if dyn:

@@ -62,7 +62,7 @@ class RunOSTest(unittest.TestCase):
         self.assertNotIn("goal_race", gold)
         self.assertNotIn("Test Marathon", json.dumps(gold))
         self.assertNotIn("2027-01-17", json.dumps(gold))
-        self.assertIn("Marathon", gold["predictions"]["races"])
+        self.assertNotIn("predictions", gold)
 
     def test_vitals_opt_in(self):
         gold = runos.build_gold(list(self.silver), self.buckets, self.report, self.stats, self.cfg, True)

@@ -6583,7 +6583,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                         Streams a multi-gigabyte Apple Health export through Bronze → Silver → Gold at a flat
                         memory footprint. Removes runs recorded twice by the watch and a synced app, rejects
                         GPS glitches, and publishes weekly mileage, training load, pace by temperature and
-                        race-time estimates. Raw health data stays on the Mac; heart-rate metrics are opt-in.
+                        lifetime totals. Raw health data stays on the Mac; heart-rate metrics are opt-in.
                     </div>
                     <div class="project-links">
                         <a href="#apple-lab" class="project-btn" onclick="alTab(document.getElementById('al-tab-runos'),'runos')">📊 Dashboard</a>
@@ -6778,10 +6778,6 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 <div class="cp-chart-wrap"><canvas id="al-r-chart"></canvas></div>
                 <p class="cp-insight" id="al-r-signal"></p>
 
-                <div id="al-r-pred" style="display:none;">
-                    <div class="al-chips" id="al-r-pred-chips"></div>
-                    <p class="cp-signal" id="al-r-pred-note"></p>
-                </div>
                 <p class="cp-signal" id="al-r-pipeline"></p>
             </div>
         </div>
@@ -16894,15 +16890,6 @@ window.cpUpdateSignal = function (tab) {
             if (!has && opt) { if (sel.value === v) sel.value = 'weekly'; opt.remove(); }
         });
 
-        const p = r.predictions;
-        if (p && p.races) {
-            $('al-r-pred').style.display = '';
-            $('al-r-pred-chips').innerHTML = Object.entries(p.races)
-                .map(([k, v]) => `<span class="al-chip">${esc(k)}<b>${esc(v)}</b></span>`).join('');
-            $('al-r-pred-note').innerHTML = `<strong style="color:var(--text);">Predictions:</strong> ${esc(p.method)} ` +
-                `(${esc(p.basis.miles)} mi in ${esc(p.basis.time)} on ${esc(p.basis.date)}). ` +
-                `Training runs are not races, so treat these as a conservative floor, not a forecast.`;
-        }
         const pl = r.pipeline || {};
         const rej = Object.values(pl.rejected || {}).reduce((a, b) => a + b, 0);
         $('al-r-pipeline').innerHTML = `<strong style="color:var(--text);">Pipeline:</strong> ` +

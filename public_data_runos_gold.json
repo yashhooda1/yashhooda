@@ -490,54 +490,6 @@
       "avg_pace_s_per_mi": null
     }
   ],
-  "predictions": {
-    "method": "Riegel (exponent 1.06) from the best run of the last 90 days",
-    "basis": {
-      "date": "2026-10-31",
-      "miles": 3.28,
-      "time": "19:37"
-    },
-    "races": {
-      "5K": "18:31",
-      "10K": "38:35",
-      "Half": "1:25:09",
-      "Marathon": "2:57:31"
-    }
-  },
-  "goal_race": {
-    "name": "Aramco Houston Half Marathon",
-    "date": "2027-01-17",
-    "distance": "Half",
-    "goal_time": "1:24:30",
-    "days_to_go": 28,
-    "weeks_to_go": 4,
-    "components": [
-      {
-        "label": "Average week, last 4 weeks",
-        "value": 32.2,
-        "target": 40,
-        "unit": "mi",
-        "pct": 80
-      },
-      {
-        "label": "Peak week, last 16 weeks",
-        "value": 41.8,
-        "target": 45,
-        "unit": "mi",
-        "pct": 93
-      },
-      {
-        "label": "Longest run, last 6 weeks",
-        "value": 14.0,
-        "target": 14,
-        "unit": "mi",
-        "pct": 100
-      }
-    ],
-    "readiness_pct": 91,
-    "predicted_time": "1:25:09",
-    "gap_to_goal_s": 39
-  },
   "running_dynamics_monthly": {
     "power_w": [
       {

@@ -58,9 +58,11 @@ class RunOSTest(unittest.TestCase):
         self.assertNotIn("avg_hr", gold["weekly"][-1])
         self.assertNotIn("avg_hr", json.dumps(gold))
         self.assertAlmostEqual(sum(y["miles"] for y in gold["yearly"]), gold["totals"]["miles"], delta=0.2)
-        self.assertEqual(gold["goal_race"]["days_to_go"], 105)
-        self.assertEqual(len(gold["goal_race"]["components"]), 3)
-        self.assertIn("Marathon", gold["predictions"]["races"])
+        # A goal race left in config must never reach the public file.
+        self.assertNotIn("goal_race", gold)
+        self.assertNotIn("Test Marathon", json.dumps(gold))
+        self.assertNotIn("2027-01-17", json.dumps(gold))
+        self.assertNotIn("predictions", gold)
 
     def test_vitals_opt_in(self):
         gold = runos.build_gold(list(self.silver), self.buckets, self.report, self.stats, self.cfg, True)

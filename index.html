@@ -6583,7 +6583,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                         Streams a multi-gigabyte Apple Health export through Bronze → Silver → Gold at a flat
                         memory footprint. Removes runs recorded twice by the watch and a synced app, rejects
                         GPS glitches, and publishes weekly mileage, training load, pace by temperature and
-                        marathon readiness. Raw health data stays on the Mac; heart-rate metrics are opt-in.
+                        lifetime totals. Raw health data stays on the Mac; heart-rate metrics are opt-in.
                     </div>
                     <div class="project-links">
                         <a href="#apple-lab" class="project-btn" onclick="alTab(document.getElementById('al-tab-runos'),'runos')">📊 Dashboard</a>
@@ -6763,7 +6763,6 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                     <div class="cp-kpi-cell"><span class="cp-kpi-val blue" id="al-r-acwr">—</span><span class="cp-kpi-label">Acute : chronic load</span></div>
                     <div class="cp-kpi-cell"><span class="cp-kpi-val" id="al-r-total">—</span><span class="cp-kpi-label">Lifetime miles</span></div>
                     <div class="cp-kpi-cell"><span class="cp-kpi-val" id="al-r-runs">—</span><span class="cp-kpi-label">Runs after dedup</span></div>
-                    <div class="cp-kpi-cell"><span class="cp-kpi-val hot" id="al-r-days">—</span><span class="cp-kpi-label" id="al-r-days-label">Days to race</span></div>
                     <div class="cp-kpi-cell" id="al-r-vo2-cell" style="display:none;"><span class="cp-kpi-val" id="al-r-vo2">—</span><span class="cp-kpi-label">VO2 max (latest month)</span></div>
                     <div class="cp-kpi-cell" id="al-r-rhr-cell" style="display:none;"><span class="cp-kpi-val" id="al-r-rhr">—</span><span class="cp-kpi-label">Resting HR (latest month)</span></div>
                 </div>
@@ -6779,17 +6778,6 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 <div class="cp-chart-wrap"><canvas id="al-r-chart"></canvas></div>
                 <p class="cp-insight" id="al-r-signal"></p>
 
-                <div id="al-r-goal" style="display:none;margin-top:1.5rem;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
-                        <h3 style="margin:0;font-size:0.95rem;" id="al-r-goal-title">Goal race</h3>
-                        <span class="cp-refresh-badge" id="al-r-goal-badge">—</span>
-                    </div>
-                    <div class="al-bars" id="al-r-goal-bars"></div>
-                </div>
-                <div id="al-r-pred" style="display:none;">
-                    <div class="al-chips" id="al-r-pred-chips"></div>
-                    <p class="cp-signal" id="al-r-pred-note"></p>
-                </div>
                 <p class="cp-signal" id="al-r-pipeline"></p>
             </div>
         </div>
@@ -16902,32 +16890,6 @@ window.cpUpdateSignal = function (tab) {
             if (!has && opt) { if (sel.value === v) sel.value = 'weekly'; opt.remove(); }
         });
 
-        const g = r.goal_race;
-        if (g) {
-            set('al-r-days', g.days_to_go >= 0 ? g.days_to_go : '—');
-            set('al-r-days-label', 'Days to ' + (g.name || 'race'));
-            $('al-r-goal').style.display = '';
-            set('al-r-goal-title', '🎯 ' + (g.name || 'Goal race') + (g.goal_time ? ' · goal ' + g.goal_time : ''));
-            set('al-r-goal-badge', g.readiness_pct != null ? g.readiness_pct + '% of build targets' : g.date);
-            $('al-r-goal-bars').innerHTML = (g.components || []).map(c => `
-                <div class="al-bar-row">
-                    <span>${esc(c.label)}</span>
-                    <b>${num(c.value)} / ${num(c.target)} ${esc(c.unit)}</b>
-                    <div class="al-bar-track"><div class="al-bar-fill" style="width:${Math.max(0, Math.min(100, c.pct))}%;"></div></div>
-                </div>`).join('');
-        } else {
-            set('al-r-days', '—');
-        }
-
-        const p = r.predictions;
-        if (p && p.races) {
-            $('al-r-pred').style.display = '';
-            $('al-r-pred-chips').innerHTML = Object.entries(p.races)
-                .map(([k, v]) => `<span class="al-chip">${esc(k)}<b>${esc(v)}</b></span>`).join('');
-            $('al-r-pred-note').innerHTML = `<strong style="color:var(--text);">Predictions:</strong> ${esc(p.method)} ` +
-                `(${esc(p.basis.miles)} mi in ${esc(p.basis.time)} on ${esc(p.basis.date)}). ` +
-                `Training runs are not races, so treat these as a conservative floor, not a forecast.`;
-        }
         const pl = r.pipeline || {};
         const rej = Object.values(pl.rejected || {}).reduce((a, b) => a + b, 0);
         $('al-r-pipeline').innerHTML = `<strong style="color:var(--text);">Pipeline:</strong> ` +

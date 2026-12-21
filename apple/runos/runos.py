@@ -57,12 +57,10 @@ DYNAMICS = {
 }
 
 KM_PER_MI = 1.609344
-RACES_MI = {"5K": 3.10686, "10K": 6.21371, "Half": 13.1094, "Marathon": 26.2188}
 
 DEFAULT_CONFIG = {
     "source_priority": ["Watch", "Garmin", "Strava"],
     "quality": {"min_miles": 0.25, "max_miles": 60, "min_pace_s": 240, "max_pace_s": 1200},
-    "goal_race": None,
 }
 
 
@@ -297,10 +295,6 @@ def week_start(d: date) -> date:
     return d - timedelta(days=d.weekday())  # Monday, same as the Strava panel
 
 
-def riegel(time_s: float, dist_mi: float, target_mi: float) -> float:
-    return time_s * (target_mi / dist_mi) ** 1.06
-
-
 def fmt_hms(seconds: float) -> str:
     s = int(round(seconds))
     h, rem = divmod(s, 3600)
@@ -397,22 +391,9 @@ def build_gold(runs: list[dict], buckets: dict, report: dict, stats: dict, cfg: 
                      "avg_pace_s_per_mi": weighted_pace(br)})
     gold["pace_by_temperature"] = heat
 
-    # Race predictions: Riegel from the single best run of the last 90 days.
-    # Training runs are not races, so read these as a conservative floor.
-    recent = [r for r in runs if (today - r["_d"]).days <= 90 and r["miles"] >= 3]
-    if recent:
-        best = min(recent, key=lambda r: riegel(r["minutes"] * 60, r["miles"], RACES_MI["Marathon"]))
-        gold["predictions"] = {
-            "method": "Riegel (exponent 1.06) from the best run of the last 90 days",
-            "basis": {"date": best["date"], "miles": round(best["miles"], 2),
-                      "time": fmt_hms(best["minutes"] * 60)},
-            "races": {name: fmt_hms(riegel(best["minutes"] * 60, best["miles"], d))
-                      for name, d in RACES_MI.items()},
-        }
-
-    goal = cfg.get("goal_race")
-    if goal and goal.get("date"):
-        gold["goal_race"] = readiness(goal, runs, weekly, today, gold.get("predictions"))
+    # No goal race and no race-time estimates: running is by feel, so the public gold
+    # file never names an upcoming race, its date, a goal time or a predicted time,
+    # even if an older config.json still has a goal_race block.
 
     dyn = {k: _monthly(buckets.get(k, {})) for k in DYNAMICS.values() if buckets.get(k)}
     if dyn:
@@ -430,38 +411,6 @@ def build_gold(runs: list[dict], buckets: dict, report: dict, stats: dict, cfg: 
 def _monthly(bucket: dict[str, list[float]]) -> list[dict]:
     return [{"month": m, "median": round(statistics.median(v), 2), "n": len(v)}
             for m, v in sorted(bucket.items())][-24:]
-
-
-def readiness(goal: dict, runs: list[dict], weekly: list[dict], today: date, predictions) -> dict:
-    """Transparent checklist against targets from config.json. Not a model."""
-    race_day = date.fromisoformat(goal["date"])
-    last4 = weekly[-5:-1] if len(weekly) >= 5 else weekly  # four completed weeks
-    recent_long = max((r["miles"] for r in runs if (today - r["_d"]).days <= 42), default=0)
-    peak = max((w["miles"] for w in weekly[-16:]), default=0)
-    avg4 = statistics.fmean(w["miles"] for w in last4) if last4 else 0
-    parts = []
-
-    def part(label, value, target, unit):
-        if not target:
-            return
-        parts.append({"label": label, "value": round(value, 1), "target": target, "unit": unit,
-                      "pct": round(min(value / target, 1) * 100)})
-    part("Average week, last 4 weeks", avg4, goal.get("target_weekly_mi"), "mi")
-    part("Peak week, last 16 weeks", peak, goal.get("target_peak_week_mi"), "mi")
-    part("Longest run, last 6 weeks", recent_long, goal.get("target_long_run_mi"), "mi")
-    out = {
-        "name": goal.get("name"), "date": goal["date"], "distance": goal.get("distance", "Marathon"),
-        "goal_time": goal.get("goal_time"), "days_to_go": (race_day - today).days,
-        "weeks_to_go": max((race_day - today).days // 7, 0),
-        "components": parts,
-        "readiness_pct": round(statistics.fmean(p["pct"] for p in parts)) if parts else None,
-    }
-    pred = (predictions or {}).get("races", {}).get(out["distance"])
-    goal_s = hms_to_s(goal.get("goal_time")) if goal.get("goal_time") else None
-    if pred and goal_s:
-        out["predicted_time"] = pred
-        out["gap_to_goal_s"] = hms_to_s(pred) - goal_s
-    return out
 
 
 # ── IO ───────────────────────────────────────────────────────────────────────

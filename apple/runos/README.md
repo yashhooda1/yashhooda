@@ -25,12 +25,11 @@ The export XML is parsed as a stream, so memory stays flat however large the fil
 
 ## Gold
 
-`weekly` (52 weeks, empty weeks as zeros), `load` (7-day miles against the 28-day weekly average), `yearly`, `totals`, `pace_by_temperature` (from the weather Apple attaches to outdoor workouts), `predictions` and `goal_race`.
+`weekly` (52 weeks, empty weeks as zeros), `load` (7-day miles against the 28-day weekly average), `yearly`, `totals`, `pace_by_temperature` (from the weather Apple attaches to outdoor workouts) and `predictions`. It never names an upcoming race, its date or a goal time.
 
-Two of these need a caveat, and the site states both:
+One of these needs a caveat, and the site states it:
 
 - **Predictions** apply Riegel to the best run of the last 90 days. Training runs are not races, so this is a floor.
-- **Readiness** is a checklist, not a model: recent average week, peak week and longest run, each as a percentage of a target. The targets in `config.json` are placeholders I chose (50 mi average, 60 mi peak, 20 mi long run). Set them to your plan's real numbers.
 
 "Now" is the date of the last run in the export, so an old export does not show up as weeks of zero mileage.
 

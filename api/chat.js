@@ -543,7 +543,6 @@ async function getLiveTrainingContext() {
         const weekly     = strava?.weekly_miles;
         const fit        = analytics?.fitness;
         const zones      = analytics?.paceZones;
-        const preds      = analytics?.predictions;
 
         // Nothing useful came back — fall through to existing static context.
         if (!acts.length && weekly == null && !fit) return '';
@@ -561,10 +560,6 @@ async function getLiveTrainingContext() {
             ? (fit.form > 5 ? 'peaked/fresh' : fit.form > -10 ? 'neutral' : 'fatigued — needs recovery')
             : null;
 
-        const predLine = preds
-            ? Object.entries(preds).map(([d, p]) => `${d} ${p.predicted}`).join(' · ')
-            : null;
-
         const zoneLine = zones
             ? `easy ${zones.easy}% · moderate ${zones.moderate}% · threshold ${zones.threshold}% · hard ${zones.hard}%`
             : null;
@@ -576,7 +571,6 @@ hardcoded training stats elsewhere in this prompt; those may be stale):
 Weekly mileage (this week): ${weekly ?? 'n/a'} mi
 ${fit ? `Fitness CTL: ${fit.ctl} · Fatigue ATL: ${fit.atl} · Form: ${fit.form > 0 ? '+' : ''}${fit.form} (${formLabel})` : ''}
 ${zoneLine ? `Pace-zone distribution (last 30): ${zoneLine}` : ''}
-${predLine ? `Riegel race predictions: ${predLine}` : ''}
 Last ${acts.length} activities:
 ${recent || 'no recent activities returned'}
 
@@ -991,7 +985,7 @@ WEBSITE FEATURES — INVENTORY
 ═══════════════════════════════════════
  
 - ✈️ Flight Tracker: live flights on an interactive Leaflet map; flight cards with altitude/speed/heading; auto-refresh.
-- 🏃 Live Training Feed + Strava Intelligence: last 30 activities with route maps; CTL/ATL/Form, mileage chart, pace zones, Riegel race predictions, AI Coach insights.
+- 🏃 Live Training Feed + Strava Intelligence: last 30 activities with route maps; CTL/ATL/Form, mileage chart, pace zones, AI Coach insights. (No predicted race times: Yash runs by feel.)
 - 🌡️ Climate / 🌀 Hurricanes / 🌊 Rising Seas / 🖥️ Data Centers dashboards.
 - 🗳️ US Elections 2000–2026: nationwide, statewide and county drill-down maps, swing, demographic factors, Texas spotlight (yashhooda.ai/#elections).
 - 🌤️ Weather widget: live local weather for the visitor (Open-Meteo).
@@ -1008,7 +1002,6 @@ TRAINING ANALYTICS INTELLIGENCE
 ═══════════════════════════════════════
 - CTL (42-day fitness), ATL (7-day fatigue), Form (CTL−ATL: positive = fresh, negative = fatigued).
 - Pace zones by HR: Easy <140, Moderate 140–155, Threshold 155–170, Hard 170+.
-- Race predictions via Riegel: T2 = T1 × (D2/D1)^1.06.
 - Coaching note: for marathon base, aim ~80% easy / 20% hard; if fatigued (ATL ≫ CTL), take 3–4 easy days before the next hard block. Boulder altitude (~5,400 ft) slows pace ~3–5% vs sea-level Houston.
  
 ═══════════════════════════════════════

@@ -6,7 +6,7 @@ export const maxDuration = 60;
 // ── 30-MIN RESPONSE CACHE ─────────────────────────────────────────────────────
 // One Strava pull + one Claude call per 30 min for the whole site, regardless
 // of how many visitors (or bots) load the homepage.
-const CACHE_KEY = 'analytics:homepage:v2'; // v2 (Oct 2026): bumped to purge a cached 'Unable to generate insights' payload
+const CACHE_KEY = 'analytics:homepage:v3'; // v3 (Dec 2026): bumped to purge cached payloads that still carry race predictions
 const CACHE_TTL = 1800; // seconds
 const FAIL_TTL  = 120;  // if the AI insights failed, cache briefly so a transient error doesn't stick for 30 min
 
@@ -120,34 +120,7 @@ export default async function handler(req, res) {
       hard: Math.round(hard/total*100),
     };
 
-    // 7. ── RACE PREDICTIONS (Riegel formula) ──
-    const basePRs = { 'mile': 4*60+58, '5K': 18*60+15, 'Half': 84*60+31 };
-    function riegel(baseTimeSec, baseDist, targetDist) {
-      return baseTimeSec * Math.pow(targetDist / baseDist, 1.06);
-    }
-    function fmtTime(sec) {
-      const h = Math.floor(sec/3600);
-      const m = Math.floor((sec%3600)/60);
-      const s = Math.round(sec%60).toString().padStart(2,'0');
-      return h > 0 ? `${h}:${m.toString().padStart(2,'0')}:${s}` : `${m}:${s}`;
-    }
-    const predictions = {
-      'mile':    { predicted: fmtTime(basePRs['mile']),                         pr: '4:58',    gap: '0:00' },
-      '5K':      { predicted: fmtTime(basePRs['5K']),                           pr: '18:15',   gap: '0:00' },
-      '10K':     { predicted: fmtTime(riegel(basePRs['5K'], 5000, 10000)),      pr: 'N/A',     gap: null },
-      'Half':    { predicted: fmtTime(basePRs['Half']),                         pr: '1:24:31', gap: '0:00' },
-      'Marathon':{ predicted: fmtTime(riegel(basePRs['Half'], 21097.5, 42195)), pr: 'TBD',     gap: null },
-    };
-    function timeDiff(a, b) {
-      const parse = t => { const p = t.split(':').map(Number); return p.length===3 ? p[0]*3600+p[1]*60+p[2] : p[0]*60+p[1]; };
-      const diff = parse(b) - parse(a);
-      if (diff <= 0) return '🏆 At PR';
-      const m = Math.floor(diff/60), s = diff%60;
-      return `+${m}:${s.toString().padStart(2,'0')} from PR`;
-    }
-    predictions['mile'].gap = timeDiff(predictions['mile'].predicted, '4:58');
-    predictions['5K'].gap   = timeDiff(predictions['5K'].predicted,   '18:15');
-    predictions['Half'].gap = timeDiff(predictions['Half'].predicted,  '1:24:31');
+    // 7. Race predictions removed (Dec 2026): Yash runs by feel, so the site shows no predicted race times.
 
     // 8. ── WEATHER PER RUN (Open-Meteo Archive API) ──
     async function getRunWeather(lat, lon, dateStr) {
@@ -452,7 +425,6 @@ Be specific, data-driven, and honest. If conditions are brutal, say so clearly. 
           weeklyTrend,
           fitness: { ctl: ctlRounded, atl: atlRounded, form },
           paceZones,
-          predictions,
           insights,
           insightsOk,
           insightsModel,

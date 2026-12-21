@@ -6,7 +6,7 @@ export const maxDuration = 60;
 // ── 30-MIN RESPONSE CACHE ─────────────────────────────────────────────────────
 // One Strava pull + one Claude call per 30 min for the whole site, regardless
 // of how many visitors (or bots) load the homepage.
-const CACHE_KEY = 'analytics:homepage:v3'; // v3 (Dec 2026): bumped to purge cached payloads that still carry race predictions
+const CACHE_KEY = 'analytics:homepage:v4'; // v4 (Dec 2026): health-first coach and loadHealth; purges older payloads
 const CACHE_TTL = 1800; // seconds
 const FAIL_TTL  = 120;  // if the AI insights failed, cache briefly so a transient error doesn't stick for 30 min
 
@@ -120,7 +120,39 @@ export default async function handler(req, res) {
       hard: Math.round(hard/total*100),
     };
 
-    // 7. Race predictions removed (Dec 2026): Yash runs by feel, so the site shows no predicted race times.
+    // 7. ── LOAD HEALTH (Dec 2026): the section's focus is staying injury free and consistent ──
+    // Race predictions were removed: Yash runs by feel, so the site shows no predicted race times.
+    const DAY_MS = 86400000;
+    const runDay = r => new Date(r.start_date_local);
+    const milesIn = (fromDays, toDays) => runs
+      .filter(r => { const age = (today - runDay(r)) / DAY_MS; return age >= fromDays && age < toDays; })
+      .reduce((s, r) => s + r.distance / 1609.34, 0);
+    const acute7 = milesIn(0, 7);
+    const chronicWeekly = milesIn(0, 28) / 4;
+    const acwr = chronicWeekly > 0 ? parseFloat((acute7 / chronicWeekly).toFixed(2)) : null;
+    const prev7 = milesIn(7, 14);
+    const rampPct = prev7 > 0 ? Math.round((acute7 - prev7) / prev7 * 100) : null;
+    // Days in a row with a run, counting back from the most recent run (0 = no run in the last 2 days).
+    const runDays = new Set(runs.map(r => runDay(r).toDateString()));
+    let streak = 0;
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(today); d.setDate(today.getDate() - i);
+      if (runDays.has(d.toDateString())) streak++;
+      else if (i > 1 || streak > 0) break;
+    }
+    const weeksWithRuns = weeklyTrend.slice(0, 7).filter(w => w.miles > 0).length; // last 7 complete weeks
+    const loadStatus = acwr == null ? 'not enough data'
+      : acwr > 1.5 ? 'spike — back off'
+      : acwr > 1.3 ? 'climbing fast — watch it'
+      : acwr >= 0.8 ? 'steady'
+      : 'light — room to build';
+    const loadHealth = {
+      acute_7d_mi: parseFloat(acute7.toFixed(1)),
+      chronic_weekly_mi: parseFloat(chronicWeekly.toFixed(1)),
+      acwr, rampPct, loadStatus,
+      daysInARow: streak,
+      weeksWithRuns, weeksCounted: 7,
+    };
 
     // 8. ── WEATHER PER RUN (Open-Meteo Archive API) ──
     async function getRunWeather(lat, lon, dateStr) {
@@ -301,10 +333,12 @@ TEMPERATURE SCIENCE (El Helou 2012, Ely 2007; Pugh 1971, Davies 1980):
 
     // 9. ── AI INSIGHTS via Claude ──
     // AFTER — Gemini Flash, free, works now
-    const coachPrompt = `You are a world-class running coach analyzing Yash Hooda's training data.
-Yash's PRs: 5K 18:15, Half Marathon 1:24:31, 8K 29:48. He runs by feel with no goal times, and this site never names his upcoming races or a goal time. He lives in the Houston, TX area again (after a brief stint in Austin in fall 2026).
+    const coachPrompt = `You are a friendly, experienced running coach looking at Yash Hooda's training data. Your main job is keeping him healthy, injury free and consistent, not making him faster.
+Context: he runs by feel as a hobby with no goal times, and this site never names his upcoming races, a goal time or a predicted race time. His PRs (5K 18:15, 8K 29:48, Half Marathon 1:24:31) and past race results are background only. He lives in the Houston, TX area again (after a brief stint in Austin in fall 2026). He is lacto vegetarian: dairy is fine; no meat, fish or eggs.
 CTL (fitness): ${ctlRounded}, ATL (fatigue): ${atlRounded}, Form: ${form}
-Pace zones (last 30 runs): ${JSON.stringify(paceZones)}
+Load check: last 7 days ${loadHealth.acute_7d_mi} mi vs a 28-day average of ${loadHealth.chronic_weekly_mi} mi/week, acute:chronic ratio ${loadHealth.acwr ?? 'n/a'} (${loadHealth.loadStatus}); change vs the week before: ${loadHealth.rampPct == null ? 'n/a' : loadHealth.rampPct + '%'}; ${loadHealth.daysInARow} days in a row with a run; ran in ${loadHealth.weeksWithRuns} of the last ${loadHealth.weeksCounted} weeks.
+Weekly miles, last 8 weeks (last one is this week so far): ${weeklyTrend.map(w => `${w.week} ${w.miles}`).join(', ')}
+Pace zones by heart rate (last 30 runs): ${JSON.stringify(paceZones)}
 ${weatherContext}
 Recent 20 runs (with actual weather per location): ${JSON.stringify(recentRunsSummary)}
 
@@ -312,17 +346,17 @@ TEMPERATURE SCIENCE CONTEXT:
 - Optimal marathon training temp: 7-12°C (45-54°F)
 - Performance drops -2 to -5% at 20-25°C, -5 to -15% at 25-30°C, >-15% above 30°C
 - High humidity (≥70%) prevents sweat evaporation — compounds heat stress significantly
-- Houston summers require slowing easy runs 60-90 sec/mile vs goal pace
+- Houston summers require slowing easy runs 60-90 sec/mile vs cool-weather easy pace
 - Boulder altitude will slow pace ~3-5% vs sea level Houston training
 - He is back in the flat, humid, sea-level Houston area. Runs logged in Austin during fall 2026 were on hillier ground, so treat those as extra load, not slowness
 - 80/20 rule: 80% easy (conversational), 20% quality — crucial in heat to avoid overtraining
 
-Write 3 short sharp coaching insights (2-3 sentences each) about:
-1. Current fitness trend and readiness — reference actual CTL/ATL/form numbers
-2. Weather impact on training — be specific about the actual conditions from recent runs. Identify whether heat, cold, or wind is the dominant factor and what pace adjustments follow. Do not default to heat if the data shows otherwise.
-3. One specific actionable recommendation for his next week of running by feel, considering both fitness data and current conditions. Do not name a race or a goal time.
+Write 3 short coaching notes (2-3 sentences each), in a casual, encouraging voice:
+1. Load and overtraining check: is his training load steady, climbing too fast or too light? Use the acute:chronic ratio, the week-over-week change, days in a row, ATL/CTL/form and the easy-run share. Above about 1.3 or a jump of more than ~10-15% in a week is a flag; say plainly if he should ease off, and if things look steady, say so.
+2. Recovery: one or two specific recovery moves for this week (an easy or rest day, sleep, easy-pace discipline, mobility), adjusted for the actual weather on his recent runs (heat, cold or wind, whichever the data shows; do not default to heat).
+3. Fuel: one or two lacto vegetarian meal or snack ideas that fit this week's load and the weather (for example paneer, Greek yogurt, dal, chickpeas, milk, rice, oats, fruit). No meat, fish or eggs.
 
-Be specific, data-driven, and honest. If conditions are brutal, say so clearly. No bullet points — flowing paragraphs separated by newlines.`;
+Rules: do not predict race times, set goal times or mention an upcoming race. Do not diagnose injuries or give medical advice; if the data hints at a problem, suggest he listen to his body and see a professional if pain sticks around. No bullet points — flowing paragraphs separated by newlines.`;
 
     let insights = 'Unable to generate insights at this time.';
     let insightsOk = false;
@@ -425,6 +459,7 @@ Be specific, data-driven, and honest. If conditions are brutal, say so clearly. 
           weeklyTrend,
           fitness: { ctl: ctlRounded, atl: atlRounded, form },
           paceZones,
+          loadHealth,
           insights,
           insightsOk,
           insightsModel,

@@ -543,6 +543,7 @@ async function getLiveTrainingContext() {
         const weekly     = strava?.weekly_miles;
         const fit        = analytics?.fitness;
         const zones      = analytics?.paceZones;
+        const lh         = analytics?.loadHealth;
 
         // Nothing useful came back — fall through to existing static context.
         if (!acts.length && weekly == null && !fit) return '';
@@ -571,6 +572,7 @@ hardcoded training stats elsewhere in this prompt; those may be stale):
 Weekly mileage (this week): ${weekly ?? 'n/a'} mi
 ${fit ? `Fitness CTL: ${fit.ctl} · Fatigue ATL: ${fit.atl} · Form: ${fit.form > 0 ? '+' : ''}${fit.form} (${formLabel})` : ''}
 ${zoneLine ? `Pace-zone distribution (last 30): ${zoneLine}` : ''}
+${lh && lh.acwr != null ? `Load check: acute:chronic ${lh.acwr} (${lh.loadStatus}); ${lh.daysInARow} days in a row; ran in ${lh.weeksWithRuns} of the last ${lh.weeksCounted} weeks` : ''}
 Last ${acts.length} activities:
 ${recent || 'no recent activities returned'}
 
@@ -985,7 +987,7 @@ WEBSITE FEATURES — INVENTORY
 ═══════════════════════════════════════
  
 - ✈️ Flight Tracker: live flights on an interactive Leaflet map; flight cards with altitude/speed/heading; auto-refresh.
-- 🏃 Live Training Feed + Strava Intelligence: last 30 activities with route maps; CTL/ATL/Form, mileage chart, pace zones, AI Coach insights. (No predicted race times: Yash runs by feel.)
+- 🏃 Live Training Feed + Strava Intelligence: last 30 activities with route maps; CTL/ATL/Form, load ratio (7-day vs 28-day), consistency, mileage chart, pace zones, and AI Coach notes focused on staying injury free: overtraining checks, recovery and lacto vegetarian fuel ideas. (No predicted race times: Yash runs by feel.)
 - 🌡️ Climate / 🌀 Hurricanes / 🌊 Rising Seas / 🖥️ Data Centers dashboards.
 - 🗳️ US Elections 2000–2026: nationwide, statewide and county drill-down maps, swing, demographic factors, Texas spotlight (yashhooda.ai/#elections).
 - 🌤️ Weather widget: live local weather for the visitor (Open-Meteo).

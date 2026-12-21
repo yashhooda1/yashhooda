@@ -323,14 +323,13 @@ TEMPERATURE SCIENCE (El Helou 2012, Ely 2007; Pugh 1971, Davies 1980):
   a tailwind returns only ~45% of that, so out-and-back routes always lose net time.
   windSecPerMi in the data is the already-netted loop estimate.
 - Houston summers: 90-100°F with 70-85% humidity June-Sept requires 60-90 sec/mile slower
-- Aramco Houston Half (Jan 17, 2027) risk is a north wind behind a cold front, not temperature
 - Boulder altitude (~5,400 ft): additional ~3-5% performance reduction vs sea level
 ` : '';
 
     // 9. ── AI INSIGHTS via Claude ──
     // AFTER — Gemini Flash, free, works now
     const coachPrompt = `You are a world-class running coach analyzing Yash Hooda's training data.
-Yash's PRs: 5K 18:15, Half Marathon 1:24:31, 8K 29:48. Marathon goal: sub-3:00 (lifelong goal, now targeted for ~2028). Currently training for the 2027 Aramco Houston Half Marathon on Jan 17, 2027 (goal: PR under 1:24:31) on a 12-week block that started Oct 27, 2026; tune-ups: NYRR 5K Oct 31, Run for the Water 5K (Austin) Nov 8, Coach Andy 30K Dec 13 as a long run. He lives in the Houston, TX area again (after a brief stint in Austin in fall 2026). (Earlier plan, kept for context: 2027 Chevron Houston Marathon, sub 3 at sea level.)
+Yash's PRs: 5K 18:15, Half Marathon 1:24:31, 8K 29:48. He runs by feel with no goal times, and this site never names his upcoming races or a goal time. He lives in the Houston, TX area again (after a brief stint in Austin in fall 2026).
 CTL (fitness): ${ctlRounded}, ATL (fatigue): ${atlRounded}, Form: ${form}
 Pace zones (last 30 runs): ${JSON.stringify(paceZones)}
 ${weatherContext}
@@ -342,13 +341,13 @@ TEMPERATURE SCIENCE CONTEXT:
 - High humidity (≥70%) prevents sweat evaporation — compounds heat stress significantly
 - Houston summers require slowing easy runs 60-90 sec/mile vs goal pace
 - Boulder altitude will slow pace ~3-5% vs sea level Houston training
-- He is back in the flat, humid Houston area — the same terrain and sea-level conditions as the 2027 Aramco Houston Half (Jan 17, 2027). Runs logged in Austin during fall 2026 were on hillier ground, so treat those as extra load, not slowness
+- He is back in the flat, humid, sea-level Houston area. Runs logged in Austin during fall 2026 were on hillier ground, so treat those as extra load, not slowness
 - 80/20 rule: 80% easy (conversational), 20% quality — crucial in heat to avoid overtraining
 
 Write 3 short sharp coaching insights (2-3 sentences each) about:
 1. Current fitness trend and readiness — reference actual CTL/ATL/form numbers
 2. Weather impact on training — be specific about the actual conditions from recent runs. Identify whether heat, cold, or wind is the dominant factor and what pace adjustments follow. Do not default to heat if the data shows otherwise.
-3. One specific actionable recommendation for the current goal race (the 2027 Aramco Houston Half; keep the sub-3 marathon as the long-term arc) considering both fitness data and current conditions
+3. One specific actionable recommendation for his next week of running by feel, considering both fitness data and current conditions. Do not name a race or a goal time.
 
 Be specific, data-driven, and honest. If conditions are brutal, say so clearly. No bullet points — flowing paragraphs separated by newlines.`;
 

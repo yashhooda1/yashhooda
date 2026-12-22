@@ -15566,7 +15566,11 @@ window.cpUpdateSignal = function (tab) {
       .then(function (data) {
         if (data.error) throw new Error(data.error);
         render(data);
-        schedule(data.status === "live" ? POLL_LIVE : POLL_IDLE);
+        // Keep polling fast for a while after a flight drops off, so a card that went to
+        // "last flight" by mistake (or a quick turnaround) catches the next live reading.
+        var lastSeen = Date.parse(data.endedAt || data.updatedAt || "") || 0;
+        var recent = data.status === "last" && data.mode !== "offline" && Date.now() - lastSeen < 15 * 60 * 1000;
+        schedule(data.status === "live" || recent ? POLL_LIVE : POLL_IDLE);
       })
       .catch(function () {
         $("if-status-text").textContent = "Tracker unavailable";

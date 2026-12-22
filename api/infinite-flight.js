@@ -113,7 +113,39 @@ function impliedKt(a, b) {
   const hours = Math.max(Math.abs(b.ms - a.ms), 1000) / 3600000;
   return nm(a, b) / hours;
 }
+// Leftover fixes from a previous spawn (e.g. a run of points parked at KDEN before a
+// KFLL-KEWR flight) come as a whole block, which the single-spike pass below keeps.
+// Split the track wherever the aircraft would have to jump at an impossible speed,
+// anchor on the newest block (or the biggest, when the newest is a lone fix or two),
+// and keep only the blocks that join up with it.
+function dropStaleBlocks(items, get) {
+  if (!items || items.length < 2) return items || [];
+  const pts = items.map(get);
+  const segs = [[0]];
+  for (let i = 1; i < pts.length; i++) {
+    if (impliedKt(pts[i - 1], pts[i]) > MAX_GS_KT) segs.push([]);
+    segs[segs.length - 1].push(i);
+  }
+  if (segs.length === 1) return items;
+  let a = segs.length - 1;
+  if (segs[a].length < 3) {
+    a = segs.reduce((best, s, k) => (s.length > segs[best].length ? k : best), 0);
+  }
+  const keep = new Set(segs[a]);
+  let head = segs[a][0], tail = segs[a][segs[a].length - 1];
+  for (let k = a - 1; k >= 0; k--) {
+    const s = segs[k];
+    if (impliedKt(pts[s[s.length - 1]], pts[head]) <= MAX_GS_KT) { s.forEach((i) => keep.add(i)); head = s[0]; }
+  }
+  for (let k = a + 1; k < segs.length; k++) {
+    const s = segs[k];
+    if (impliedKt(pts[tail], pts[s[0]]) <= MAX_GS_KT) { s.forEach((i) => keep.add(i)); tail = s[s.length - 1]; }
+  }
+  return items.filter((_, i) => keep.has(i));
+}
+
 function dropSpikes(items, get) {
+  items = dropStaleBlocks(items, get);
   if (!items || items.length < 3) return items || [];
   const pts = items.map(get);
   const out = [];
@@ -219,11 +251,13 @@ async function findLiveFlight(username) {
   });
 
   const want = (username || "").toLowerCase();
+  let missed = false;
   for (const s of ordered) {
     let flights;
     try {
       flights = await ifGet(`/sessions/${s.id}/flights`);
     } catch {
+      missed = true;   // couldn't read this server, so "not found" isn't certain
       continue;
     }
     const mine = (flights || []).find(
@@ -231,7 +265,25 @@ async function findLiveFlight(username) {
     );
     if (mine) return { session: s, flight: mine };
   }
-  return null;
+  return missed ? { unsure: true } : null;
+}
+
+// One missed lookup mid-flight (a server list that failed to load, or the flight briefly
+// missing from it) used to flip the card to "Last flight · arrived" and finish the flight
+// from its replay. Keep showing the last live reading until it has been gone this long.
+const LIVE_GRACE_MS = 3 * 60 * 1000;
+function stillFlying(last) {
+  if (!last || last.mode === "offline" || last.endedAt || !last.updatedAt) return null;
+  const age = Date.now() - Date.parse(last.updatedAt);
+  if (!(age >= 0 && age < LIVE_GRACE_MS)) return null;
+  const started = last.startedAt ? Date.parse(last.startedAt) : NaN;
+  return {
+    ...last,
+    status: "live",
+    holding: true,
+    durationSec: started ? Math.max(0, Math.floor((Date.now() - started) / 1000)) : last.durationSec,
+    etaSec: last.etaSec != null ? Math.max(0, last.etaSec - Math.round(age / 1000)) : null,
+  };
 }
 
 async function buildLivePayload(session, flight) {
@@ -855,7 +907,16 @@ export default async function handler(req, res) {
   try {
     const found = await findLiveFlight(process.env.IF_USERNAME);
 
-    if (found) {
+    if (!found || found.unsure) {
+      const holding = stillFlying(await rGet(KEY_LAST));
+      if (holding) {
+        await rSet(KEY_LIVE, holding, 10);
+        res.setHeader("Cache-Control", "public, s-maxage=10, stale-while-revalidate=20");
+        return res.status(200).json(withCities(holding));
+      }
+    }
+
+    if (found && found.flight) {
       const payload = await buildLivePayload(found.session, found.flight);
       await rSet(KEY_LIVE, payload, 20);
       // Keep a copy so the site still has something to show after landing.
@@ -883,10 +944,19 @@ export default async function handler(req, res) {
     res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
     return res.status(200).json(withCities(payload));
   } catch (e) {
-    const fallback = (await rGet(KEY_LAST)) || (await rGet(KEY_MANUAL));
+    const lastSnap = await rGet(KEY_LAST);
+    const holding = stillFlying(lastSnap);
+    if (holding) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(200).json(withCities({ ...holding, degraded: e.message }));
+    }
+    const fallback = lastSnap || (await rGet(KEY_MANUAL));
     if (fallback) {
       return res.status(200).json(withCities({ ...fallback, status: "last", degraded: e.message }));
     }
     return res.status(502).json({ error: e.message });
   }
 }
+
+// for tests/if-track.test.js
+export { dropSpikes, stillFlying };

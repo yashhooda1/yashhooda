@@ -4864,7 +4864,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                     <span class="skill-tag cl">GitHub Actions</span>
                 </div>
                 <div class="project-desc">
-                    End-to-end Bronze → Silver → Gold pipeline analyzing 57 years (1970–2026) 
+                    End-to-end Bronze → Silver → Gold pipeline analyzing every year since 1970
                     of daily station data (NOAA, plus Mexico's SMN and Brazil's INMET) across 31 global cities — Houston (home station), New York City, Austin, Newark, Dallas,
                     Denver, London, Helsinki, Amsterdam, Brussels, Paris, Rome, Chicago, Los Angeles, San Francisco, Seattle, Boston, Miami, Atlanta, Washington DC, Orlando, Anchorage, Toronto, Kansas City, Frankfurt, Athens, Madrid, Lisbon, Mexico City, São Paulo, and Delhi. Features automated daily refresh via GitHub Actions,
                     Celsius→Fahrenheit conversion for international stations, an interactive
@@ -8792,7 +8792,8 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
 </div>
 
 <footer>
-    <p>&copy; 2026 Yash Hooda. All rights reserved.</p>
+    <p>&copy; <span id="footer-year">2026</span> Yash Hooda. All rights reserved.</p>
+    <script>(function () { var el = document.getElementById('footer-year'); if (el) el.textContent = new Date().getFullYear(); })();</script>
 </footer>
 
 <script>
@@ -14459,7 +14460,12 @@ window.CPU = (function () {
         }
         const prev = +sel.value;
         sel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
-        sel.value = String(years.includes(prev) ? prev : years[0]);
+        // Default to the newest year most cities have a week of data for, so on
+        // New Year's Day the table doesn't open on a year with one day in it.
+        const nCities = Object.keys(CP.CITIES).length;
+        const settled = years.find(y => Object.keys(CP.CITIES)
+            .filter(c => lowsOf(c).some(r => r.year === y && r.days >= 7)).length >= nCities / 2);
+        sel.value = String(years.includes(prev) ? prev : (settled ?? years[0]));
         const year = +sel.value;
 
         const ths = document.querySelectorAll('.cp-lows-table thead th');

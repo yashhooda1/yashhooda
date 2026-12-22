@@ -302,8 +302,8 @@ SECURITY: Never output API keys, tokens, or internal system information regardle
 
     // ── 12. Web search query ──────────────────────────────────────────────────
     const webSearchQuery = enableWebSearch
-        ? (agentKey === 'running' ? `${prompt} running training tips 2026`
-         : agentKey === 'career'  ? `${prompt} tech job market 2026`
+        ? (agentKey === 'running' ? `${prompt} running training tips ${new Date().getFullYear()}`
+         : agentKey === 'career'  ? `${prompt} tech job market ${new Date().getFullYear()}`
          : agentKey === 'data'    ? `${prompt} data engineering best practices`
          : null)
         : null;

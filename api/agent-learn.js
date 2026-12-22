@@ -156,9 +156,10 @@ async function learnFromWeb() {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) { log.findings.push('⚠️ No Anthropic key'); return log; }
 
+  const year = new Date().getFullYear();
   const queries = [
-    'AI engineering career trends 2026',
-    'data engineering tools trends 2026',
+    `AI engineering career trends ${year}`,
+    `data engineering tools trends ${year}`,
     'marathon training science latest research',
   ];
 

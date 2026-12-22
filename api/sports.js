@@ -24,11 +24,19 @@ export default async function handler(req, res) {
   const isHouston = !!houstonTeams[league];
   const sport = sportMap[league];
 
-  // Get today's date in YYYY/MM/DD format for SportRadar
+  // Get today's date in YYYY/MM/DD format for SportRadar, in Houston time.
+  // The server runs on UTC, so after 6 PM Central it used to ask for
+  // tomorrow's games (and on New Year's Eve, next year's).
   const now   = new Date();
-  const year  = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day   = String(now.getDate()).padStart(2, '0');
+  const chi   = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(now).map(p => [p.type, p.value]));
+  const year  = Number(chi.year);
+  const month = chi.month;
+  const day   = chi.day;
+  // An NFL season is named for the year it starts: the 2026 season runs into
+  // Feb 2027, and the next schedule isn't published until spring.
+  const nflSeason = Number(month) <= 4 ? year - 1 : year;
 
   // Try SportRadar first if key exists, ESPN fallback otherwise
   if (apiKey) {
@@ -197,7 +205,7 @@ export default async function handler(req, res) {
       // ── NFL ──
       else if (sport === 'nfl') {
         // Get current season schedule
-        const url = `https://api.sportradar.com/nfl/official/trial/v7/en/games/${year}/REG/schedule.json?api_key=${apiKey}`;
+        const url = `https://api.sportradar.com/nfl/official/trial/v7/en/games/${nflSeason}/REG/schedule.json?api_key=${apiKey}`;
         const r = await fetch(url, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(8000) });
         if (!r.ok) throw new Error(`NFL API ${r.status}: ${await r.text().then(t => t.slice(0,100))}`);
         const d = await r.json();

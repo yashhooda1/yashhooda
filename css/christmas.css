@@ -1,0 +1,75 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   yashhooda.ai — MERRY CHRISTMAS & HAPPY HOLIDAYS 2026  (css/christmas.css)
+   Everything here hangs off html.yh-xmas, which js/christmas.js (and the
+   inline boot in index.html's <head>) sets only from 12:00 AM US Eastern on
+   Dec 24, 2026 to 12:00 AM US Eastern on Dec 26, 2026. Outside that window
+   none of these rules match, so the site looks exactly as it does today.
+
+   Like the New Year theme, it layers over whichever of the 9 themes the
+   visitor uses rather than replacing it: dark themes get a frosted white name
+   and bright holly red, light themes (Daylight, Paper —
+   html[data-scheme="light"]) get deeper red and green so text stays readable.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html.yh-xmas {
+  --xmas-red: #e0353f;
+  --xmas-red-deep: #a3161f;
+  --xmas-green: #2f9e5a;
+  --xmas-frost: rgba(255,255,255,.22);
+  --header-h1-gradient: linear-gradient(135deg, #ffffff 20%, #e8f2ff 50%, #ffb3b8 100%);
+}
+html.yh-xmas[data-scheme="light"] {
+  --xmas-red: #b3202a;
+  --xmas-red-deep: #8a121b;
+  --xmas-green: #1f6b3a;
+  --xmas-frost: rgba(255,255,255,.55);
+  --header-h1-gradient: linear-gradient(135deg, #5c0b12 10%, #b3202a 55%, #1f6b3a 100%);
+}
+
+/* Header: a red and green rim with a soft frost along the bottom edge. */
+html.yh-xmas header {
+  box-shadow:
+    inset 0 -2px 0 var(--xmas-red),
+    inset 0 -4px 0 var(--xmas-green),
+    inset 0 -46px 60px -42px var(--xmas-frost);
+}
+
+/* Banner pill above the logo */
+.xmas-banner {
+  position: relative; z-index: 2;
+  display: inline-flex; align-items: center; gap: .6rem;
+  margin: -2.5rem auto 1.5rem;
+  padding: .45rem 1.1rem;
+  border-radius: 999px;
+  font-family: 'Space Mono', monospace;
+  font-size: clamp(.8rem, 2.4vw, 1rem);
+  letter-spacing: .03em;
+  color: #fff;
+  background: linear-gradient(135deg, var(--xmas-red), var(--xmas-red-deep));
+  border: 1px solid rgba(255,255,255,.35);
+  box-shadow: 0 0 0 2px var(--xmas-green), 0 4px 18px rgba(224,53,63,.35), inset 0 1px 0 rgba(255,255,255,.35);
+  animation: xmasDrop .6s ease-out both;
+}
+html[data-scheme="light"] .xmas-banner { box-shadow: 0 0 0 2px var(--xmas-green), 0 4px 14px rgba(138,18,27,.25); }
+.xmas-amp { opacity: .85; }
+.xmas-flake { display: inline-block; animation: xmasSpin 6s linear infinite; }
+.xmas-flake:last-child { animation-direction: reverse; }
+
+@keyframes xmasDrop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes xmasSpin { to { transform: rotate(360deg); } }
+
+/* Snowfall canvas: fixed behind the header and content (both sit at
+   z-index 1), same layer as the site's #particles canvas. Never catches clicks. */
+#xmas-snow {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .xmas-banner { margin-top: -3rem; gap: .45rem; padding: .4rem .9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-banner, .xmas-flake { animation: none; }
+}

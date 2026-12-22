@@ -50,6 +50,7 @@
     <link rel="stylesheet" href="/css/watch-compare.css" />
     <link rel="stylesheet" href="/css/watch-pair.css" />
     <link rel="stylesheet" href="/css/new-year.css" />
+    <link rel="stylesheet" href="/css/christmas.css" />
     <script>
     /* Theme boot — runs before first paint so there is no flash of the wrong theme.
        Full switcher lives in js/ui-shell.js. No saved choice (or "auto") = rotate
@@ -62,6 +63,11 @@
        still switches on time. Same window and ?newyear= / ?ny_now= preview as
        js/new-year.js, which adds the banner and pop-up and turns it off again. */
     (function(){try{var q=new URLSearchParams(location.search),f=q.get('newyear'),a=Date.parse(q.get('ny_now')||''),n=isFinite(a)?a:Date.now(),on=f==='1'||f==='on'?true:f==='0'||f==='off'?false:(n>=Date.UTC(2027,0,1,5)&&n<Date.UTC(2027,0,2,5));if(on)document.documentElement.classList.add('yh-newyear');}catch(e){}})();
+    /* Merry Christmas & Happy Holidays 2026 — on from 12:00 AM US Eastern Dec 24 to
+       12:00 AM US Eastern Dec 26 (05:00 UTC both days), decided here before first
+       paint. Same window and ?christmas= / ?xmas_now= preview as js/christmas.js,
+       which adds the banner and snowfall and turns it off again. */
+    (function(){try{var q=new URLSearchParams(location.search),f=q.get('christmas'),a=Date.parse(q.get('xmas_now')||''),n=isFinite(a)?a:Date.now(),on=f==='1'||f==='on'?true:f==='0'||f==='off'?false:(n>=Date.UTC(2026,11,24,5)&&n<Date.UTC(2026,11,26,5));if(on)document.documentElement.classList.add('yh-xmas');}catch(e){}})();
     </script>
     <style>
         /* Base palette = "Terminal" theme. Every other theme in css/themes.css
@@ -19266,5 +19272,6 @@ if (buildlogSection) buildlogObserver.observe(buildlogSection);
 <script src="/js/travel.js" defer></script>
 <script src="/js/music.js" defer></script>
 <script src="/js/new-year.js" defer></script>
+<script src="/js/christmas.js" defer></script>
 </body>
 </html>

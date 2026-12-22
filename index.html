@@ -15121,12 +15121,36 @@ window.cpUpdateSignal = function (tab) {
         .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(render)
         .catch(() => { /* panel stays hidden if the pipeline has never published */ });
- 
+
+    // UTC offset of America/Chicago (the Mac's zone) at a given instant.
+    function chicagoOffsetMs(utcMs) {
+        const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/Chicago', hourCycle: 'h23',
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit'
+        }).formatToParts(new Date(utcMs)).map((x) => [x.type, x.value]));
+        return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - utcMs;
+    }
+
+    // Newest observation in Silver as a real instant. Newer snapshots carry
+    // window.to_utc; older ones only have Spark's naive Mac-local time.
+    function newestObservedMs(w) {
+        if (!w) return null;
+        if (w.to_utc) { const t = Date.parse(w.to_utc); return isNaN(t) ? null : t; }
+        const naive = Date.parse(String(w.to || '').slice(0, 19) + 'Z');
+        return isNaN(naive) ? null : naive - chicagoOffsetMs(naive);
+    }
+
     function render(d) {
         const s = d.stats || {};
         $('pipe-panel').hidden = false;
  
         const ageH = (Date.now() - new Date(d.generated_at)) / 3600000;
+        // The hourly publish re-exports whatever is in Silver, so a fresh
+        // generated_at can sit on top of a stream that stopped days ago.
+        // Judge freshness by the newest report instead.
+        const newestMs = newestObservedMs(d.window);
+        const dataAgeH = newestMs ? (Date.now() - newestMs) / 3600000 : ageH;
         // window.from/to are naive timestamps from Spark; show the dates only so
         // the browser's time zone can't shift them.
         const day = (s) => new Date(String(s).slice(0, 10) + 'T12:00:00')
@@ -15160,7 +15184,10 @@ window.cpUpdateSignal = function (tab) {
                 '<small>windowed aggregates + alert stream</small></div>';
  
         let note = 'Zero duplicate keys across all runs. ';
-        if (ageH > 24) {
+        if (newestMs && dataAgeH > 3) {
+            note += 'No new reports have come in since ' + when(newestMs) +
+                ' — the pipeline runs locally, not continuously.';
+        } else if (ageH > 24) {
             note += 'This snapshot is ' + Math.round(ageH / 24) +
                 ' day(s) old — the pipeline runs locally, not continuously.';
         } else {

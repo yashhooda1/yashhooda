@@ -1,0 +1,124 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   yashhooda.ai — HAPPY NEW YEAR 2027  (css/new-year.css)
+   Everything here hangs off html.yh-newyear, which js/new-year.js (and the
+   inline boot in index.html's <head>) sets only from 12:00 AM US Eastern on
+   Jan 1, 2027 to 12:00 AM US Eastern on Jan 2, 2027. Outside that window none
+   of these rules match, so the site looks exactly as it does today.
+
+   It layers gold over whichever of the 9 themes the visitor uses, rather than
+   replacing it: dark themes get bright champagne gold, light themes (Daylight,
+   Paper — html[data-scheme="light"]) get a deeper gold so text stays readable.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html.yh-newyear {
+  --ny-gold: #f5c542;
+  --ny-gold-light: #ffe08a;
+  --ny-gold-deep: #c8901a;
+  --ny-ink: #1a1405;
+  --header-h1-gradient: linear-gradient(135deg, #fff 18%, #ffe08a 55%, #f5c542 100%);
+}
+html.yh-newyear[data-scheme="light"] {
+  --ny-gold: #b07a0c;
+  --ny-gold-light: #d39b1f;
+  --ny-gold-deep: #8a5d06;
+  --header-h1-gradient: linear-gradient(135deg, #3b2a04 10%, #a8720a 60%, #d39b1f 100%);
+}
+
+/* Header: a gold rim and soft champagne glow on top of the theme's own sky. */
+html.yh-newyear header {
+  box-shadow: inset 0 -2px 0 var(--ny-gold), inset 0 -40px 60px -40px rgba(245,197,66,.28);
+}
+
+/* Banner pill above the logo */
+.ny-banner {
+  position: relative; z-index: 2;
+  display: inline-flex; align-items: center; gap: .6rem;
+  margin: -2.5rem auto 1.5rem;
+  padding: .45rem 1.1rem;
+  border-radius: 999px;
+  font-family: 'Space Mono', monospace;
+  font-size: clamp(.85rem, 2.4vw, 1rem);
+  letter-spacing: .04em;
+  color: var(--ny-ink);
+  background: linear-gradient(135deg, var(--ny-gold-light), var(--ny-gold) 55%, var(--ny-gold-deep));
+  box-shadow: 0 4px 18px rgba(245,197,66,.35), inset 0 1px 0 rgba(255,255,255,.55);
+  animation: nyRise .6s ease-out both;
+}
+html[data-scheme="light"] .ny-banner { color: #fff; box-shadow: 0 4px 14px rgba(176,122,12,.3); }
+.ny-banner b { font-weight: 700; }
+.ny-spark { display: inline-block; animation: nyTwinkle 1.8s ease-in-out infinite; }
+.ny-spark:last-child { animation-delay: .9s; }
+
+@keyframes nyRise { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes nyTwinkle { 0%,100% { opacity: .55; transform: scale(.85) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
+
+/* Pop-up */
+.ny-modal {
+  position: fixed; inset: 0; z-index: 1000000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 1.25rem;
+  background: rgba(var(--bg-rgb, 13,17,23), .72);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  opacity: 0; transition: opacity .25s ease;
+}
+.ny-modal.is-open { opacity: 1; }
+.ny-card {
+  position: relative;
+  width: min(420px, 100%);
+  padding: 2.2rem 1.8rem 1.6rem;
+  border-radius: 18px;
+  text-align: center;
+  color: var(--text);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(245,197,66,.18), transparent 60%),
+    var(--bg-card);
+  border: 1px solid var(--ny-gold);
+  box-shadow: 0 20px 60px rgba(0,0,0,.45), 0 0 0 4px rgba(245,197,66,.12);
+  transform: translateY(12px) scale(.97);
+  transition: transform .3s cubic-bezier(.2,.9,.3,1.2);
+}
+html[data-scheme="light"] .ny-card { box-shadow: 0 20px 50px rgba(60,40,0,.18), 0 0 0 4px rgba(176,122,12,.1); }
+.ny-modal.is-open .ny-card { transform: none; }
+.ny-year {
+  font-family: 'Space Mono', monospace;
+  font-size: clamp(3rem, 14vw, 4.5rem); font-weight: 700; line-height: 1;
+  letter-spacing: -.03em;
+  background: linear-gradient(135deg, var(--ny-gold-light), var(--ny-gold) 50%, var(--ny-gold-deep));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(245,197,66,.35));
+}
+.ny-card h2 {
+  display: block; margin: .6rem 0 .5rem;
+  font-size: 1.5rem; letter-spacing: 0; color: var(--text); text-align: center;
+}
+.ny-card h2::after { content: none; } /* the site's h2 rule draws a trailing line */
+.ny-card p { margin: 0 0 .5rem; color: var(--text-muted); line-height: 1.55; font-size: .98rem; }
+.ny-card .ny-sign { color: var(--ny-gold); font-family: 'Space Mono', monospace; font-size: .9rem; }
+.ny-go {
+  margin-top: 1rem; padding: .65rem 1.4rem;
+  border: 0; border-radius: 999px; cursor: pointer;
+  font-family: inherit; font-weight: 600; font-size: .95rem; line-height: 1; color: var(--ny-ink);
+  background: linear-gradient(135deg, var(--ny-gold-light), var(--ny-gold));
+  box-shadow: 0 6px 18px rgba(245,197,66,.3);
+}
+html[data-scheme="light"] .ny-go { color: #fff; background: linear-gradient(135deg, var(--ny-gold-light), var(--ny-gold-deep)); }
+.ny-go:hover { filter: brightness(1.06); }
+.ny-close {
+  position: absolute; top: .55rem; right: .7rem;
+  width: 34px; height: 34px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--text-muted);
+  font-size: 1.5rem; line-height: 1; cursor: pointer;
+}
+.ny-close:hover { color: var(--text); background: rgba(var(--fg-rgb, 255,255,255), .08); }
+.ny-go:focus-visible, .ny-close:focus-visible { outline: 2px solid var(--ny-gold); outline-offset: 3px; }
+
+/* Confetti canvas sits over the page but never catches clicks */
+.ny-confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1000001; pointer-events: none; }
+
+@media (max-width: 768px) {
+  .ny-banner { margin-top: -3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-banner, .ny-spark { animation: none; }
+  .ny-modal, .ny-card { transition: none; }
+}

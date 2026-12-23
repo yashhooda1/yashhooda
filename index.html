@@ -52,12 +52,6 @@
     <link rel="stylesheet" href="/css/new-year.css" />
     <link rel="stylesheet" href="/css/christmas.css" />
     <script>
-    /* Theme boot — runs before first paint so there is no flash of the wrong theme.
-       Full switcher lives in js/ui-shell.js. No saved choice (or "auto") = rotate
-       one theme per minute, same order and clock as js/theme-palette.js, so the
-       page, favicon and GitHub README cards all match. ui-shell stores values
-       JSON-encoded ("\"sunset\""), so strip the quotes before matching. */
-    (function(){try{var R=['terminal','midnight','aurora','ember','cockpit','rose','daylight','paper','sunset'];var t=localStorage.getItem('yh_theme');t=t&&t.replace(/^"|"$/g,'');if(!t||t==='auto'){t=R[Math.floor(Date.now()/60000)%R.length];}else if(t==='system'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'daylight':'terminal';}var L={daylight:1,paper:1};document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-scheme',L[t]?'light':'dark');}catch(e){}})();
     /* Happy New Year 2027 — on from 12:00 AM US Eastern Jan 1 to 12:00 AM US Eastern
        Jan 2 (05:00 UTC both days), decided here before first paint so a cached page
        still switches on time. Same window and ?newyear= / ?ny_now= preview as
@@ -68,6 +62,15 @@
        paint. Same window and ?christmas= / ?xmas_now= preview as js/christmas.js,
        which adds the banner and snowfall and turns it off again. */
     (function(){try{var q=new URLSearchParams(location.search),f=q.get('christmas'),a=Date.parse(q.get('xmas_now')||''),n=isFinite(a)?a:Date.now(),on=f==='1'||f==='on'?true:f==='0'||f==='off'?false:(n>=Date.UTC(2026,11,24,5)&&n<Date.UTC(2026,11,26,5));if(on)document.documentElement.classList.add('yh-xmas');}catch(e){}})();
+    /* Theme boot — runs before first paint so there is no flash of the wrong theme.
+       Full switcher lives in js/ui-shell.js. No saved choice (or "auto") = rotate
+       one theme per minute, same order and clock as js/theme-palette.js, so the
+       page, favicon and GitHub README cards all match. ui-shell stores values
+       JSON-encoded ("\"sunset\""), so strip the quotes before matching.
+       Rotation pauses while the Christmas or New Year theme is on (html.yh-xmas /
+       html.yh-newyear, set by the two snippets above): it holds the theme from the
+       minute that window opened, same as js/ui-shell.js, so this runs after them. */
+    (function(){try{var c=document.documentElement.classList,m=c.contains('yh-xmas')?Date.UTC(2026,11,24,5):c.contains('yh-newyear')?Date.UTC(2027,0,1,5):Date.now();var R=['terminal','midnight','aurora','ember','cockpit','rose','daylight','paper','sunset'];var t=localStorage.getItem('yh_theme');t=t&&t.replace(/^"|"$/g,'');if(!t||t==='auto'){t=R[Math.floor(m/60000)%R.length];}else if(t==='system'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'daylight':'terminal';}var L={daylight:1,paper:1};document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-scheme',L[t]?'light':'dark');}catch(e){}})();
     </script>
     <style>
         /* Base palette = "Terminal" theme. Every other theme in css/themes.css

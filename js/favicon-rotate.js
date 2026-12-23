@@ -68,8 +68,16 @@ function pinnedTheme() {
   return themeById(document.documentElement.getAttribute('data-theme')) || themeById(stored) || PALETTE[0];
 }
 
+// While the Christmas or New Year theme is on, the page holds one theme instead
+// of rotating (js/ui-shell.js), so the icon follows the page too.
+function heldTheme() {
+  const html = document.documentElement;
+  if (!html.classList.contains('yh-xmas') && !html.classList.contains('yh-newyear')) return null;
+  return themeById(html.getAttribute('data-theme'));
+}
+
 function update() {
-  setIcon(pinnedTheme() || PALETTE[themeIndexAt()]);
+  setIcon(pinnedTheme() || heldTheme() || PALETTE[themeIndexAt()]);
 }
 
 // Tick on the minute boundary, not "every 60s from page load", so the switch

@@ -68,14 +68,23 @@
       $$('.theme-card').forEach(c => c.classList.toggle('active', c.dataset.theme === t.id));
       if (!(opts && opts.noSave)) store.set('yh_theme', t.id);
       window.dispatchEvent(new CustomEvent('yh:themechange', { detail: { theme: t.id, scheme: t.scheme } }));
-      const mode = $('#yh-theme-mode'); if (mode) mode.textContent = theme.isAuto() ? 'rotating every 60s' : 'saved on this device';
+      const mode = $('#yh-theme-mode'); if (mode) mode.textContent = theme.modeLabel();
       if (!(opts && (opts.silent || opts.quiet))) YH.toast(`Theme: ${t.name}`);
     },
     cycle() { const i = THEMES.findIndex(t => t.id === theme.current()); theme.apply(THEMES[(i + 1) % THEMES.length].id); },
     // No saved choice, or "auto": rotate one theme per minute on the epoch-minute
     // clock shared with the favicon and the GitHub README cards (js/theme-palette.js).
     isAuto() { const v = store.get('yh_theme', null); return v == null || v === 'auto'; },
-    rotation() { return THEMES[Math.floor(Date.now() / 60000) % THEMES.length].id; },
+    // Paused while the Christmas or New Year theme is on (html.yh-xmas / yh-newyear,
+    // set by js/christmas.js and js/new-year.js): hold the theme from the minute that
+    // window opened, the same one the <head> boot script picks, then resume after.
+    holiday() { const c = document.documentElement.classList; return c.contains('yh-xmas') ? (window.YHChristmas || {}) : c.contains('yh-newyear') ? (window.YHNewYear || {}) : null; },
+    rotation() {
+      const h = theme.holiday();
+      if (h && !h.START) return theme.current();
+      return THEMES[Math.floor((h ? h.START : Date.now()) / 60000) % THEMES.length].id;
+    },
+    modeLabel() { return !theme.isAuto() ? 'saved on this device' : theme.holiday() ? 'rotation paused for the holiday' : 'rotating every 60s'; },
     useAuto() { store.set('yh_theme', 'auto'); theme.apply(theme.rotation(), { noSave: true }); },
     useSystem() { store.set('yh_theme', 'system'); const light = matchMedia('(prefers-color-scheme: light)').matches; theme.apply(light ? 'daylight' : 'terminal', { noSave: true }); },
     toggle(ev) {
@@ -121,7 +130,7 @@
       <div class="theme-grid">${THEMES.map(t => `<button class="theme-card" data-theme="${t.id}" title="${t.name}">
         <span class="tc-preview" style="background:${t.c[0]}"><i style="background:${t.c[1]}"></i><i style="background:${t.c[2]};outline:1px solid ${t.c[1]}55"></i><i style="background:${t.c[1]};opacity:.6"></i></span>
         <span><span class="tc-name">${t.name}</span><br><span class="tc-sub">${t.sub}</span></span></button>`).join('')}</div>
-      <div class="tp-foot"><span id="yh-theme-mode">${theme.isAuto() ? 'rotating every 60s' : 'saved on this device'}</span><span><button type="button" id="yh-theme-auto">auto-rotate</button> <button type="button" id="yh-theme-system">match system</button></span></div>`;
+      <div class="tp-foot"><span id="yh-theme-mode">${theme.modeLabel()}</span><span><button type="button" id="yh-theme-auto">auto-rotate</button> <button type="button" id="yh-theme-system">match system</button></span></div>`;
     document.body.appendChild(p);
     p.addEventListener('click', e => {
       const card = e.target.closest('.theme-card'); if (card) { theme.apply(card.dataset.theme); return; }

@@ -11,7 +11,7 @@ import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser } from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
-import { isFreePublicModel, checkFreeModelAccess } from '../lib/freeModels.js';
+import { isFreePublicModel, checkFreeModelAccess, freeModelStatus } from '../lib/freeModels.js';
 import { isJobFitQuery, jobFitBrief } from '../lib/jobFit.js';
 import { MODEL_ADDITIONS, FAST_MODEL, THINKS_BY_DEFAULT_RE, isModelAccessError as modelAccessError, fallbackFor, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import crypto            from 'crypto';
@@ -1023,6 +1023,18 @@ RESPONSE GUIDELINES
 - If unsure about a Yash-specific detail, say so and suggest emailing yash.hooda6@gmail.com.
 - If a user is rude or hostile, stay calm and professional — do not retaliate or insult. Disengage politely and redirect to on-topic questions.
 - Use markdown: **bold** for key points, bullet lists for multi-step advice, \`code\` for technical terms, numbered lists for steps.`;
+
+// Dec 2026: the free Gemma 4 models are capped by Google at 16K input tokens a minute per model,
+// and the full CONTEXT is ~9K tokens, so they get the rules + personal/engineering profile only
+// (everything before PROJECTS), plus a trimmed retrieval block. Projects, running and site details
+// reach them through RAG.
+const CONTEXT_COMPACT = (() => {
+    const cut = CONTEXT.search(/═+\s*\nPROJECTS\s*\n═+/);
+    return (cut > 0 ? CONTEXT.slice(0, cut) : CONTEXT.slice(0, 9000))
+        + '\nFor projects, running and website details, use the ADDITIONAL CONTEXT below. If a detail is not there, say you are not sure and suggest emailing yash.hooda6@gmail.com.\n'
+        + '- Use markdown: **bold** for key points, bullet lists for multi-step advice.\n';
+})();
+const FREE_DYNAMIC_MAX_CHARS = 3500;
 // ══════════════════════════════════════════════════════
 // MAIN HANDLER
 // ══════════════════════════════════════════════════════
@@ -1035,6 +1047,8 @@ export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     if (req.method === 'OPTIONS') return res.status(204).end();
+    // Read-only status of the free Gemma path: GET /api/chat?status=free
+    if (req.method === 'GET' && req.query?.status === 'free') return res.status(200).json(await freeModelStatus());
     if (req.method !== 'POST')   return res.status(405).json({ error: 'Method not allowed' });
 
     // ── ABUSE TRACE LOG ──────────────────────────────────────────────────────
@@ -1354,6 +1368,8 @@ export default async function handler(req, res) {
 
     const dynamic     = ragContext + memoryContext + liveTraining + agentBlock;
     const systemText  = CONTEXT + dynamic;
+    // Free Gemma models only: agent instructions first so the trim never cuts them, then retrieval + memory.
+    const freeSystemText = CONTEXT_COMPACT + (agentBlock + ragContext + memoryContext + liveTraining).slice(0, FREE_DYNAMIC_MAX_CHARS);
     const systemBlocks = [
         { type: 'text', text: CONTEXT, cache_control: { type: 'ephemeral' } },
         ...(dynamic.trim() ? [{ type: 'text', text: dynamic }] : []),
@@ -1395,7 +1411,7 @@ export default async function handler(req, res) {
                     method:  'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body:    JSON.stringify({
-                        systemInstruction: { parts: [{ text: systemText }] },
+                        systemInstruction: { parts: [{ text: freeModel ? freeSystemText : systemText }] },
                         // Gemma's free tier allows ~16K tokens a minute, so it gets the last 7 turns only.
                         contents:          toGeminiMessages(freeModel ? messages.slice(-7) : messages),
                         generationConfig:  { maxOutputTokens: geminiMaxTokens(model, 1024) },
@@ -1404,6 +1420,17 @@ export default async function handler(req, res) {
             );
             let response = await callGemini(cfg.api);
             let data = await response.json();
+            // Free Gemma: each model has its own per-minute quota, so a 429 on one tries the other free one (never a paid model).
+            if (freeModel && response.status === 429) {
+                const otherGemma = cfg.api === 'gemma-4-31b-it' ? 'gemma-4-26b-a4b-it' : 'gemma-4-31b-it';
+                console.warn(`[Gemma] ${cfg.api} busy (429) — trying ${otherGemma}`);
+                response = await callGemini(otherGemma);
+                data = await response.json();
+            }
+            if (freeModel && response.status === 429) {
+                console.warn('[Gemma] both free models busy (429)');
+                return res.status(429).json({ error: 'free_model_busy', message: 'The free Gemma models are busy right now. Please try again in a minute.' });
+            }
             const geminiFallback = fallbackFor(cfg.api); // gemini-4-carbon → 3.8-flash etc. when not accessible
             if (!response.ok && geminiFallback && modelAccessError(response.status, data)) {
                 console.warn(`[Gemini] ${cfg.api} not accessible — falling back to ${geminiFallback}`);

@@ -416,6 +416,17 @@ async function webSearchFallback(query, apiKey) {
 // ══════════════════════════════════════════════════════
 // SOURCE CITATIONS
 // ══════════════════════════════════════════════════════
+// Small talk ("hi", "thanks") has nothing to look up, so it skips retrieval and shows no source chips.
+const SMALL_TALK_RE = /^\s*(hi+|hey+|hello+|hiya|howdy|yo|sup|hola|good (morning|afternoon|evening)|thanks?( you)?|thank you|ty|ok(ay)?|cool|bye)( there)?[\s!.?,]*$/i;
+
+// Gemma 4 thinks before answering. Its thinking comes back as parts marked `thought`,
+// sometimes as <thought>/<think> blocks; visitors only ever see the final answer.
+function geminiAnswerText(data) {
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const text  = parts.filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('');
+    return text.replace(/<(thought|think|thinking)>[\s\S]*?<\/\1>/gi, '').trim();
+}
+
 function extractCitations(rawChunks, fullResults) {
     const seen      = new Set();
     const citations = [];
@@ -1243,6 +1254,7 @@ export default async function handler(req, res) {
     try {
         if (
             checkToolPermission('rag') &&
+            !SMALL_TALK_RE.test(queryText) &&
             process.env.UPSTASH_VECTOR_REST_URL &&
             process.env.UPSTASH_VECTOR_REST_TOKEN &&
             process.env.OPENAI_API_KEY &&
@@ -1322,6 +1334,8 @@ export default async function handler(req, res) {
             }
 
             citations = extractCitations(chunks, finalResults);
+            // Free models skip relevance grading, so unnamed "Knowledge Base chunk N" chips would be noise.
+            if (freeModel) citations = citations.filter(c => !/^Knowledge Base chunk \d+$/.test(c.label));
 
             if (chunks.length) {
                 const sanitized = sanitizeRAGContext(chunks);
@@ -1405,6 +1419,8 @@ export default async function handler(req, res) {
             reply = filterOutput(data.choices?.[0]?.message?.content ?? 'Reach Yash at yash.hooda6@gmail.com!');
 
         } else if (cfg.provider === 'google') {
+            // Gemma: ask for thinking off ("minimal"); if the API won't take that setting, retry without it.
+            let gemmaThinkingCfg = freeModel;
             const callGemini = (model) => fetch(
                 `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
                 {
@@ -1414,12 +1430,21 @@ export default async function handler(req, res) {
                         systemInstruction: { parts: [{ text: freeModel ? freeSystemText : systemText }] },
                         // Gemma's free tier allows ~16K tokens a minute, so it gets the last 7 turns only.
                         contents:          toGeminiMessages(freeModel ? messages.slice(-7) : messages),
-                        generationConfig:  { maxOutputTokens: geminiMaxTokens(model, 1024) },
+                        generationConfig:  {
+                            maxOutputTokens: geminiMaxTokens(model, 1024),
+                            ...(gemmaThinkingCfg ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}),
+                        },
                     }),
                 }
             );
             let response = await callGemini(cfg.api);
             let data = await response.json();
+            if (freeModel && response.status === 400 && /thinking/i.test(data?.error?.message || '')) {
+                console.warn('[Gemma] thinkingConfig rejected — retrying without it:', data.error.message);
+                gemmaThinkingCfg = false;
+                response = await callGemini(cfg.api);
+                data = await response.json();
+            }
             // Free Gemma: each model has its own per-minute quota, so a 429 on one tries the other free one (never a paid model).
             if (freeModel && response.status === 429) {
                 const otherGemma = cfg.api === 'gemma-4-31b-it' ? 'gemma-4-26b-a4b-it' : 'gemma-4-31b-it';
@@ -1442,7 +1467,11 @@ export default async function handler(req, res) {
                 await notifyFailure({ route: '/api/chat [Gemini]', model: cfg.api, error: data?.error?.message || JSON.stringify(data).slice(0, 200), userMessage: queryText, sessionId });
                 return res.status(502).json({ error: 'Gemini API error', detail: data });
             }
-            reply = filterOutput(data.candidates?.[0]?.content?.parts?.[0]?.text ?? 'Reach Yash at yash.hooda6@gmail.com!');
+            if (freeModel) {
+                const parts = data.candidates?.[0]?.content?.parts || [];
+                console.log(`[Gemma] parts: ${JSON.stringify(parts.map(p => ({ thought: !!p.thought, chars: (p.text || '').length })))}`);
+            }
+            reply = filterOutput(geminiAnswerText(data) || 'Reach Yash at yash.hooda6@gmail.com!');
 
         } else if (cfg.provider === 'deepseek') {
             // Nov 2026: DeepSeek V4 (OpenAI-compatible). Thinking off by default — see lib/models.js.

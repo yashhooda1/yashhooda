@@ -19255,7 +19255,7 @@ async function loadBuildLog() {
         const tags    = document.getElementById('bl-tags');
         const updated = document.getElementById('bl-updated');
         if (total)   total.textContent   = data.total || '--';
-        if (tags)    tags.textContent    = data.topTags?.length || '--';
+        if (tags)    tags.textContent    = data.tagCount || data.topTags?.length || '--';
         if (updated) updated.textContent = data.lastUpdated ? new Date(data.lastUpdated).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '--';
  
         if (!data.entries?.length) {

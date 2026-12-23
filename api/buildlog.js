@@ -18,6 +18,138 @@ const ALLOWED_ORIGINS = new Set([
 // ── STATIC SHIPPED MILESTONES (always shown, most recent first) ──────────────
 const SHIPPED_MILESTONES = [
   {
+    date:    '2026-12-23',
+    title:   'HoodaAgents — Free Gemma 4 31B & 26B, No Account Needed',
+    body:    'Visitors without an account can now chat with HoodaAgents on Google’s open-weight Gemma 4 31B and 26B, served from the Gemini API’s free tier. Every other model still needs an account. The free path is fenced off on purpose: it has no fallback, so free traffic can never land on a paid model, and it has its own off switch, per-visitor and sitewide daily limits, and the same VPN and datacenter IP screen that sign-up uses, on top of every guardrail the paid path already runs. Gemma gets a compact prompt so several messages a minute fit under the free token limit, a busy Gemma model hands off to the other one before showing a friendly “try again in a minute,” and only the final answer is shown, never Gemma’s planning text. Small talk like “hi” skips retrieval, so it shows no source chips. The 🔊 replay button now works for everyone, using the browser’s built-in voice for signed-out visitors, and the image button hides on Gemma, whose API rejects images.',
+    tags:    ['hoodaagents', 'gemma-4', 'open-weights', 'guardrails', 'rate-limiting', 'llm-routing', 'ai-engineering'],
+    type:    'shipped',
+    links:   [
+      { label: 'Try it', url: 'https://www.yashhooda.ai/#tars' },
+      { label: 'GitHub PR', url: 'https://github.com/yashhooda1/yashhooda/pull/140' },
+    ],
+  },
+  {
+    date:    '2026-12-22',
+    title:   'Site Themes — Sunset, 60-Second Rotation, Holiday Themes & a 2027 Rollover',
+    body:    'A ninth theme, Sunset (plum surfaces, hot-pink accent and original palm silhouettes), and the site now rotates through all nine themes every minute on the same clock as the favicon and the GitHub README cards, until a visitor picks one to pin. Two seasonal themes switch on and off by themselves in US Eastern time, decided in the browser so cached pages and tabs left open across midnight flip on time with no deploy: a red and green Christmas banner with snowfall drawn on a background canvas (Dec 24–25), and a gold “Happy New Year 2027” banner with a one-time confetti pop-up (Jan 1). Both respect reduced motion and have tests for their window edges. A sweep of the site and every pipeline repo for hard-coded years means the footer, the ClimatePulse card, the coldest-reading table, the sports schedules and HoodaAgents’ web searches all follow the date into 2027, and SoundPulse no longer drops Dec 31 weather when a fetch crosses a year.',
+    tags:    ['frontend', 'themes', 'css', 'canvas', 'accessibility', 'testing'],
+    type:    'shipped',
+    links:   [
+      { label: 'Preview the holiday theme', url: 'https://www.yashhooda.ai/?christmas=1' },
+      { label: '2027 rollover PR', url: 'https://github.com/yashhooda1/yashhooda/pull/137' },
+    ],
+  },
+  {
+    date:    '2026-12-22',
+    title:   'METAR Stream — Moved to the MacBook, Honest Freshness & Labeled Numbers',
+    body:    'METAR Stream now runs on a MacBook Pro: portable scripts, a Mac setup script and launchd jobs for the producer, the hourly publish and a daily dbt refresh, with proof screenshots of the stream and Redpanda Console on the new host. Two display bugs came out of the move. The hourly publish re-exports Silver whether or not new reports arrive, so the panel looked fresh while the stream was stopped; it now judges freshness by the newest report, using a UTC window end the exporter added, and says plainly when no new reports have come in. And the batch and streaming stats looked contradictory (2.8% vs 92.2% duplicates) because they count different things, so each block now says what it counts: the hourly GitHub Actions job counts only new reports, while the streaming producer re-sends the full set every 60 seconds and Silver keeps one copy.',
+    tags:    ['data-engineering', 'streaming', 'kafka', 'redpanda', 'dbt', 'aviation', 'metar', 'data-quality'],
+    type:    'shipped',
+    links:   [
+      { label: 'METAR Stream', url: 'https://www.yashhooda.ai/#metar' },
+      { label: 'Source', url: 'https://github.com/yashhooda1/metar-stream' },
+    ],
+  },
+  {
+    date:    '2026-12-22',
+    title:   'Infinite Flight — Live Flight Fixes + Tracker Weather Layers',
+    body:    'Real flights exposed three bugs in the Infinite Flight panels. Route histories can start with fixes from before the spawn, which drew lines across the country and inflated distance flown; the API now drops any fix that would need more than 1,200 kt to reach, including whole stale blocks, in the live track, stored replays and on read. A single missed lookup made a mid-air flight look landed; the card now stays “In flight” through it. And after landing, the Current Flight card is rebuilt from the same recorded track as the replay, so it shows the full path to the gate. Phones now get the same tiled map as desktop. The standalone IF Flight Tracker gained °F weather, a 3D satellite globe, live radar, live satellite clouds blended from GOES-East, GOES-West and Himawari, a US rain/snow/ice layer from NOAA HRRR, a draggable flight card and weather at the origin airport.',
+    tags:    ['aviation', 'infinite-flight', 'maps', 'leaflet', 'data-quality', 'weather'],
+    type:    'shipped',
+    links:   [
+      { label: 'Infinite Flight', url: 'https://www.yashhooda.ai/#infinite-flight' },
+      { label: 'IF Flight Tracker', url: 'https://github.com/yashhooda1/IF-Flight-Tracker' },
+    ],
+  },
+  {
+    date:    '2026-12-19',
+    title:   'SoundPulse — Six Years of Spotify History, Faster Hourly Runs',
+    body:    'Backfilled listening history back to 2020 from Spotify’s extended streaming export as one Bronze batch. Silver already prefers the export over the API, so plays both sources saw are counted once. Because the repo is public, the importer keeps an allowlist of fields and drops device, network and location details. Genres had all been “untagged” because Spotify returns no artist genres for a Development Mode app, so a keyless MusicBrainz fallback fills them in with curated genres only. That made hourly runs spend almost nine minutes on genre lookups for hundreds of newly imported artists while dbt took seconds, so hourly runs now look up only recently played artists on a time budget, with a manual full backfill. A weekly keepalive re-enables the schedule through the Actions API, because GitHub disables scheduled workflows in quiet public repos after 60 days.',
+    tags:    ['data-engineering', 'pipeline', 'medallion', 'dbt', 'github-actions', 'music'],
+    type:    'shipped',
+    links:   [
+      { label: 'SoundPulse', url: 'https://www.yashhooda.ai/#music' },
+      { label: 'Source', url: 'https://github.com/yashhooda1/soundpulse' },
+    ],
+  },
+  {
+    date:    '2026-12-17',
+    title:   'HoodaRun — App Store Prep & Every Activity to the Watch',
+    body:    'HoodaRun moved from first TestFlight build toward App Review. On the app side: a privacy manifest, a privacy policy published at yashhooda.ai/hoodarun/privacy, no more asking Health for workout routes it doesn’t use, account deletion with a link to it in the app, and App Intent descriptions App Store Connect accepts. The yashhooda.ai builder turned on Apple ID sign-in through CloudKit, fixed its iCloud query, and grew from runs and two fixed strength sessions into eight activities (running, strength, cycling, swimming, elliptical, cross training, stair climber, rowing) plus custom strength workouts with sets, reps and weight. Every activity can now be sent to the Watch, and signed-out visitors are told why the button is off. An Add to Calendar button exports any workout as an .ics event for people without the app. The mcp-apple-workouts server builds every activity HoodaRun schedules, and its iOS files were synced with the app repo.',
+    tags:    ['apple-watch', 'ios', 'cloudkit', 'swift', 'app-store', 'privacy'],
+    type:    'shipped',
+    links:   [
+      { label: 'Workout builder', url: 'https://www.yashhooda.ai/#hoodarun' },
+      { label: 'Source', url: 'https://github.com/yashhooda1/HoodaRun' },
+    ],
+  },
+  {
+    date:    '2026-12-16',
+    title:   'HoodaAgents — GPT-6.3 Astra, GPT-6.2 & Gemini 4 Carbon, With a Sync Test',
+    body:    'Added GPT-6.3 Astra (newest), GPT-6.2 Astra and GPT-6.2 Sol to every chat surface, each falling back one step on a model-access error. Swapped Gemini 4 Argon for Gemini 4 Carbon after Google started redirecting the Argon id, moved visitors who had Argon saved, and gave Gemini 4 a larger output cap so its thinking can’t use up a voice reply. A new test checks that the three chat APIs serve exactly the models listed in the Models tab, so the catalog and the picker can’t drift apart again.',
+    tags:    ['hoodaagents', 'llm-routing', 'gpt-6', 'gemini-4', 'fallbacks', 'testing'],
+    type:    'shipped',
+    links:   [
+      { label: 'Models tab', url: 'https://www.yashhooda.ai/#tars' },
+      { label: 'GitHub PR', url: 'https://github.com/yashhooda1/yashhooda/pull/126' },
+    ],
+  },
+  {
+    date:    '2026-12-15',
+    title:   'US Elections — Final 2026 Results + 2000–2012',
+    body:    'Loaded every 2026 House district (one row per candidate with a per-district source link) and the remaining Senate races, then finished the House once all races were called. Three districts had only their Republican and minor-party rows, so the build had marked the wrong winner; with the missing rows added, the chamber counts match AP’s. The dashboard now also covers 2000, 2004, 2008 and 2012, for Senate, House and governor on the race panel and presidential results on the county map, which meant handling 1990 and 2000 census electoral votes, a mid-term party switch, recall elections and independents who ran off a party line.',
+    tags:    ['data-engineering', 'python', 'pipeline', 'data-quality', 'elections', 'dataviz'],
+    type:    'shipped',
+    links:   [
+      { label: 'Live dashboard', url: 'https://www.yashhooda.ai/#elections' },
+      { label: 'GitHub PR', url: 'https://github.com/yashhooda1/yashhooda/pull/123' },
+    ],
+  },
+  {
+    date:    '2026-12-14',
+    title:   'ClimatePulse — 31 Cities, °F/°C Switcher & Coldest of the Year',
+    body:    'ClimatePulse grew from 24 to 31 cities, adding Kansas City, Frankfurt, Athens, Madrid, Lisbon, Mexico City and São Paulo, with non-NOAA stations sourced from Mexico’s SMN and Brazil’s INMET and city-specific notes (altitude and publishing lag for Mexico City, a Southern Hemisphere summer and a provisional trend for São Paulo). A °F/°C switcher converts every chart, table and threshold, using ×5/9 for slopes and differences rather than the absolute formula. A new Coldest of the Year tab ranks each city by that year’s lowest reading, with a click-to-spotlight view. The pipeline also got a NOAA outage breaker, so an outage shows as one outage line instead of 29 false regressions.',
+    tags:    ['data-engineering', 'climate', 'pipeline', 'noaa', 'dataviz'],
+    type:    'shipped',
+    links:   [
+      { label: 'Live Dashboard', url: 'https://www.yashhooda.ai/#climate' },
+      { label: 'GitHub', url: 'https://github.com/yashhooda1/climatepulse' },
+    ],
+  },
+  {
+    date:    '2026-12-08',
+    title:   'SoundPulse — Music Section & Multi-Source Pipeline',
+    body:    'A new music section fed by a multi-source pipeline in its own repo: Bronze ingests from Spotify with a Last.fm fallback, and dbt builds Silver and Gold. The page shows now playing (Redis-cached), listening KPIs, top artists and tracks by window, a weekday × hour heatmap, hours per month, genre mix, music × running, music × weather, recent plays and a pipeline panel. Until the first pipeline run lands, the API returns 503 and the section shows a warming-up state instead of fake numbers.',
+    tags:    ['data-engineering', 'pipeline', 'medallion', 'dbt', 'spotify', 'music', 'dataviz'],
+    type:    'shipped',
+    links:   [
+      { label: 'SoundPulse', url: 'https://www.yashhooda.ai/#music' },
+      { label: 'Source', url: 'https://github.com/yashhooda1/soundpulse' },
+    ],
+  },
+  {
+    date:    '2026-12-06',
+    title:   'Infinite Flight — Own Section, Logbook & FlightAware-Style Replay',
+    body:    'Infinite Flight moved out of the flight tracker into its own section. While a flight is live, each refresh stores a time-stamped track, and a logbook of the last five flights merges the Infinite Flight Live API logbook with flights the site recorded itself. Any flight can be replayed: the aircraft moves along the interpolated track with live readouts for altitude, ground speed, vertical speed and heading, speeds up to 120×, and an altitude and ground-speed profile you can drag to seek, in the FlightAware layout. Airports show their city everywhere from a bundled table of 17,757 airports built from OurAirports, with no runtime lookups, and ground speed shows mph next to knots.',
+    tags:    ['aviation', 'infinite-flight', 'serverless', 'upstash-redis', 'dataviz'],
+    type:    'shipped',
+    links:   [
+      { label: 'Infinite Flight', url: 'https://www.yashhooda.ai/#infinite-flight' },
+      { label: 'GitHub PR', url: 'https://github.com/yashhooda1/yashhooda/pull/78' },
+    ],
+  },
+  {
+    date:    '2026-12-02',
+    title:   'HoodaAgents for Apple Watch — Device Pairing & API Keys',
+    body:    'The server side of a HoodaAgents watchOS client. watchOS sends no Origin header and can’t run the browser token handshake, so the Watch signs in with its own revocable API key from a device-code flow: it shows a short code, you approve it on yashhooda.ai, and it collects its key exactly once. Keys are stored only as hashes and can be listed and revoked from the site. Watch chat uses a fast model with a wrist-sized prompt and the same retrieval and memory as the site, with per-plan limits, a shared monthly budget and its own off switch. Covered by 11 tests against an in-memory Redis, with the SwiftUI client in the same repo.',
+    tags:    ['hoodaagents', 'apple-watch', 'api-keys', 'device-pairing', 'serverless', 'testing'],
+    type:    'shipped',
+    links:   [
+      { label: 'Pair a Watch', url: 'https://www.yashhooda.ai/#watch' },
+      { label: 'GitHub PR', url: 'https://github.com/yashhooda1/yashhooda/pull/69' },
+    ],
+  },
+  {
     date:    '2026-12-01',
     title:   'HoodaRun — First Build in TestFlight',
     body:    'HoodaRun, my Apple Watch Ultra workout app, has its first build (0.1.0) uploaded to App Store Connect for TestFlight after I joined the Apple Developer Program. That unlocks the paid-team capabilities the free account could not use, starting with iCloud and CloudKit, which the yashhooda.ai web builder relies on to put workouts in each user\'s own iCloud. Testing is internal for now, with an App Store release planned. The source is public on GitHub.',
@@ -267,18 +399,21 @@ export default async function handler(req, res) {
   // ── Merge and sort all entries ────────────────────────────────────────────
   const all = [...SHIPPED_MILESTONES, ...agentEntries]
     .sort((a, b) => new Date(b.date) - new Date(a.date))
-    .slice(0, 30);
+    .slice(0, 50);
 
   // ── Stats summary ─────────────────────────────────────────────────────────
   const tagCounts = {};
   all.forEach(e => (e.tags || []).forEach(t => { tagCounts[t] = (tagCounts[t] || 0) + 1; }));
   const topTags   = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([tag]) => tag);
+  // Newest entry date, not request time, so "Last updated" reflects the last ship
+  const lastUpdated = all.length ? `${all[0].date}T12:00:00Z` : null;
 
   return res.status(200).json({
     entries:      all,
     total:        all.length,
     topTags,
-    lastUpdated:  new Date().toISOString(),
+    tagCount:     Object.keys(tagCounts).length,
+    lastUpdated,
     generatedAt:  new Date().toISOString(),
   });
 }

@@ -11,7 +11,7 @@ import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser } from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
-import { isFreePublicModel, checkFreeModelAccess } from '../lib/freeModels.js';
+import { isFreePublicModel, checkFreeModelAccess, freeModelStatus } from '../lib/freeModels.js';
 import { isJobFitQuery, jobFitBrief } from '../lib/jobFit.js';
 import { MODEL_ADDITIONS, FAST_MODEL, THINKS_BY_DEFAULT_RE, isModelAccessError as modelAccessError, fallbackFor, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import crypto            from 'crypto';
@@ -1035,6 +1035,8 @@ export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     if (req.method === 'OPTIONS') return res.status(204).end();
+    // Read-only status of the free Gemma path: GET /api/chat?status=free
+    if (req.method === 'GET' && req.query?.status === 'free') return res.status(200).json(await freeModelStatus());
     if (req.method !== 'POST')   return res.status(405).json({ error: 'Method not allowed' });
 
     // ── ABUSE TRACE LOG ──────────────────────────────────────────────────────

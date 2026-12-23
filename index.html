@@ -9710,7 +9710,7 @@ const SESSION_ID = localStorage.getItem('hooda_session_id') || (() => {
 
 // ── UI GATING ────────────────────────────────────────────────────────────────
 // login-only tabs + premium-only tabs. Server is the real wall.
-const LOGIN_TAB_HANDLERS   = ['switchPromptsTab', 'switchModelsTab', 'switchHistoryTab', 'switchAnalyticsTab', 'saveCurrentChat'];
+const LOGIN_TAB_HANDLERS   = ['switchPromptsTab', 'switchHistoryTab', 'switchAnalyticsTab', 'saveCurrentChat'];   // Models tab is open to all (free Gemma 4)
 const PREMIUM_TAB_HANDLERS = ['switchLabTab', 'switchAgentTab', 'vmSwitchTab', 'exportCurrentChat'];
 function applyAuthGating() {
     const loggedIn  = !!(AUTH_TOKEN || ADMIN_PASSWORD_SESSION);
@@ -10097,7 +10097,7 @@ function showAuthRequired() {
     if (!msgs) return;
     msgs.innerHTML = `
         <div class="msg bot">
-            👋 Welcome to Yash's AI assistant! Create a free account to start chatting.
+            👋 Welcome to Yash's AI assistant! Ask anything now with Gemma 4, free with no account, or create a free account to use every model.
         </div>
         <div style="padding:0.75rem;display:flex;flex-direction:column;gap:0.5rem;">
             <button onclick="showAuthModal('signup')" style="
@@ -10517,6 +10517,9 @@ const AI_MODELS = [
     { key: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', provider: 'Google', note: 'Lightest, cheapest Gemini' },
     { key: 'gemini-3.5-flash',  name: 'Gemini 3.5 Flash',   provider: 'Google',    note: 'Google flagship, fast + multimodal' },
     { key: 'gemini-3.1-pro-preview',    name: 'Gemini 3.1 Pro',     provider: 'Google',    note: 'Google most capable model' },
+    // ── Dec 2026: Gemma 4 — free, open-weight, no account needed (lib/freeModels.js) ──
+    { key: 'gemma-4-31b',       name: 'Gemma 4 31B',        provider: 'Google',    note: 'Free · no account needed — Google open-weight model, best free option' },
+    { key: 'gemma-4-26b',       name: 'Gemma 4 26B',        provider: 'Google',    note: 'Free · no account needed — faster open-weight model (mixture of experts)' },
     // ── Nov 2026 additions: DeepSeek V4 (lib/models.js; thinking off for chat speed) ──
     { key: 'deepseek-v4-pro',   name: 'DeepSeek V4 Pro',    provider: 'DeepSeek',  note: 'DeepSeek flagship — hard reasoning & coding, 1M context' },
     { key: 'deepseek-flash',    name: 'DeepSeek V4.1 Flash', provider: 'DeepSeek', note: 'Fast & very low cost — everyday chat, open weights' },
@@ -10560,7 +10563,12 @@ function renderModelList() {
     `).join('');
 }
 
+// Dec 2026: models anyone can use without an account (server checks this too).
+const FREE_PUBLIC_MODELS = ['gemma-4-31b', 'gemma-4-26b'];
+const isFreeModel = (key) => FREE_PUBLIC_MODELS.includes(key);
+
 function selectModel(key) {
+    if (!AUTH_USER && !ADMIN_PASSWORD_SESSION && !isFreeModel(key)) { showAuthModal('signup'); return; }
     selectedModel = key;
     localStorage.setItem('hooda_model', key);
     updateModelLabel();
@@ -11186,10 +11194,11 @@ async function generateRequestToken() {
     
 // ── SEND MESSAGE — with SSE streaming for web search ──
 async function sendMsg() {
-  // Block if not authenticated
-    if (!AUTH_USER && !ADMIN_PASSWORD_SESSION) {
-        showAuthModal('login');
-        return;
+  // Not signed in: only the free Gemma 4 models are open (Dec 2026)
+    const anonymous = !AUTH_USER && !ADMIN_PASSWORD_SESSION;
+    if (anonymous && !isFreeModel(selectedModel)) {
+        selectedModel = FREE_PUBLIC_MODELS[0];
+        updateModelLabel();
     }
   const { token, timestamp } = await generateRequestToken();
   const input = document.getElementById('chat-input');
@@ -11297,7 +11306,7 @@ async function sendMsg() {
   // Nov 2026: questions about Yash or this site belong on the knowledge-base path (/api/chat),
   // even when they contain a search trigger word ("weather", "current", "elections"…).
   const aboutThisSite = /\b(yash|yash's|hooda\w*|this (site|website|page|dashboard|tool|project|app|chatbot)|the site|your (site|website)|on (the|this) site)\b/i.test(text);
-  const useSearch = needsWebSearch(text) && !aboutThisSite && !pendingImageBase64;
+  const useSearch = needsWebSearch(text) && !aboutThisSite && !pendingImageBase64 && !anonymous;
  
   try {
     if (useSearch) {
@@ -11395,7 +11404,7 @@ async function sendMsg() {
           } else if (res.status === 402) {
                showUpgradeModal();
           } else {
-               addBotMsg('Error ' + res.status + ' — try again.');
+               addBotMsg(data.message || ('Error ' + res.status + ' — try again.'));
           }
           return;
        }

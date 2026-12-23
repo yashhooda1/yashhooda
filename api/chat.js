@@ -11,6 +11,7 @@ import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser } from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
+import { isFreePublicModel, checkFreeModelAccess } from '../lib/freeModels.js';
 import { isJobFitQuery, jobFitBrief } from '../lib/jobFit.js';
 import { MODEL_ADDITIONS, FAST_MODEL, THINKS_BY_DEFAULT_RE, isModelAccessError as modelAccessError, fallbackFor, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import crypto            from 'crypto';
@@ -1053,6 +1054,10 @@ export default async function handler(req, res) {
     const isVerifiedAdmin = !!adminPassword && !!process.env.ADMIN_PASSWORD
                             && adminPassword === process.env.ADMIN_PASSWORD;
 
+    // Dec 2026: Gemma 4 31B / 26B are free and open to visitors with no account.
+    // They skip the kill switch and sign-in; every other model is unchanged. See lib/freeModels.js.
+    const freeModel = isFreePublicModel(model);
+
     // ── REDIS RATE LIMIT + AUTO-BAN ───────────────────────────────────────────
     if (!isVerifiedAdmin) {
         const rlAllowed = await rateLimit(req, res, {
@@ -1092,12 +1097,18 @@ export default async function handler(req, res) {
     }
 
     // EMERGENCY GLOBAL KILL SWITCH
-    if (process.env.KILL_SWITCH === 'on') {
+    if (process.env.KILL_SWITCH === 'on' && !freeModel) {
         return res.status(503).json({ error: 'Service temporarily unavailable.' });
     }
 
+    // FREE MODELS — their own off switch + per-IP and daily limits, instead of the paid-model cap below
+    if (freeModel) {
+        const fm = await checkFreeModelAccess(req);
+        if (!fm.ok) return res.status(fm.status).json(fm.body);
+    }
+
     // GLOBAL DAILY CAP — hard ceiling across all users
-    try {
+    if (!freeModel) try {
         const r = new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN });
         const dayKey = `global:requests:${new Date().toISOString().slice(0,10)}`;
         const total = await r.incr(dayKey);
@@ -1127,6 +1138,8 @@ export default async function handler(req, res) {
             }
         }
     // admin (via password OR JWT) — usage stays unlimited
+    } else if (freeModel) {
+        // Free model: no account needed and it doesn't use the 20 free messages a month.
     } else {
         const usageResult = await checkUsageLimit(userEmail);
         usage = usageResult;
@@ -1146,7 +1159,7 @@ export default async function handler(req, res) {
 
     const isAdminReq = (adminPassword && adminPassword === process.env.ADMIN_PASSWORD)
         || (authUser && authUser.plan === 'admin');
-    const ks = await checkKillSwitch('chat', isAdminReq);
+    const ks = freeModel ? { ok: true } : await checkKillSwitch('chat', isAdminReq);
     if (!ks.ok) return res.status(ks.status).json(ks.body);
 
     // ── LAYER 2: Jailbreak Detection ──────────────────────────────────────────
@@ -1247,7 +1260,8 @@ export default async function handler(req, res) {
             let chunks   = merged.map(r => r.metadata?.text || '').filter(Boolean);
             finalResults = merged;
 
-            if (chunks.length > 0 && process.env.ANTHROPIC_API_KEY) {
+            // Free models skip the paid Claude Haiku steps (grading, web fallback, rewrite, rerank).
+            if (chunks.length > 0 && !freeModel && process.env.ANTHROPIC_API_KEY) {
                 evalScore = await evaluateRetrieval(queryText, chunks, process.env.ANTHROPIC_API_KEY);
                 console.log(`[CRAG] score: ${evalScore} | query: "${queryText.slice(0, 60)}"`);
 
@@ -1283,7 +1297,7 @@ export default async function handler(req, res) {
                 }
             }
 
-            if (chunks.length >= 3 && process.env.ANTHROPIC_API_KEY) {
+            if (chunks.length >= 3 && !freeModel && process.env.ANTHROPIC_API_KEY) {
                 const reranked = await rerankerScore(queryText, chunks, process.env.ANTHROPIC_API_KEY);
                 if (reranked.length > 0) {
                     const rerankedResults = reranked.map(text =>
@@ -1382,7 +1396,8 @@ export default async function handler(req, res) {
                     headers: { 'Content-Type': 'application/json' },
                     body:    JSON.stringify({
                         systemInstruction: { parts: [{ text: systemText }] },
-                        contents:          toGeminiMessages(messages),
+                        // Gemma's free tier allows ~16K tokens a minute, so it gets the last 7 turns only.
+                        contents:          toGeminiMessages(freeModel ? messages.slice(-7) : messages),
                         generationConfig:  { maxOutputTokens: geminiMaxTokens(model, 1024) },
                     }),
                 }
@@ -1573,7 +1588,7 @@ export default async function handler(req, res) {
 
         // ── SUGGESTION CHIPS ─────────────────────────────────────────────────
         // ── SUGGESTION CHIPS ─────────────────────────────────────────────────
-        const suggestions = await generateSuggestions(queryText, reply, activeAgent.key, apiKey);
+        const suggestions = freeModel ? [] : await generateSuggestions(queryText, reply, activeAgent.key, apiKey);
 
         return res.status(200).json({
             reply,

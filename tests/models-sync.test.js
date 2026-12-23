@@ -51,3 +51,18 @@ test('every fallback points at a model the APIs serve', () => {
     const ok  = (id) => api.has(id) || /^claude-haiku-4-5-\d{8}$/.test(id); // Haiku 4.5 snapshot id
     assert.deepEqual(Object.entries(FALLBACKS).filter(([, to]) => !ok(to)), []);
 });
+
+// Dec 2026: Gemma 4 is open to visitors with no account (lib/freeModels.js).
+// A fallback would hand that free traffic to a paid model, so none may exist.
+test('free public models are served and never fall back to a paid model', () => {
+    const src  = read('lib/freeModels.js');
+    const list = src.match(/FREE_PUBLIC_MODELS\s*=\s*new Set\(\[([^\]]*)\]/);
+    assert.ok(list, 'FREE_PUBLIC_MODELS not found in lib/freeModels.js');
+    const free = [...list[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    assert.ok(free.length > 0);
+    for (const key of free) {
+        assert.ok(picker.includes(key), `${key} missing from the Models tab`);
+        assert.equal(MODEL_ADDITIONS[key]?.provider, 'google', `${key} should be served by Google`);
+        assert.ok(!(key in FALLBACKS) && !(MODEL_ADDITIONS[key].api in FALLBACKS), `${key} must not have a fallback`);
+    }
+});

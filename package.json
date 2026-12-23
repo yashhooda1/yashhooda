@@ -14,6 +14,7 @@
     "test:if": "node --test tests/if-track.test.js",
     "test:newyear": "node --test tests/new-year.test.js",
     "test:christmas": "node --test tests/christmas.test.js",
+    "test:holidays": "node --test tests/holiday-rotation.test.js",
     "eval:docshield": "node docshield/eval.js --check",
     "docshield": "node docshield/cli.js",
     "ingest": "node --env-file=.env.local scripts/ingest.mjs"

@@ -4285,7 +4285,7 @@
     <input type="file" id="img-file-input" accept="image/*,application/pdf,text/plain,text/csv,text/markdown,.md,.csv,.txt,.pdf" style="display:none" onchange="handleImageSelect(event)" />
     <div class="chat-input-row">
         <button class="chat-icon-btn" id="voice-btn" onclick="toggleVoice()" title="Voice input">🎤</button>
-        <button class="chat-icon-btn" onclick="document.getElementById('img-file-input').click()" title="Send image">🖼️</button>
+        <button class="chat-icon-btn" id="img-btn" onclick="document.getElementById('img-file-input').click()" title="Send image">🖼️</button>
         <input class="chat-input" id="chat-input" type="text" placeholder="Ask anything..." onkeydown="if(event.key==='Enter') sendMsg()" />
         <button class="chat-send" onclick="sendMsg()">➤</button>
     </div>
@@ -10539,6 +10539,13 @@ function modelName(key) {
 function updateModelLabel() {
     const sub = document.querySelector('.chat-header-info span');
     if (sub) sub.textContent = 'Powered by ' + modelName(selectedModel);
+    // Dec 2026: Google's Gemma 4 API rejects images, so the free models hide the image button.
+    const imgBtn = document.getElementById('img-btn');
+    if (imgBtn) {
+        const free = typeof isFreeModel === 'function' && isFreeModel(selectedModel);
+        imgBtn.style.display = free ? 'none' : '';
+        if (free && typeof pendingImageBase64 !== 'undefined' && pendingImageBase64 && typeof removeImage === 'function') removeImage();
+    }
 }
 
 function switchModelsTab(btn) {
@@ -17588,6 +17595,28 @@ function ttsGetText(node) {
     return clone.textContent.trim();
 }
 
+// Dec 2026: OpenAI TTS (/api/tts) is a Pro feature. Signed-out visitors and free accounts
+// (e.g. chatting with the free Gemma models) hear the browser's built-in voice instead, at no cost.
+function browserSpeak(node, btn, text) {
+    if (!('speechSynthesis' in window)) {
+        btn.textContent = '🔇';
+        setTimeout(() => { btn.textContent = '🔊'; }, 1500);
+        return;
+    }
+    window.speechSynthesis.cancel();
+    const clean = text.replace(/[*_`#>]+/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '');
+    const u = new SpeechSynthesisUtterance(clean);
+    const handle = { pause: () => window.speechSynthesis.cancel() };
+    ttsCurrentAudio = handle;
+    ttsPlayingNode = node;
+    btn.textContent = '⏸️';
+    u.onend = u.onerror = () => {
+        btn.textContent = '🔊';
+        if (ttsCurrentAudio === handle) { ttsCurrentAudio = null; ttsPlayingNode = null; }
+    };
+    window.speechSynthesis.speak(u);
+}
+
 async function speakMessage(node, btn) {
     // Clicking the message that's already playing → stop it
     if (ttsPlayingNode === node && ttsCurrentAudio) {
@@ -17611,6 +17640,9 @@ async function speakMessage(node, btn) {
     const text = ttsGetText(node);
     if (!text) return;
 
+    const proVoice = !!ADMIN_PASSWORD_SESSION || AUTH_USER?.plan === 'premium' || AUTH_USER?.plan === 'admin';
+    if (!proVoice) return browserSpeak(node, btn, text);
+
     btn.textContent = '⏳';
     try {
         const res = await fetch('/api/tts', {
@@ -17618,6 +17650,7 @@ async function speakMessage(node, btn) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text })
         });
+        if (res.status === 401 || res.status === 403) return browserSpeak(node, btn, text);
         if (!res.ok) throw new Error('tts ' + res.status);
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);

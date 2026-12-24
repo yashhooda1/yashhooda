@@ -159,10 +159,13 @@
 
   // Origin at the first fix, destination at the last — except while the flight is still
   // in the air, when the last fix is just where the plane is now. Then the destination
-  // goes at the real airport (sent as destinationPos), or is left off.
+  // goes at the real airport (sent as destinationPos), or is left off. Likewise, a track
+  // that only starts mid-route gets its origin label at the airport, not on its first fix.
   function aptPoints() {
     var a = S[0], b = S[S.length - 1], out = [];
-    out.push({ ll: [a[1], a[2]], name: meta.origin ? apt(meta.origin, meta.originCity) : null });
+    var o = meta.originPos, oll = [a[1], a[2]];
+    if (o && o[0] != null && o[1] != null && nmDist(a[1], a[2], o[0], o[1]) > 25) oll = [o[0], o[1]];
+    out.push({ ll: oll, name: meta.origin ? apt(meta.origin, meta.originCity) : null });
     var d = meta.inProgress ? meta.destinationPos : [b[1], b[2]];
     if (d && d[0] != null && d[1] != null) {
       out.push({ ll: [d[0], d[1]], name: meta.destination ? apt(meta.destination, meta.destinationCity) : null,

@@ -884,32 +884,6 @@ export default async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed." });
 
   const q = req.query || {};
-  // TEMP diagnostic (read-only, never merged): raw route shape for one flight.
-  if (q.diagroute && /^[\w-]{1,80}$/.test(String(q.diagroute))) {
-    try {
-      const id = String(q.diagroute);
-      const out = {};
-      for (const [k, path] of [["flight", `/flight/${id}/route`], ...(q.sid ? [["session", `/sessions/${q.sid}/flights/${id}/route`]] : [])]) {
-        let pts; try { pts = await ifGet(path); } catch (e) { out[k] = { error: e.message }; continue; }
-        pts = pts || [];
-        if (q.raw) { out[k] = pts.map((p) => [p.date, p.latitude, p.longitude, p.altitude, p.groundSpeed, p.track]); continue; }
-        const ll = pts.map((p) => ({ lat: p.latitude, lon: p.longitude, ms: Date.parse(p.date), alt: p.altitude, gs: p.groundSpeed, d: p.date }));
-        const jumps = [];
-        let unordered = 0, sameT = 0, gaps = [];
-        for (let i = 1; i < ll.length; i++) {
-          const dt = ll[i].ms - ll[i - 1].ms;
-          if (dt < 0) unordered++;
-          if (dt === 0) sameT++;
-          if (dt > 5 * 60 * 1000) gaps.push({ i, from: ll[i - 1], to: ll[i], nm: Math.round(nm(ll[i - 1], ll[i])) });
-          if (impliedKt(ll[i - 1], ll[i]) > MAX_GS_KT && jumps.length < 40) jumps.push({ i, kt: Math.round(impliedKt(ll[i - 1], ll[i])), a: ll[i - 1], b: ll[i] });
-        }
-        const kept = dropSpikes(ll, (p) => p);
-        out[k] = { count: ll.length, first: ll[0], last: ll[ll.length - 1], unordered, sameT, gaps: gaps.slice(0, 40), jumps, keptCount: kept.length, keptFirst: kept[0], keys: pts[0] ? Object.keys(pts[0]) : [], sampleEvery: ll.filter((_, i) => i % Math.max(1, Math.floor(ll.length / 30)) === 0).map((p) => [p.d, +p.lat.toFixed(3), +p.lon.toFixed(3), Math.round(p.alt), Math.round(p.gs)]) };
-      }
-      res.setHeader("Cache-Control", "no-store");
-      return res.status(200).json(out);
-    } catch (e) { return res.status(500).json({ error: e.message }); }
-  }
   if (q.view === "logbook" || q.replay) {
     try {
       return q.replay ? await handleReplay(res, String(q.replay)) : await handleLogbook(res);

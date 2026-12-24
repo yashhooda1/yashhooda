@@ -130,10 +130,22 @@
 
   /* ------------------------------------------------ replay state */
 
-  var S = [], CUM = [], T0 = 0, T = 0, cur = 0, playing = false, speed = 30, loop = false, follow = false;
+  var S = [], EST = [], CUM = [], T0 = 0, T = 0, cur = 0, playing = false, speed = 30, loop = false, follow = false;
   var raf = null, lastNow = 0, lastIdx = -1, lastLabel = 0, lastPan = 0, meta = {};
   var map = null, mapLayers = [], flownLine = null, planeMk = null, useLeaflet = false;
-  var svgFlown = null, svgPlane = null, svgProj = null;
+  var svgFlown = null, svgEst = null, svgPlane = null, svgProj = null, estLine = null;
+
+  // The flown part of the track up to the plane, split into recorded and estimated stretches.
+  function flownParts(p) {
+    var rec = [], est = [], run = null, runEst = null;
+    for (var i = 1; i <= p.i + 1 && i < S.length; i++) {
+      var e = !!EST[i], a = [S[i - 1][1], S[i - 1][2]];
+      var b = i === p.i + 1 ? [p.lat, p.lon] : [S[i][1], S[i][2]];
+      if (!run || runEst !== e) { run = [a]; runEst = e; (e ? est : rec).push(run); }
+      run.push(b);
+    }
+    return { rec: rec, est: est };
+  }
 
   function sampleAt(tAbs) {
     var lo = 0, hi = S.length - 1;
@@ -153,7 +165,7 @@
     var dtMin = (b[0] - a[0]) / 60000;
     var vs = dtMin > 0 && a[3] != null && b[3] != null ? (b[3] - a[3]) / dtMin : 0;
     var real = a[6] + ((b[6] == null ? a[6] : b[6]) - a[6]) * f;
-    return { i: i, real: real, lat: lat, lon: lon, alt: alt, gs: gs, trk: trk, vs: vs, dist: CUM[i] + (CUM[i + 1] != null ? (CUM[i + 1] - CUM[i]) * f : 0) };
+    return { i: i, est: !!EST[i + 1], real: real, lat: lat, lon: lon, alt: alt, gs: gs, trk: trk, vs: vs, dist: CUM[i] + (CUM[i + 1] != null ? (CUM[i + 1] - CUM[i]) * f : 0) };
   }
 
   /* ------------------------------------------------ airport markers */
@@ -197,7 +209,8 @@
     var all = S.map(function (s) { return [s[1], s[2]]; });
     mapLayers.push(L.polyline(all, { color: "#7d8894", weight: 1.5, dashArray: "5 6", opacity: 0.8 }).addTo(map));
     flownLine = L.polyline([], { color: "#ffb020", weight: 3, opacity: 0.95, lineJoin: "round" }).addTo(map);
-    mapLayers.push(flownLine);
+    estLine = L.polyline([], { color: "#ffb020", weight: 2.5, opacity: 0.75, dashArray: "2 7", lineCap: "round" }).addTo(map);
+    mapLayers.push(flownLine, estLine);
     var apts = aptPoints();
     apts.forEach(function (p) {
       var c = L.circleMarker(p.ll, { radius: 4.5, color: "#e6ebf0", fillColor: "#e6ebf0", fillOpacity: 1, weight: 1 });
@@ -244,10 +257,12 @@
     }
     el.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flight replay map">' + g +
       '<polyline points="' + pts + '" fill="none" stroke="#7d8894" stroke-width="1.5" stroke-dasharray="5 6"/>' +
-      '<polyline id="ifr-svg-flown" fill="none" stroke="#ffb020" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<path id="ifr-svg-flown" fill="none" stroke="#ffb020" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<path id="ifr-svg-est" fill="none" stroke="#ffb020" stroke-opacity="0.75" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>' +
       aptMark(apts[0]) + aptMark(apts[1]) +
       '<g id="ifr-svg-plane">' + PLANE.replace("<path", '<path transform="scale(1.4)"') + "</g></svg>";
     svgFlown = el.querySelector("#ifr-svg-flown");
+    svgEst = el.querySelector("#ifr-svg-est");
     svgPlane = el.querySelector("#ifr-svg-plane");
   }
 
@@ -274,14 +289,22 @@
       grid += '<text x="' + (CH.L - 6) + '" y="' + (y + 3) + '" text-anchor="end" fill="#8fb4e6" font-size="10">' + Math.round(aMax * (1 - k / 4)).toLocaleString() + "</text>";
       grid += '<text x="' + (CH.W - CH.R + 6) + '" y="' + (y + 3) + '" fill="#8fb4e6" font-size="10">' + Math.round(gMax * (1 - k / 4)) + "</text>";
     }
-    function path(ix, sy) {
-      return S.map(function (s, i) { return (i ? "L" : "M") + chartScale.x(s[0]).toFixed(1) + "," + sy(s[ix] || 0).toFixed(1); }).join("");
+    // estimated stretches (wantEst) and recorded ones drawn as separate paths
+    function path(ix, sy, wantEst) {
+      var d = "";
+      for (var i = 1; i < S.length; i++) {
+        if (!!EST[i] !== !!wantEst) continue;
+        var a = S[i - 1], b = S[i];
+        d += "M" + chartScale.x(a[0]).toFixed(1) + "," + sy(a[ix] || 0).toFixed(1) + "L" + chartScale.x(b[0]).toFixed(1) + "," + sy(b[ix] || 0).toFixed(1);
+      }
+      return d;
     }
     el.innerHTML = '<svg viewBox="0 0 ' + CH.W + " " + CH.H + '" font-family="Space Mono, monospace" aria-label="Altitude and ground speed profile">' + grid +
       '<text x="12" y="' + (CH.T + ih / 2) + '" fill="#8fb4e6" font-size="10" transform="rotate(-90 12 ' + (CH.T + ih / 2) + ')" text-anchor="middle">ALTITUDE (FT)</text>' +
       '<text x="' + (CH.W - 8) + '" y="' + (CH.T + ih / 2) + '" fill="#8fb4e6" font-size="10" transform="rotate(90 ' + (CH.W - 8) + " " + (CH.T + ih / 2) + ')" text-anchor="middle">GROUND SPEED (KT)</text>' +
-      '<path d="' + path(3, chartScale.ya) + '" fill="none" stroke="#38d17a" stroke-width="2"/>' +
-      '<path d="' + path(4, chartScale.yg) + '" fill="none" stroke="#facc15" stroke-width="1.6"/>' +
+      '<path d="' + path(3, chartScale.ya) + '" fill="none" stroke="#38d17a" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="' + path(4, chartScale.yg) + '" fill="none" stroke="#facc15" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="' + path(3, chartScale.ya, true) + '" fill="none" stroke="#38d17a" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="2 6"/>' +
       '<text x="' + CH.L + '" y="' + (CH.H - 10) + '" fill="#cfe0f5" font-size="10">' + esc(localClock(S[0][6]).slice(0, 5)) + " local · " + zClock(S[0][6]) + "</text>" +
       '<text x="' + (CH.W - CH.R) + '" y="' + (CH.H - 10) + '" fill="#cfe0f5" font-size="10" text-anchor="end">' + esc(localClock(S[S.length - 1][6]).slice(0, 5)) + " local · " + zClock(S[S.length - 1][6]) + "</text>" +
       '<line id="ifr-cur" y1="' + (CH.T - 6) + '" y2="' + (CH.T + ih) + '" stroke="#fff" stroke-width="1.5"/>' +
@@ -318,30 +341,35 @@
     $("ifr-dist").textContent = num(p.dist, " nm");
 
     // transport
-    $("ifr-clock").innerHTML = "<b>T+" + hms(cur / 1000) + "</b> / " + hms(T / 1000);
+    $("ifr-clock").innerHTML = "<b>T+" + hms(cur / 1000) + "</b> / " + hms(T / 1000) +
+      (p.est ? ' <span class="ifr-estflag">estimated</span>' : "");
     $("ifr-scrub").value = T ? Math.round((cur / T) * 1000) : 0;
 
     // map
     if (useLeaflet && map && planeMk) {
-      if (p.i !== lastIdx) {
-        flownLine.setLatLngs(S.slice(0, p.i + 1).map(function (s) { return [s[1], s[2]]; }).concat([[p.lat, p.lon]]));
-      } else {
-        var ll = flownLine.getLatLngs(); ll[ll.length - 1] = L.latLng(p.lat, p.lon); flownLine.setLatLngs(ll);
-      }
+      var parts = flownParts(p);
+      flownLine.setLatLngs(parts.rec);
+      estLine.setLatLngs(parts.est);
       planeMk.setLatLng([p.lat, p.lon]);
       var ic = planeMk.getElement() && planeMk.getElement().querySelector("svg");
       if (ic) ic.style.transform = "rotate(" + p.trk + "deg)";
       var now = performance.now();
       if (now - lastLabel > 200 || !playing) {
         lastLabel = now;
-        planeMk.setTooltipContent(esc(meta.callsign || "") + " " + esc(meta.aircraft || "") + "<br>" + num(p.alt, " ft") + " · " + ktMph(p.gs));
+        planeMk.setTooltipContent(esc(meta.callsign || "") + " " + esc(meta.aircraft || "") + "<br>" +
+          (p.est ? "estimated position" : num(p.alt, " ft") + " · " + ktMph(p.gs)));
       }
       if (follow && (now - lastPan > 400 || !playing)) { lastPan = now; map.panTo([p.lat, p.lon], { animate: false }); }
     } else if (svgPlane && svgProj) {
       {
-        svgFlown.setAttribute("points", S.slice(0, p.i + 1).map(function (s) {
-          return svgProj.x(s[2]).toFixed(1) + "," + svgProj.y(s[1]).toFixed(1);
-        }).concat([svgProj.x(p.lon).toFixed(1) + "," + svgProj.y(p.lat).toFixed(1)]).join(" "));
+        var sp = flownParts(p);
+        var d = function (runs) {
+          return runs.map(function (r) {
+            return r.map(function (q, k) { return (k ? "L" : "M") + svgProj.x(q[1]).toFixed(1) + "," + svgProj.y(q[0]).toFixed(1); }).join("");
+          }).join("");
+        };
+        svgFlown.setAttribute("d", d(sp.rec));
+        svgEst.setAttribute("d", d(sp.est));
       }
       svgPlane.setAttribute("transform", "translate(" + svgProj.x(p.lon).toFixed(1) + "," + svgProj.y(p.lat).toFixed(1) + ") rotate(" + p.trk.toFixed(0) + ")");
     }
@@ -427,6 +455,13 @@
           while (pi < P.length && P[pi][1] <= s[0]) { var g = P[pi][1] - P[pi][0]; off += Math.max(0, g - 1000); pausedMs += g; pi++; }
           var o = s.slice(0, 6); while (o.length < 6) o.push(null); o[0] = s[0] - off; o[6] = s[0]; return o;
         });
+        // EST[i]: the stretch from S[i-1] to S[i] is estimated, not recorded (sent as [fromMs, toMs])
+        var E = d.estimated || [];
+        EST = S.map(function (s, i) {
+          return i > 0 && E.some(function (r) { return S[i - 1][6] >= r[0] && s[6] <= r[1]; });
+        });
+        var estMs = 0;
+        for (var j = 1; j < S.length; j++) if (EST[j]) estMs += S[j][6] - S[j - 1][6];
         CUM = [0];
         for (var i = 1; i < S.length; i++) CUM.push(CUM[i - 1] + nmDist(S[i - 1][1], S[i - 1][2], S[i][1], S[i][2]));
         T0 = S[0][0]; T = S[S.length - 1][0] - T0; cur = 0; lastIdx = -1;
@@ -434,7 +469,7 @@
         $("ifr-title").textContent = apt(d.origin, d.originCity) + " → " + apt(d.destination, d.destinationCity) + " · " +
           (d.aircraft || "aircraft") + (d.callsign ? " · " + d.callsign : "") + " · " + day(T0) +
           (pausedMs >= 60000 ? " · resumed after " + hm(pausedMs / 60000) + " away" : "") +
-          (S[0][3] > 5000 ? " · track starts mid-flight" : "");
+          (estMs >= 60000 ? " · " + hm(estMs / 60000) + " estimated (dotted)" : S[0][3] > 5000 ? " · track starts mid-flight" : "");
 
         var el = $("ifr-map");
         useLeaflet = typeof window.L !== "undefined";

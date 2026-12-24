@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropSpikes, stillFlying, isNonFlight, startsAway, resumeTrim, summarize } from "../api/infinite-flight.js";
+import { dropSpikes, stillFlying, isNonFlight, startsAway, resumeTrim, summarize, estimatedParts } from "../api/infinite-flight.js";
 
 const ll = (s) => ({ lat: s[1], lon: s[2], ms: s[0] });
 
@@ -127,4 +127,26 @@ test("a live reading and a route fix a moment apart don't split the track", () =
   // the live reading carries a report time a few seconds older than its position
   const pts = [...flown.slice(0, 5), [flown[4][0] + 300, flown[4][1] + 0.012, flown[4][2] - 0.004], ...flown.slice(5)];
   assert.equal(dropSpikes(pts, ll).length, pts.length);
+});
+
+// Dec 12 UA1897 KFLL-KIAH: the stored track starts at 16:34:19Z west of Tampa at FL320; Infinite
+// Flight's logbook has it created (taken off) at 16:03:38Z from KFLL.
+const UA1897 = [
+  [1797093259327, 27.50243, -83.21484, 32001, 420, 286], [1797093417000, 27.59603, -83.52986, 32000, 419, 288],
+  [1797094603153, 28.29944, -85.99934, 32001, 412, 284], [1797094635145, 28.31757, -86.06554, 32001, 412, 284],
+];
+const KFLL_META = { departedAt: "2026-12-12T16:03:38.533Z", originPos: [26.07134, -80.14947], originElevFt: 65 };
+
+test("estimatedParts adds a lead-in from the airport and marks the gap (Dec 12 UA1897)", () => {
+  const { samples, estimated } = estimatedParts(UA1897, [], KFLL_META);
+  assert.equal(samples.length, UA1897.length + 1);
+  assert.deepEqual(samples[0].slice(0, 4), [Date.parse(KFLL_META.departedAt), 26.07134, -80.14947, 65]);
+  assert.deepEqual(estimated, [[Date.parse(KFLL_META.departedAt), UA1897[0][0]], [UA1897[1][0], UA1897[2][0]]]);
+});
+
+test("estimatedParts leaves a track that starts on the ground, and pauses, alone", () => {
+  const ground = [[flown[0][0] - 30000, 26.074, -80.14, 75, 0, 238], ...flown.map((s) => [...s, 3000, 250, 0])];
+  assert.deepEqual(estimatedParts(ground, [], KFLL_META).estimated, []);
+  const { samples, pauses } = resumeTrim(UA1079);
+  assert.deepEqual(estimatedParts(samples, pauses, {}).estimated, []);
 });

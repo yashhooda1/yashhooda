@@ -993,6 +993,26 @@ export default async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed." });
 
   const q = req.query || {};
+  // TEMP diagnostic (read-only, never merged)
+  if (q.diagroute && /^[\w-]{1,80}$/.test(String(q.diagroute))) {
+    const id = String(q.diagroute);
+    const out = {};
+    try {
+      const pts = await ifGet(`/flight/${id}/route`);
+      const raw = (pts || []).map((p) => toSample(p.date, p.latitude, p.longitude, p.altitude, p.groundSpeed, p.track)).filter(Boolean).sort((a, b) => a[0] - b[0]);
+      out.route = { count: raw.length, first: raw[0], last: raw[raw.length - 1] };
+      if (q.raw) out.route.raw = raw;
+      const kept = dropSpikes(raw, sampleLL);
+      out.route.kept = kept.length;
+      out.route.sum = summarize(kept);
+      out.route.pauses = resumeTrim(kept).pauses;
+    } catch (e) { out.route = { error: e.message }; }
+    const stored = await rGet(KEY_REPLAY + id);
+    if (stored) { out.stored = { count: stored.length, sum: summarize(dropSpikes(stored, sampleLL)), pauses: resumeTrim(dropSpikes(stored, sampleLL)).pauses }; }
+    out.meta = await hGetMeta(id);
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json(out);
+  }
   if (q.view === "logbook" || q.replay) {
     try {
       return q.replay ? await handleReplay(res, String(q.replay)) : await handleLogbook(res);

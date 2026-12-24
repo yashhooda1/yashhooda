@@ -118,6 +118,27 @@ function impliedKt(a, b) {
 // Split the track wherever the aircraft would have to jump at an impossible speed,
 // anchor on the newest block (or the biggest, when the newest is a lone fix or two),
 // and keep only the blocks that join up with it.
+//
+// A lone bad fix right at a split must not cut the real flight in two. On Dec 24
+// (UA169 KEWR-EDDF) one reading at 22:02:38Z lagged behind (64 kt at FL370), so the
+// next fix looked like a 1,463 kt jump: the 541 fixes before it, 5.5 hours from the
+// Newark gate, were thrown away as a "previous spawn". So when two blocks don't join
+// end to start, try again without up to EDGE_FIXES - 1 fixes on either side of the split.
+const EDGE_FIXES = 3;
+function joinBlocks(pts, left, right) {
+  for (let n = 0; n <= 2 * (EDGE_FIXES - 1); n++) {
+    let best = null;
+    for (let da = 0; da <= n; da++) {
+      const db = n - da;
+      if (da >= EDGE_FIXES || db >= EDGE_FIXES || da >= left.length || db >= right.length) continue;
+      const kt = impliedKt(pts[left[left.length - 1 - da]], pts[right[db]]);
+      if (kt <= MAX_GS_KT && (!best || kt < best.kt)) best = { kt, keepLeft: left.length - da, fromRight: db };
+    }
+    if (best) return best;   // fewest fixes dropped; among those, the most plausible speed
+  }
+  return null;
+}
+
 function dropStaleBlocks(items, get) {
   if (!items || items.length < 2) return items || [];
   const pts = items.map(get);
@@ -131,16 +152,16 @@ function dropStaleBlocks(items, get) {
   if (segs[a].length < 3) {
     a = segs.reduce((best, s, k) => (s.length > segs[best].length ? k : best), 0);
   }
-  const keep = new Set(segs[a]);
-  let head = segs[a][0], tail = segs[a][segs[a].length - 1];
+  let kept = segs[a];
   for (let k = a - 1; k >= 0; k--) {
-    const s = segs[k];
-    if (impliedKt(pts[s[s.length - 1]], pts[head]) <= MAX_GS_KT) { s.forEach((i) => keep.add(i)); head = s[0]; }
+    const j = joinBlocks(pts, segs[k], kept);
+    if (j) kept = [...segs[k].slice(0, j.keepLeft), ...kept.slice(j.fromRight)];
   }
   for (let k = a + 1; k < segs.length; k++) {
-    const s = segs[k];
-    if (impliedKt(pts[tail], pts[s[0]]) <= MAX_GS_KT) { s.forEach((i) => keep.add(i)); tail = s[s.length - 1]; }
+    const j = joinBlocks(pts, kept, segs[k]);
+    if (j) kept = [...kept.slice(0, j.keepLeft), ...segs[k].slice(j.fromRight)];
   }
+  const keep = new Set(kept);
   return items.filter((_, i) => keep.has(i));
 }
 
@@ -349,6 +370,8 @@ async function buildLivePayload(session, flight) {
     server: session.name,
     origin: origin ? origin.name : null,
     destination: dest ? dest.name : null,
+    originPos: origin ? [r5(origin.lat), r5(origin.lon)] : null,
+    destinationPos: dest ? [r5(dest.lat), r5(dest.lon)] : null,
     startedAt,
   }, track, flight).catch(() => null);
 
@@ -575,6 +598,16 @@ function matchMeta(entry, metas) {
   return best;
 }
 
+// A spawn that never went anywhere (a respawn at the gate, a session that dropped before
+// pushback) isn't a flight: IF lists some as 0-minute "???? -> ????" rows, and this site
+// recorded one on Dec 24 as a second 6-minute KEWR-EDDF flight. Keep them out of the logbook.
+function isNonFlight(e) {
+  if (e.inProgress) return false;
+  if (e.source === "if") return !(e.durationMin > 0) && !e.origin && !e.destination && !e.landings;
+  if (e.source === "recorded") return (e.distanceNm ?? 0) < 5 && (e.durationMin ?? 0) < 15;
+  return false;
+}
+
 function metaToEntry(m) {
   const ended = Date.parse(m.endedAt);
   return {
@@ -609,7 +642,6 @@ async function buildLogbook() {
         const [fleet, liveries] = await Promise.all([fleetMap(), liveryMap()]);
         entries = list
           .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))
-          .slice(0, LOGBOOK_SIZE)
           .map((f) => ({
             id: f.id,
             date: f.created,
@@ -627,7 +659,9 @@ async function buildLogbook() {
             replayId: null,
             inProgress: false,
             source: "if",
-          }));
+          }))
+          .filter((e) => !isNonFlight(e))
+          .slice(0, LOGBOOK_SIZE);
         source = "if";
       }
     } catch { entries = []; source = "recorded"; }
@@ -661,7 +695,11 @@ async function buildLogbook() {
   });
 
   // Recorded / offline flights the IF logbook doesn't have (in-progress, Solo).
-  for (const m of metas) if (!m.matched) entries.push(metaToEntry(m));
+  for (const m of metas) {
+    if (m.matched) continue;
+    const e = metaToEntry(m);
+    if (!isNonFlight(e)) entries.push(e);
+  }
 
   entries.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
   return { flights: entries.slice(0, LOGBOOK_SIZE), source, updatedAt: new Date().toISOString() };
@@ -707,8 +745,21 @@ async function pullRoute(id, cur, meta, samples) {
 // The last-flight card is a snapshot from the last time someone had the page open while
 // flying, so it can stop mid-route. Once the flight is gone from the server, finish it
 // from the recorded replay: the full track to the gate, final position, time and distance.
+// A flight finished while the track was missing its start (see joinBlocks) starts far from
+// its origin airport. Try to rebuild it from the Live API route for a day after landing,
+// at most every 10 minutes, while the route is still there.
+const REPAIR_WINDOW_MS = 24 * 3600 * 1000;
+function startsAway(p) {
+  const o = p && p.origin, t = p && p.track && p.track[0];
+  return !!(o && o.lat != null && t && nm({ lat: t[0], lon: t[1] }, o) > 25);
+}
+
 async function finishLast(last) {
-  if (!last || !last.flightId || last.mode === "offline" || last.endedAt) return last;
+  if (!last || !last.flightId || last.mode === "offline") return last;
+  if (last.endedAt) {
+    if (!startsAway(last) || Date.now() - Date.parse(last.endedAt) > REPAIR_WINDOW_MS) return last;
+    if (!(await redis(["SET", `if:repair:${last.flightId}`, "1", "NX", "EX", "600"]))) return last;
+  }
   let samples = await rGet(KEY_REPLAY + last.flightId);
   const meta = await hGetMeta(last.flightId);
   ({ samples } = await pullRoute(last.flightId, last, meta, samples));
@@ -720,13 +771,15 @@ async function finishLast(last) {
   const dest = last.destination;
   const remaining = dest && dest.lat != null ? Math.round(nm(here, dest)) : null;
   const total = last.distanceNm && last.distanceNm.total;
+  const t0 = Math.min(samples[0][0], Date.parse(last.startedAt) || Infinity);
+  const startedAt = new Date(t0).toISOString();
   const done = {
     ...last,
+    startedAt,
     position: { lat: end[1], lon: end[2], altitudeFt: end[3], groundSpeedKts: end[4],
       verticalSpeedFpm: 0, headingDeg: end[5], trackDeg: end[5] },
     track: samples.map((s) => [s[1], s[2]]),
-    durationSec: last.startedAt
-      ? Math.max(0, Math.round((end[0] - Date.parse(last.startedAt)) / 1000)) : sum.durationSec,
+    durationSec: Math.max(0, Math.round((end[0] - t0) / 1000)),
     etaSec: null,
     distanceNm: { flown: sum.distanceNm, total: total ?? sum.distanceNm, remaining },
     progressPct: total > 0 && remaining != null
@@ -777,9 +830,10 @@ async function handleReplay(res, id) {
     id, ...(meta || {}), ...sum,
     originCity: cityOf(meta && meta.origin), destinationCity: cityOf(meta && meta.destination),
     inProgress,
-    // real airport positions when we know them, so an unfinished track isn't labelled as arrived
-    originPos: cur ? pos(cur.origin) : null,
-    destinationPos: cur ? pos(cur.destination) : null,
+    // real airport positions when we know them, so an unfinished track isn't labelled as
+    // arrived and a track that starts mid-route isn't labelled as the origin
+    originPos: (cur && pos(cur.origin)) || (meta && meta.originPos) || null,
+    destinationPos: (cur && pos(cur.destination)) || (meta && meta.destinationPos) || null,
     samples,
   });
 }
@@ -959,4 +1013,4 @@ export default async function handler(req, res) {
 }
 
 // for tests/if-track.test.js
-export { dropSpikes, stillFlying };
+export { dropSpikes, stillFlying, isNonFlight, startsAway };

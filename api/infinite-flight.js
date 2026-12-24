@@ -892,6 +892,7 @@ export default async function handler(req, res) {
       for (const [k, path] of [["flight", `/flight/${id}/route`], ...(q.sid ? [["session", `/sessions/${q.sid}/flights/${id}/route`]] : [])]) {
         let pts; try { pts = await ifGet(path); } catch (e) { out[k] = { error: e.message }; continue; }
         pts = pts || [];
+        if (q.raw) { out[k] = pts.map((p) => [p.date, p.latitude, p.longitude, p.altitude, p.groundSpeed, p.track]); continue; }
         const ll = pts.map((p) => ({ lat: p.latitude, lon: p.longitude, ms: Date.parse(p.date), alt: p.altitude, gs: p.groundSpeed, d: p.date }));
         const jumps = [];
         let unordered = 0, sameT = 0, gaps = [];

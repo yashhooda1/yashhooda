@@ -848,6 +848,72 @@ async function finishLast(last) {
   return done;
 }
 
+// Where a recorded track has holes, say so instead of passing a straight line off as flown.
+// Gaps of PAUSE_MS or more while the aircraft kept moving are estimated stretches. A track
+// that starts in the air (Dec 12 UA1897 KFLL-KIAH: first fix at 16:34Z west of Tampa at
+// FL320, after the takeoff, the climb and three later stretches were lost and Infinite
+// Flight had stopped serving the route) gets an estimated lead-in from the origin airport
+// at the takeoff time. Infinite Flight's logbook gives that time as the flight's `created`:
+// on Dec 22 UA1079 and Dec 24 UA169 it matches the takeoff fix to the second.
+const AIRBORNE_FT = 5000;
+async function airportInfo(icao) {
+  if (!isIcao(icao)) return null;
+  const key = `if:apt:${icao}`;
+  const hit = await rGet(key);
+  if (hit) return hit.lat == null ? null : hit;
+  let info = { lat: null };
+  try {
+    const a = await ifGet(`/airport/${icao}`);
+    if (a && a.latitude != null) info = { lat: r5(a.latitude), lon: r5(a.longitude), elevFt: ri(a.elevation) };
+  } catch { /* remembered as unknown below */ }
+  await rSet(key, info, info.lat == null ? 6 * 3600 : 30 * 86400);
+  return info.lat == null ? null : info;
+}
+
+async function departureOf(id, meta) {
+  if (meta && meta.departedAt && meta.originPos) return meta;
+  if (!IF_KEY || id.startsWith("manual-")) return meta;
+  if (!(await redis(["SET", `if:dep:${id}`, "1", "NX", "EX", "21600"]))) return meta;   // tried lately
+  try {
+    const uid = await ifUserId();
+    const f = uid ? await ifGet(`/users/${uid}/flights/${id}`) : null;
+    if (!f || !f.created) return meta;
+    const icao = (meta && meta.origin) || f.originAirport;
+    const apt = await airportInfo(icao);
+    const next = { ...(meta || { id }), departedAt: new Date(f.created).toISOString(),
+      origin: icao || null, ...(apt ? { originPos: [apt.lat, apt.lon], originElevFt: apt.elevFt } : {}) };
+    await redis(["HSET", KEY_REPLAYS, id, JSON.stringify(next)]);
+    return next;
+  } catch {
+    return meta;
+  }
+}
+
+function estimatedParts(samples, pauses, meta) {
+  const estimated = [];
+  let out = samples;
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i - 1], b = samples[i];
+    if (b[0] - a[0] < PAUSE_MS) continue;
+    if (pauses.some(([x, y]) => x === a[0] && y === b[0])) continue;
+    estimated.push([a[0], b[0]]);
+  }
+  const first = samples[0];
+  const dep = meta && Date.parse(meta.departedAt), o = meta && meta.originPos;
+  if (first && first[3] > AIRBORNE_FT && dep && o && dep < first[0] && first[0] - dep < 3 * 3600 * 1000) {
+    const from = { lat: o[0], lon: o[1], ms: dep }, to = { lat: first[1], lon: first[2], ms: first[0] };
+    if (!tooFar(from, to)) {
+      const y = Math.sin(rad(to.lon - from.lon)) * Math.cos(rad(to.lat));
+      const x = Math.cos(rad(from.lat)) * Math.sin(rad(to.lat)) -
+        Math.sin(rad(from.lat)) * Math.cos(rad(to.lat)) * Math.cos(rad(to.lon - from.lon));
+      const brg = Math.round(((Math.atan2(y, x) * 180) / Math.PI + 360) % 360);
+      out = [[dep, o[0], o[1], meta.originElevFt ?? null, null, brg], ...samples];
+      estimated.unshift([dep, first[0]]);
+    }
+  }
+  return { samples: out, estimated };
+}
+
 async function handleReplay(res, id) {
   if (!/^[\w-]{1,80}$/.test(id || "")) return res.status(400).json({ error: "Bad flight id." });
   let samples = await rGet(KEY_REPLAY + id);
@@ -870,6 +936,8 @@ async function handleReplay(res, id) {
   samples = dropSpikes(samples, sampleLL);   // stored as recorded; cleaned on read
   const sum = summarize(samples);
   const trimmed = resumeTrim(samples);
+  if (trimmed.samples[0] && trimmed.samples[0][3] > AIRBORNE_FT) meta = await departureOf(id, meta);
+  const est = estimatedParts(trimmed.samples, trimmed.pauses, meta);
   const inProgress = !!(airborne ||
     (cur && sum.endedAt && Date.now() - Date.parse(sum.endedAt) < 3 * 60 * 1000));
   const recent = inProgress || (meta && meta.endedAt && Date.now() - Date.parse(meta.endedAt) < 10 * 60 * 1000);
@@ -888,7 +956,8 @@ async function handleReplay(res, id) {
     originPos: (cur && pos(cur.origin)) || (meta && meta.originPos) || null,
     destinationPos: (cur && pos(cur.destination)) || (meta && meta.destinationPos) || null,
     pauses: trimmed.pauses,
-    samples: trimmed.samples,
+    estimated: est.estimated,   // [fromMs, toMs]: drawn as estimated, not flown as recorded
+    samples: est.samples,
   });
 }
 
@@ -1067,4 +1136,4 @@ export default async function handler(req, res) {
 }
 
 // for tests/if-track.test.js
-export { dropSpikes, stillFlying, isNonFlight, startsAway, resumeTrim, summarize };
+export { dropSpikes, stillFlying, isNonFlight, startsAway, resumeTrim, summarize, estimatedParts };

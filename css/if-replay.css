@@ -110,3 +110,6 @@
 
 /* screen-reader-only label (the #aviation-scoped .fl-sr no longer reaches this section) */
 #if-flight .fl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* replay clock while the plane is on an estimated (dotted) stretch of the track */
+#if-flight .ifr-estflag { margin-left: .5rem; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); }

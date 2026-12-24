@@ -219,7 +219,9 @@ function resumeTrim(samples) {
       if (d < bestD) { best = j; bestD = d; }
     }
     if (best < i - 1 && bestD <= REWIND_NM && nm(at(out[i - 1]), back) > bestD + JUMP_SLACK_NM) {
-      out.splice(best + 1, i - 1 - best);   // the rewound stretch
+      // the rewound stretch, and any pause inside it (UA1079 came back to the same point twice)
+      while (pauses.length && pauses[pauses.length - 1][1] > out[best][0]) pauses.pop();
+      out.splice(best + 1, i - 1 - best);
       i = best + 1;
     }
     const a = out[i - 1], b = out[i], hours = (b[0] - a[0]) / 3600000;
@@ -478,10 +480,12 @@ function toSample(t, lat, lon, alt, gs, trk) {
   return [ms, r5(lat), r5(lon), ri(alt), ri(gs), ri(trk)];
 }
 
+// Keeps every fix as recorded and filters on read, so a filter mistake can't destroy a track
+// for good: one did on Dec 12 (UA1897), after Infinite Flight had stopped serving its route.
 function mergeSamples(a, b) {
   const byT = new Map();
   for (const s of [...(a || []), ...(b || [])]) if (s && s[0]) byT.set(s[0], s);
-  let out = dropSpikes([...byT.values()].sort((x, y) => x[0] - y[0]), sampleLL);
+  let out = [...byT.values()].sort((x, y) => x[0] - y[0]);
   while (out.length > MAX_SAMPLES) out = out.filter((_, i) => i % 2 === 0 || i === out.length - 1);
   return out;
 }
@@ -526,7 +530,7 @@ async function storeReplay(id, meta, samples) {
   const stored = await rGet(KEY_REPLAY + id);
   const merged = mergeSamples(stored, samples);
   const prev = await hGetMeta(id);
-  const sum = summarize(merged);
+  const sum = summarize(dropSpikes(merged, sampleLL));
   if (prev && prev.count === sum.count && prev.endedAt === sum.endedAt) return prev;   // nothing new
   if (!stored && prev && prev.count > sum.count) return prev;   // stored track unreadable — don't shrink it
   const full = { ...(prev || {}), ...meta, ...sum };
@@ -863,12 +867,7 @@ async function handleReplay(res, id) {
   if (!samples || samples.length < 2) {
     return res.status(404).json({ error: "No recorded track for this flight." });
   }
-  // Tracks stored before the stray-fix filter existed: clean on read, and re-store once.
-  const clean = dropSpikes(samples, sampleLL);
-  if (clean.length !== samples.length) {
-    meta = (await storeReplay(id, meta || { id }, clean).catch(() => null)) || meta;
-    samples = clean;
-  }
+  samples = dropSpikes(samples, sampleLL);   // stored as recorded; cleaned on read
   const sum = summarize(samples);
   const trimmed = resumeTrim(samples);
   const inProgress = !!(airborne ||

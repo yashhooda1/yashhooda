@@ -152,7 +152,8 @@
     var trk = ta == null ? 0 : lerpAngle(ta, tb == null ? ta : tb, f);
     var dtMin = (b[0] - a[0]) / 60000;
     var vs = dtMin > 0 && a[3] != null && b[3] != null ? (b[3] - a[3]) / dtMin : 0;
-    return { i: i, lat: lat, lon: lon, alt: alt, gs: gs, trk: trk, vs: vs, dist: CUM[i] + (CUM[i + 1] != null ? (CUM[i + 1] - CUM[i]) * f : 0) };
+    var real = a[6] + ((b[6] == null ? a[6] : b[6]) - a[6]) * f;
+    return { i: i, real: real, lat: lat, lon: lon, alt: alt, gs: gs, trk: trk, vs: vs, dist: CUM[i] + (CUM[i + 1] != null ? (CUM[i + 1] - CUM[i]) * f : 0) };
   }
 
   /* ------------------------------------------------ airport markers */
@@ -164,8 +165,10 @@
   function aptPoints() {
     var a = S[0], b = S[S.length - 1], out = [];
     var o = meta.originPos, oll = [a[1], a[2]];
+    var named = !!meta.origin;
     if (o && o[0] != null && o[1] != null && nmDist(a[1], a[2], o[0], o[1]) > 25) oll = [o[0], o[1]];
-    out.push({ ll: oll, name: meta.origin ? apt(meta.origin, meta.originCity) : null });
+    else if (!o && a[3] > 5000) named = false;   // recording starts in the air: don't call that the airport
+    out.push({ ll: oll, name: named ? apt(meta.origin, meta.originCity) : null });
     var d = meta.inProgress ? meta.destinationPos : [b[1], b[2]];
     if (d && d[0] != null && d[1] != null) {
       out.push({ ll: [d[0], d[1]], name: meta.destination ? apt(meta.destination, meta.destinationCity) : null,
@@ -279,8 +282,8 @@
       '<text x="' + (CH.W - 8) + '" y="' + (CH.T + ih / 2) + '" fill="#8fb4e6" font-size="10" transform="rotate(90 ' + (CH.W - 8) + " " + (CH.T + ih / 2) + ')" text-anchor="middle">GROUND SPEED (KT)</text>' +
       '<path d="' + path(3, chartScale.ya) + '" fill="none" stroke="#38d17a" stroke-width="2"/>' +
       '<path d="' + path(4, chartScale.yg) + '" fill="none" stroke="#facc15" stroke-width="1.6"/>' +
-      '<text x="' + CH.L + '" y="' + (CH.H - 10) + '" fill="#cfe0f5" font-size="10">' + esc(localClock(T0).slice(0, 5)) + " local · " + zClock(T0) + "</text>" +
-      '<text x="' + (CH.W - CH.R) + '" y="' + (CH.H - 10) + '" fill="#cfe0f5" font-size="10" text-anchor="end">' + esc(localClock(T0 + T).slice(0, 5)) + " local · " + zClock(T0 + T) + "</text>" +
+      '<text x="' + CH.L + '" y="' + (CH.H - 10) + '" fill="#cfe0f5" font-size="10">' + esc(localClock(S[0][6]).slice(0, 5)) + " local · " + zClock(S[0][6]) + "</text>" +
+      '<text x="' + (CH.W - CH.R) + '" y="' + (CH.H - 10) + '" fill="#cfe0f5" font-size="10" text-anchor="end">' + esc(localClock(S[S.length - 1][6]).slice(0, 5)) + " local · " + zClock(S[S.length - 1][6]) + "</text>" +
       '<line id="ifr-cur" y1="' + (CH.T - 6) + '" y2="' + (CH.T + ih) + '" stroke="#fff" stroke-width="1.5"/>' +
       '<circle id="ifr-cur-a" r="3.5" fill="#38d17a"/><circle id="ifr-cur-g" r="3.5" fill="#facc15"/>' +
       '<text id="ifr-cur-t" y="' + (CH.T - 9) + '" font-size="11" text-anchor="middle"></text>' +
@@ -303,7 +306,7 @@
     var tAbs = T0 + cur, p = sampleAt(tAbs);
 
     // strip readouts
-    $("ifr-time").textContent = localClock(tAbs) + " · " + zClock(tAbs);
+    $("ifr-time").textContent = localClock(p.real) + " · " + zClock(p.real);
     $("ifr-elapsed").textContent = hms(cur / 1000);
     $("ifr-alt").textContent = num(p.alt, " ft");
     $("ifr-gs").textContent = ktMph(p.gs);
@@ -417,12 +420,20 @@
         if (d.error || !d.samples || d.samples.length < 2) throw new Error(d.error || "No track");
         meta = d;
         S = d.samples.slice().sort(function (a, b) { return a[0] - b[0]; });
+        // Replay clock: time away from a flight that Infinite Flight later resumed (sent as
+        // pauses) is cut out, so the replay runs for the time flown. s[6] keeps the real time.
+        var P = d.pauses || [], off = 0, pi = 0, pausedMs = 0;
+        S = S.map(function (s) {
+          while (pi < P.length && P[pi][1] <= s[0]) { var g = P[pi][1] - P[pi][0]; off += Math.max(0, g - 1000); pausedMs += g; pi++; }
+          var o = s.slice(0, 6); while (o.length < 6) o.push(null); o[0] = s[0] - off; o[6] = s[0]; return o;
+        });
         CUM = [0];
         for (var i = 1; i < S.length; i++) CUM.push(CUM[i - 1] + nmDist(S[i - 1][1], S[i - 1][2], S[i][1], S[i][2]));
         T0 = S[0][0]; T = S[S.length - 1][0] - T0; cur = 0; lastIdx = -1;
 
         $("ifr-title").textContent = apt(d.origin, d.originCity) + " → " + apt(d.destination, d.destinationCity) + " · " +
-          (d.aircraft || "aircraft") + (d.callsign ? " · " + d.callsign : "") + " · " + day(T0);
+          (d.aircraft || "aircraft") + (d.callsign ? " · " + d.callsign : "") + " · " + day(T0) +
+          (pausedMs >= 60000 ? " · resumed after " + hm(pausedMs / 60000) + " away" : "");
 
         var el = $("ifr-map");
         useLeaflet = typeof window.L !== "undefined";

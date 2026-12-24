@@ -992,29 +992,6 @@ export default async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed." });
 
   const q = req.query || {};
-  // TEMP diagnostic (read-only, never merged)
-  if (q.diag2 && /^[\w-]{1,80}$/.test(String(q.diag2))) {
-    const id = String(q.diag2), out = {};
-    const tryGet = async (k, path) => { try { const r = await ifGet(path); out[k] = JSON.stringify(r).slice(0, 1500); } catch (e) { out[k] = "ERR " + e.message; } };
-    const uid = await ifUserId().catch(() => null);
-    await tryGet("userFlight", `/users/${uid}/flights/${id}`);
-    await tryGet("route", `/flight/${id}/route`);
-    await tryGet("airport", `/airport/KFLL`);
-    await tryGet("airport2", `/airports/KFLL`);
-    const keys = [];
-    let cursor = "0";
-    for (let n = 0; n < 50; n++) {
-      const r = await redis(["SCAN", cursor, "MATCH", "*", "COUNT", "500"]);
-      if (!r) break;
-      cursor = r[0];
-      for (const k of r[1]) if (/^if|flight|e5f5/i.test(k)) keys.push(k);
-      if (cursor === "0") break;
-    }
-    out.keys = keys.filter((k) => !k.startsWith("if:replay:") || k.includes(id.slice(0, 8))).slice(0, 200);
-    out.replayKeyCount = keys.filter((k) => k.startsWith("if:replay:")).length;
-    res.setHeader("Cache-Control", "no-store");
-    return res.status(200).json(out);
-  }
   if (q.view === "logbook" || q.replay) {
     try {
       return q.replay ? await handleReplay(res, String(q.replay)) : await handleLogbook(res);

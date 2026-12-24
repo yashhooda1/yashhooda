@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropSpikes, stillFlying, isNonFlight, startsAway } from "../api/infinite-flight.js";
+import { dropSpikes, stillFlying, isNonFlight, startsAway, resumeTrim, summarize } from "../api/infinite-flight.js";
 
 const ll = (s) => ({ lat: s[1], lon: s[2], ms: s[0] });
 
@@ -88,4 +88,43 @@ test("startsAway spots a finished flight whose track begins mid-route", () => {
   assert.equal(startsAway({ origin, track: [[51.39962, 2.07083], [51.3835, 2.16364]] }), true);
   assert.equal(startsAway({ origin, track: [[40.69814, -74.1767], [40.7, -74.17]] }), false);
   assert.equal(startsAway({ origin: null, track: [[51.39962, 2.07083]] }), false);
+});
+
+// Dec 22-23 UA1079 KFLL-KEWR, Live API route fixes north of Richmond: left at 18:03:41Z, resumed
+// at 18:09:09Z at the 17:57:07Z position, left again at 18:12:59Z, resumed Dec 23 15:49:32Z
+// at the same saved point and flown on to Newark.
+const UA1079 = [
+  [1797961973266, 37.47816, -77.7515], [1797962017076, 37.56003, -77.68539], [1797962048899, 37.61951, -77.63734],
+  [1797962147833, 37.69171, -77.57888], [1797962227504, 37.78746, -77.50129], [1797962318170, 37.95702, -77.36301],
+  [1797962446071, 38.19466, -77.16817], [1797962531328, 38.35046, -77.03205], [1797962621788, 38.51051, -76.87757],
+  [1797962949846, 37.78543, -77.50293], [1797963024878, 37.92525, -77.38891], [1797963125456, 38.11247, -77.23575],
+  [1797963179181, 38.21227, -77.15371],
+  [1798040972218, 37.79056, -77.49881], [1798041036331, 37.92229, -77.39129], [1798041132705, 38.11877, -77.23058],
+  [1798041226518, 38.31073, -77.07011], [1798041321996, 38.49639, -76.89117], [1798041417645, 38.68252, -76.71072],
+].map((s) => [...s, 37001, 480, 25]);
+
+test("resumeTrim drops the rewound stretches and reports one pause (Dec 22-23 UA1079)", () => {
+  const { samples, pauses } = resumeTrim(UA1079);
+  assert.deepEqual(samples.map((s) => s[0]), [
+    1797961973266, 1797962017076, 1797962048899, 1797962147833, 1797962227504,
+    1798040972218, 1798041036331, 1798041132705, 1798041226518, 1798041321996, 1798041417645,
+  ]);
+  assert.deepEqual(pauses, [[1797962227504, 1798040972218]]);
+  const sum = summarize(UA1079);
+  assert.equal(sum.pausedSec, Math.round((1798040972218 - 1797962227504) / 1000));
+  assert.ok(sum.durationSec < 20 * 60, `flown ${sum.durationSec}s, not a day`);
+});
+
+test("resumeTrim leaves a gap in reception alone when the aircraft kept flying", () => {
+  // Dec 12 UA1897: 20 minutes without fixes over the Gulf, 137 nm further on
+  const gap = [[1797093417000, 27.59603, -83.52986, 32000, 419, 288], [1797094603153, 28.29944, -85.99934, 32001, 412, 284]];
+  const { samples, pauses } = resumeTrim(gap);
+  assert.equal(samples.length, 2);
+  assert.deepEqual(pauses, []);
+});
+
+test("a live reading and a route fix a moment apart don't split the track", () => {
+  // the live reading carries a report time a few seconds older than its position
+  const pts = [...flown.slice(0, 5), [flown[4][0] + 300, flown[4][1] + 0.012, flown[4][2] - 0.004], ...flown.slice(5)];
+  assert.equal(dropSpikes(pts, ll).length, pts.length);
 });

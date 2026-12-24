@@ -113,6 +113,14 @@ function impliedKt(a, b) {
   const hours = Math.max(Math.abs(b.ms - a.ms), 1000) / 3600000;
   return nm(a, b) / hours;
 }
+// A jump the aircraft couldn't have made. The slack matters for fixes a fraction of a second
+// apart: a live reading stamped with a slightly older report time sits up to a mile or so off
+// the route fix next to it, which read as thousands of knots and cut tracks into pieces
+// (Dec 12 UA1897 KFLL-KIAH lost its takeoff and three stretches over the Gulf that way).
+const JUMP_SLACK_NM = 2;
+function tooFar(a, b) {
+  return nm(a, b) > MAX_GS_KT * (Math.abs(b.ms - a.ms) / 3600000) + JUMP_SLACK_NM;
+}
 // Leftover fixes from a previous spawn (e.g. a run of points parked at KDEN before a
 // KFLL-KEWR flight) come as a whole block, which the single-spike pass below keeps.
 // Split the track wherever the aircraft would have to jump at an impossible speed,
@@ -131,8 +139,10 @@ function joinBlocks(pts, left, right) {
     for (let da = 0; da <= n; da++) {
       const db = n - da;
       if (da >= EDGE_FIXES || db >= EDGE_FIXES || da >= left.length || db >= right.length) continue;
-      const kt = impliedKt(pts[left[left.length - 1 - da]], pts[right[db]]);
-      if (kt <= MAX_GS_KT && (!best || kt < best.kt)) best = { kt, keepLeft: left.length - da, fromRight: db };
+      const pa = pts[left[left.length - 1 - da]], pb = pts[right[db]];
+      if (tooFar(pa, pb)) continue;
+      const kt = impliedKt(pa, pb);
+      if (!best || kt < best.kt) best = { kt, keepLeft: left.length - da, fromRight: db };
     }
     if (best) return best;   // fewest fixes dropped; among those, the most plausible speed
   }
@@ -144,7 +154,7 @@ function dropStaleBlocks(items, get) {
   const pts = items.map(get);
   const segs = [[0]];
   for (let i = 1; i < pts.length; i++) {
-    if (impliedKt(pts[i - 1], pts[i]) > MAX_GS_KT) segs.push([]);
+    if (tooFar(pts[i - 1], pts[i])) segs.push([]);
     segs[segs.length - 1].push(i);
   }
   if (segs.length === 1) return items;
@@ -173,11 +183,11 @@ function dropSpikes(items, get) {
   let prev = null;
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i], next = pts[i + 1];
-    const badNext = next ? impliedKt(p, next) > MAX_GS_KT : false;
+    const badNext = next ? tooFar(p, next) : false;
     if (prev) {
       // isolated jump away from the path and back again (or a bad final fix)
-      if (impliedKt(prev, p) > MAX_GS_KT && (badNext || !next)) continue;
-    } else if (badNext && pts[i + 2] && impliedKt(next, pts[i + 2]) <= MAX_GS_KT) {
+      if (tooFar(prev, p) && (badNext || !next)) continue;
+    } else if (badNext && pts[i + 2] && !tooFar(next, pts[i + 2])) {
       continue; // bad first fix
     }
     out.push(items[i]);
@@ -186,6 +196,39 @@ function dropSpikes(items, get) {
   return out;
 }
 const sampleLL = (s) => ({ lat: s[1], lon: s[2], ms: s[0] });
+
+// Infinite Flight can resume a flight you left: the aircraft comes back at a saved point,
+// sometimes behind where it was. Dec 22 UA1079 KFLL-KEWR left near Richmond at 17:23Z, came
+// back at 17:29Z at its 17:17Z position, left again at 17:33Z and finished on Dec 23 from
+// 15:09Z, so its replay ran 24:28:20. Drop each stretch that was flown and then rewound, and
+// report the time away as pauses so the replay, the logbook and the card leave it out.
+// Takes samples sorted by time ([ms, lat, lon, ...]); returns { samples, pauses: [[fromMs, toMs]] }.
+const PAUSE_MS = 3 * 60 * 1000;   // no fixes for this long...
+const PAUSE_KT = 60;              // ...while getting no further than this speed allows is a pause
+const REWIND_NM = 5;              // a resume lands this close to an earlier fix of the same flight
+function resumeTrim(samples) {
+  const out = (samples || []).slice();
+  const pauses = [];
+  const at = (s) => ({ lat: s[1], lon: s[2] });
+  for (let i = 1; i < out.length; i++) {
+    if (out[i][0] - out[i - 1][0] < PAUSE_MS) continue;
+    const back = at(out[i]);
+    let best = i - 1, bestD = nm(at(out[i - 1]), back);
+    for (let j = i - 2; j >= 0 && out[i - 1][0] - out[j][0] <= 3600 * 1000; j--) {
+      const d = nm(at(out[j]), back);
+      if (d < bestD) { best = j; bestD = d; }
+    }
+    if (best < i - 1 && bestD <= REWIND_NM && nm(at(out[i - 1]), back) > bestD + JUMP_SLACK_NM) {
+      out.splice(best + 1, i - 1 - best);   // the rewound stretch
+      i = best + 1;
+    }
+    const a = out[i - 1], b = out[i], hours = (b[0] - a[0]) / 3600000;
+    if (b[0] - a[0] >= PAUSE_MS && nm(at(a), at(b)) / hours < PAUSE_KT) pauses.push([a[0], b[0]]);
+  }
+  return { samples: out, pauses };
+}
+const pausedMs = (pauses, upTo = Infinity) =>
+  (pauses || []).reduce((t, [a, b]) => t + Math.max(0, Math.min(b, upTo) - a), 0);
 
 /* -------------------------------------------------------- flight plan */
 
@@ -302,7 +345,9 @@ function stillFlying(last) {
     ...last,
     status: "live",
     holding: true,
-    durationSec: started ? Math.max(0, Math.floor((Date.now() - started) / 1000)) : last.durationSec,
+    // count on from the last reading, which already leaves out any pause (resumeTrim)
+    durationSec: last.durationSec != null ? last.durationSec + Math.round(age / 1000)
+      : started ? Math.max(0, Math.floor((Date.now() - started) / 1000)) : null,
     etaSec: last.etaSec != null ? Math.max(0, last.etaSec - Math.round(age / 1000)) : null,
   };
 }
@@ -342,7 +387,10 @@ async function buildLivePayload(session, flight) {
   }
 
   const here = { lat: flight.latitude, lon: flight.longitude };
-  const flownNm = track.length > 1 ? pathNm(track) : 0;
+  // A resumed flight: leave out what was rewound and the time spent away (resumeTrim).
+  const resumed = resumeTrim(track.map((p) => [Date.parse(p.t), p.lat, p.lon, p]));
+  const flown = resumed.samples.map((x) => x[3]);
+  const flownNm = flown.length > 1 ? pathNm(flown) : 0;
   const totalNm =
     origin && dest ? pathNm([origin, ...leaves.slice(1, -1), dest]) : flownNm;
   const remainingNm = dest ? nm(here, dest) : null;
@@ -353,7 +401,7 @@ async function buildLivePayload(session, flight) {
   }
 
   const durationSec = startedAt
-    ? Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000))
+    ? Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime() - pausedMs(resumed.pauses)) / 1000))
     : null;
 
   let etaSec = null;
@@ -396,7 +444,7 @@ async function buildLivePayload(session, flight) {
       headingDeg: flight.heading,
       trackDeg: flight.track,
     },
-    track: track.map((p) => [p.lat, p.lon]),
+    track: flown.map((p) => [p.lat, p.lon]),
     startedAt,
     durationSec,
     etaSec,
@@ -438,20 +486,24 @@ function mergeSamples(a, b) {
   return out;
 }
 
+// Distance and time leave out stretches that were rewound and time spent away (resumeTrim).
 function summarize(samples) {
+  const { samples: flown, pauses } = resumeTrim(samples);
   let maxAlt = 0, dist = 0;
-  for (let i = 0; i < samples.length; i++) {
-    if (samples[i][3] > maxAlt) maxAlt = samples[i][3];
-    if (i) dist += nm({ lat: samples[i - 1][1], lon: samples[i - 1][2] }, { lat: samples[i][1], lon: samples[i][2] });
+  for (let i = 0; i < flown.length; i++) {
+    if (flown[i][3] > maxAlt) maxAlt = flown[i][3];
+    if (i) dist += nm({ lat: flown[i - 1][1], lon: flown[i - 1][2] }, { lat: flown[i][1], lon: flown[i][2] });
   }
-  const first = samples[0], last = samples[samples.length - 1];
+  const first = flown[0], last = flown[flown.length - 1];
+  const paused = pausedMs(pauses);
   return {
     count: samples.length,
     maxAltFt: maxAlt,
     distanceNm: Math.round(dist),
     startedAt: first ? new Date(first[0]).toISOString() : null,
     endedAt: last ? new Date(last[0]).toISOString() : null,
-    durationSec: first && last ? Math.round((last[0] - first[0]) / 1000) : null,
+    durationSec: first && last ? Math.round((last[0] - first[0] - paused) / 1000) : null,
+    pausedSec: Math.round(paused / 1000),
   };
 }
 
@@ -766,6 +818,7 @@ async function finishLast(last) {
   samples = dropSpikes(samples || [], sampleLL);
   if (samples.length < 2) return last;
   const sum = summarize(samples);
+  const { samples: flown } = resumeTrim(samples);
   const end = samples[samples.length - 1];
   const here = { lat: end[1], lon: end[2] };
   const dest = last.destination;
@@ -778,8 +831,8 @@ async function finishLast(last) {
     startedAt,
     position: { lat: end[1], lon: end[2], altitudeFt: end[3], groundSpeedKts: end[4],
       verticalSpeedFpm: 0, headingDeg: end[5], trackDeg: end[5] },
-    track: samples.map((s) => [s[1], s[2]]),
-    durationSec: Math.max(0, Math.round((end[0] - t0) / 1000)),
+    track: flown.map((s) => [s[1], s[2]]),
+    durationSec: Math.max(0, Math.round((end[0] - t0) / 1000) - sum.pausedSec),
     etaSec: null,
     distanceNm: { flown: sum.distanceNm, total: total ?? sum.distanceNm, remaining },
     progressPct: total > 0 && remaining != null
@@ -817,6 +870,7 @@ async function handleReplay(res, id) {
     samples = clean;
   }
   const sum = summarize(samples);
+  const trimmed = resumeTrim(samples);
   const inProgress = !!(airborne ||
     (cur && sum.endedAt && Date.now() - Date.parse(sum.endedAt) < 3 * 60 * 1000));
   const recent = inProgress || (meta && meta.endedAt && Date.now() - Date.parse(meta.endedAt) < 10 * 60 * 1000);
@@ -834,7 +888,8 @@ async function handleReplay(res, id) {
     // arrived and a track that starts mid-route isn't labelled as the origin
     originPos: (cur && pos(cur.origin)) || (meta && meta.originPos) || null,
     destinationPos: (cur && pos(cur.destination)) || (meta && meta.destinationPos) || null,
-    samples,
+    pauses: trimmed.pauses,
+    samples: trimmed.samples,
   });
 }
 
@@ -1013,4 +1068,4 @@ export default async function handler(req, res) {
 }
 
 // for tests/if-track.test.js
-export { dropSpikes, stillFlying, isNonFlight, startsAway };
+export { dropSpikes, stillFlying, isNonFlight, startsAway, resumeTrim, summarize };

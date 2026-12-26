@@ -6,7 +6,7 @@
  * Oct 2026 UPDATE: the chunks that get ingested are now `currentChunks` (engineering-
  * forward, Houston-based again as of Nov 2026; Dec 2026: no upcoming races or goal times). The original
  * `legacyChunks` below are kept verbatim for history and are ONLY ingested when
- * INCLUDE_LEGACY=1 — several of them (airline-pilot framing, Boulderthon) contradict
+ * INCLUDE_LEGACY=1 — several of them (Boulderthon) contradict
  * the current facts and would poison retrieval. Each chunk is upserted with BOTH a
  * dense OpenAI embedding and the same hashed sparse vector api/chat.js queries with,
  * so hybrid (dense + sparse, RRF) retrieval actually gets sparse hits now.
@@ -32,14 +32,6 @@ import { Index } from "@upstash/vector";
 // Add, edit, or remove chunks here freely — the script resets + re-ingests, so
 // removals actually take effect (no stale leftovers).
 const legacyChunks = [
-  {
-    id: "bio",
-    text: "Yash Hooda is a 24-year-old training to become an airline pilot, based in the Houston area (Richmond, Texas). He is enrolled in ATP Flight School's Airline Career Pilot Program at Sugar Land Regional Airport (SGR), working toward his Private Pilot Certificate, with the goal of flying for United Airlines through the Aviate program. He came to aviation from a career as an AI & Data Engineer (BS Computer Science, UT Dallas) — the engineering work funds his flight training and remains a genuine strength. Lifelong interests: aviation, weather, running, astronomy, hiking, and travel.",
-  },
-  {
-    id: "aviation-journey",
-    text: "Aviation status (accurate — do not overstate): Yash is a student pilot at the very start of training. About 1 flight hour logged; formal training begins August 3, 2026 at ATP Flight School (Sugar Land Regional, SGR) in the Airline Career Pilot Program. He is currently working toward his Private Pilot Certificate (PPL). Rating roadmap: PPL → Instrument → Commercial → Multi-Engine → CFI → CFII/MEI → build to 1,500 hours / ATP → regional airline First Officer → major airline. Target: United Airlines via the United Aviate program. Through ATP's Career Track to United, he can interview with Aviate once he earns his PPL, and acceptance brings a conditional First Officer offer. He is NOT yet accepted into Aviate — it is the goal, not a current status. The first-class medical certificate is the gating health check on this path.",
-  },
   {
     id: "aviation-why",
     text: "Why aviation: Yash has a lifelong pull toward flight and weather. He sees the cockpit as rewarding the same instincts as engineering — discipline, systems thinking, checklists, and reliability under real constraints. His weather and climate work is a genuine asset, since reading weather (METARs, TAFs, winds aloft, density altitude, convective weather) is a core pilot skill. He also builds aviation tools, including the Infinite Flight Live Tracker and a live flight tracker on his website.",

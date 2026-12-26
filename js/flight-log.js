@@ -32,8 +32,8 @@
   var HOME_AIRPORT = 'KSGR';
   // ✏️ Where I train now (Dec 2026: transferred from Above & Beyond Aviation at KEDC to KSGR).
   var CURRENT_SCHOOL = 'Anson Aviation';
-  // ✏️ Training status shown in the note. Set to '' when lessons resume.
-  var TRAINING_STATUS = 'on a break from lessons until about March 2027';
+  // ✏️ Shown in brackets after the school in the note. Set to '' to hide it.
+  var TRAINING_STATUS = 'a Part 141 school';
 
   // ✏️ One object per flight, newest first. `ldg: null` = not transcribed yet (shows as —).
   var FLIGHTS = [

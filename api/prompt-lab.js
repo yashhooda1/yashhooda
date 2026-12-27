@@ -195,7 +195,7 @@ try {
   // ── JAILBREAK DETECTION ───────────────────────────────────────────────────
   if (detectJailbreak(query)) {
     console.warn(`[PROMPT-LAB] Jailbreak attempt — ip=${traceIp}`);
-    if (!isAdminReq) await banUser(authUser?.sub, traceIp, 'jailbreak:prompt-lab');
+    if (!isAdminReq) await banUser(authUser?.email, traceIp, 'jailbreak:prompt-lab');
     return res.status(403).json({
       error: 'security_block',
       message: 'This request was flagged and your account has been suspended.',
@@ -243,14 +243,18 @@ try {
         : safeSystem;
 
       const requestBody = {
-        model:      process.env.PROMPT_LAB_MODEL || 'claude-sonnet-4-6', // Oct 2026: set PROMPT_LAB_MODEL=claude-sonnet-5-5 to upgrade the Lab (4.6 kept as the proven default: Sonnet 5+ thinks by default and would need the thinking/max_tokens shape adjusted)
+        // Dec 27, 2026: Claude Haiku 5.5, one of the 9 HoodaAgents models (was claude-sonnet-4-6).
+        // PROMPT_LAB_MODEL is no longer read. Haiku 5.5 thinks by default, so thinking is off here.
+        model:      'claude-haiku-5-5',
+        thinking:   { type: 'disabled' },
         max_tokens: 1024,
         system:     systemContent,
         messages:   [{ role: 'user', content: built.user }],
       };
 
       if (built.thinking) {
-        requestBody.thinking   = { type: 'enabled', budget_tokens: 3000 };
+        // Haiku 5.5 rejects budget_tokens; adaptive thinking with a readable summary instead.
+        requestBody.thinking   = { type: 'adaptive', display: 'summarized' };
         requestBody.max_tokens = 5000;
       }
 

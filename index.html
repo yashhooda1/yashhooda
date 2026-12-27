@@ -10910,7 +10910,7 @@ async function analyzeFile(userPrompt) {
         });
         progressDiv.remove();
         const data = await res.json();
-        if (!res.ok) { addBotMsg('❌ Analysis failed: ' + (data.error || 'Unknown error')); return true; }
+        if (!res.ok) { addBotMsg('❌ Analysis failed: ' + (data.message || data.error || 'Unknown error')); return true; }
  
         const card = document.createElement('div');
         card.className = 'analysis-card';
@@ -11209,7 +11209,8 @@ async function generateImage(prompt, imageBase64, imageMime, sessionId) {
         });
         progressDiv.remove();
         const data = await res.json();
-        if (!res.ok) { addBotMsg('❌ Image generation failed: ' + (data.error || 'Unknown error')); return; }
+        if (res.status === 401) { addBotMsg('🎨 Image generation needs a free account. Sign in or create one in the 👤 Account tab.'); return; }
+        if (!res.ok) { addBotMsg('❌ Image generation failed: ' + (data.message || data.error || 'Unknown error')); return; }
 
         const card = document.createElement('div');
         card.className = 'gen-media-card';
@@ -11259,7 +11260,8 @@ async function generateVideo(prompt, imageBase64, imageMime, sessionId) {
         });
         progressDiv.remove();
         const data = await res.json();
-        if (!res.ok) { addBotMsg('❌ Video generation failed: ' + (data.error || 'Unknown error')); return; }
+        if (res.status === 401) { addBotMsg('🎬 Video generation needs a free account. Sign in or create one in the 👤 Account tab.'); return; }
+        if (!res.ok) { addBotMsg('❌ Video generation failed: ' + (data.message || data.error || 'Unknown error')); return; }
 
         const card = document.createElement('div');
         card.className = 'gen-media-card';

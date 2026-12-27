@@ -3,17 +3,22 @@
 // Async: submits job → polls until complete (up to 90s)
 
 import { notifyFailure } from './_notify.js';
+import { gate }          from '../lib/gateway.js';
+import { rateLimit }     from '../lib/rateLimit.js';
 
 export const maxDuration = 120;
 
 const RUNWAY_API = 'https://api.dev.runwayml.com/v1';
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  // Dec 27, 2026: Runway is paid per video, so it needs an account and obeys the kill switch
+  // (killswitch:runway or killswitch:global), like /api/imagine. It used to be open to anyone.
+  const g = await gate(req, res, { endpoint: 'runway', methods: ['POST'], auth: 'user' });
+  if (!g.ok) return;
+  if (!g.isAdmin) {
+    const allowed = await rateLimit(req, res, { maxPerMinute: 2, maxPerHour: 5, maxDailyGlobal: 20, endpoint: 'runway' });
+    if (!allowed) return;
+  }
 
   const { prompt, imageBase64, imageMime, sessionId } = req.body;
   if (!prompt && !imageBase64)

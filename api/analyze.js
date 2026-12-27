@@ -9,6 +9,7 @@ import { validateFile }    from '../lib/fileGuard.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser }     from '../lib/auth.js';
 import { guardRequest }    from '../lib/contentGuard.js';
+import { checkModelAccess } from '../lib/freeModels.js';
 
 import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 export const maxDuration = 60;
@@ -216,6 +217,14 @@ export default async function handler(req, res) {
                 message: `You've used all ${usage.limit} free messages this month. Upgrade for unlimited access!`,
             });
         }
+    }
+
+    // ── 3b. Kill switch (Dec 27, 2026) ───────────────────────────────────────
+    // The analyzer always runs on Claude Haiku 5.5 (paid), so it obeys the main kill switch,
+    // both as part of chat (killswitch:chat) and on its own (killswitch:analyze).
+    for (const endpoint of ['chat', 'analyze']) {
+        const ks = await checkModelAccess(req, null, isAdminReq, endpoint);
+        if (!ks.ok) return res.status(ks.status).json(ks.body);
     }
 
     // ── 4. Input presence check ───────────────────────────────────────────────

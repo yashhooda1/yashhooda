@@ -5,6 +5,7 @@
 import { getAuthUser }  from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
+import { checkModelAccess } from '../lib/freeModels.js';
 import { MODEL_ADDITIONS, isAllowedModel, allowedModelOr, fallbackFor, isModelAccessError, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import { withTimeout, liteRedis, ragContext, memoryContext, saveTurn } from '../lib/liteContext.js';
 
@@ -55,6 +56,11 @@ export default async function handler(req, res) {
 
   const picked = isAllowedModel(model) && MODELS[model] ? model : DEFAULT_MODEL; // Dec 27, 2026: the 9 only, admin included
   const cfg = MODELS[picked];
+
+  // Dec 27, 2026: same switches as /api/chat — paid models obey the main kill switch,
+  // the free Gemma models obey killswitch:free-models and their free limits.
+  const access = await checkModelAccess(req, picked, isAdminReq, 'chat');
+  if (!access.ok) return res.status(access.status).json(access.body);
 
   // ── Build a lean message list (drop heavy image content to save tokens) ──
   const cleanMessages = messages.slice(-10).map(m => ({

@@ -8,7 +8,7 @@ import { Index }         from '@upstash/vector';
 import { Redis }         from '@upstash/redis';
 import { rateLimit }     from '../lib/rateLimit.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
-import { getAuthUser } from '../lib/auth.js';
+import { getAuthUser, isAdminRequest } from '../lib/auth.js';
 import { guardRequest, screenOutput, recordStrike, resolveIdentity } from '../lib/contentGuard.js';
 import { detectJailbreak, messageText, dropFlaggedHistory, isRawQuestionLog } from '../lib/jailbreakGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
@@ -50,11 +50,12 @@ const BOT_PATTERNS = [
 // ══════════════════════════════════════════════════════
 // SECURITY LAYER 1 — USER INPUT VALIDATION
 // ══════════════════════════════════════════════════════
-function validateInput(messages, sessionId) {
+// Dec 27, 2026: isAdmin skips the length caps (no prompt limits for admin); the shape checks stay.
+function validateInput(messages, sessionId, isAdmin = false) {
     const errors = [];
     if (!messages || !Array.isArray(messages))
         errors.push('messages must be an array');
-    if (messages?.length > 50)
+    if (!isAdmin && messages?.length > 50)
         errors.push('conversation too long — max 50 messages');
     if (sessionId && typeof sessionId !== 'string')
         errors.push('invalid sessionId');
@@ -63,11 +64,11 @@ function validateInput(messages, sessionId) {
     for (const msg of (messages || [])) {
         if (!['user', 'assistant'].includes(msg.role))
             errors.push(`invalid role: ${msg.role}`);
-        if (typeof msg.content === 'string' && msg.content.length > 32000)
+        if (!isAdmin && typeof msg.content === 'string' && msg.content.length > 32000)
             errors.push('message too long — max 32000 chars');
         if (Array.isArray(msg.content)) {
             for (const block of msg.content) {
-                if (block.type === 'text' && block.text?.length > 8000)
+                if (!isAdmin && block.type === 'text' && block.text?.length > 8000)
                     errors.push('text block too long');
                 if (!['text', 'image'].includes(block.type))
                     errors.push(`unsupported content type: ${block.type}`);
@@ -235,7 +236,7 @@ function validateImageBlock(block) {
     return { ok: true };
 }
 
-function validateFileUploads(messages, sessionId) {
+function validateFileUploads(messages, sessionId, isAdmin = false) {
     // Every image in the request is checked; only the newest message's images are new uploads.
     // (History is resent on each turn, so counting all of it charged the same image again every turn.)
     let totalImages = 0;
@@ -258,7 +259,7 @@ function validateFileUploads(messages, sessionId) {
     const incomingImageCount = Array.isArray(lastMsg?.content)
         ? lastMsg.content.filter(b => b.type === 'image').length
         : 0;
-    if (incomingImageCount > 0) {
+    if (incomingImageCount > 0 && !isAdmin) {   // Dec 27, 2026: no per-session upload cap for admin
         const sessionKey = sessionId || 'anonymous';
         const prevCount  = uploadCountMap.get(sessionKey) || 0;
         const newTotal   = prevCount + incomingImageCount;
@@ -1036,17 +1037,19 @@ export default async function handler(req, res) {
     // Any other id (an old saved pick, a crafted request) is served by the free Gemma 4 31B.
     const model = allowedModelOr(requestedModel);
 
-    // Verified admin (e.g. the CI eval harness) bypasses the IP/session rate limits
-    // and auto-ban — MUST be computed before rateLimit() runs.
-    const isVerifiedAdmin = !!adminPassword && !!process.env.ADMIN_PASSWORD
-                            && adminPassword === process.env.ADMIN_PASSWORD;
+    // Admin — the signed-in admin account (server-signed JWT) or the CI eval harness
+    // (ADMIN_PASSWORD) — has no usage limits: no rate limits or auto-ban, no message caps,
+    // no free-model or VPN checks, no strikes, no length caps. Still only the 9 models.
+    // Dec 27, 2026: one shared check (lib/auth.js); MUST be computed before rateLimit() runs.
+    const authUser   = getAuthUser(req);
+    const isAdminReq = isAdminRequest(req, authUser);
 
     // Dec 2026: Gemma 4 31B / 26B are free and open to visitors with no account.
     // They skip the kill switch and sign-in; every other model is unchanged. See lib/freeModels.js.
     const freeModel = isFreePublicModel(model);
 
     // ── REDIS RATE LIMIT + AUTO-BAN ───────────────────────────────────────────
-    if (!isVerifiedAdmin) {
+    if (!isAdminReq) {
         const rlAllowed = await rateLimit(req, res, {
             maxPerMinute:   10,
             maxPerHour:     60,
@@ -1062,24 +1065,24 @@ export default async function handler(req, res) {
     }
 
     // ── LAYER 1: Input Validation ─────────────────────────────────────────────
-    const validationErrors = validateInput(messages, sessionId);
+    const validationErrors = validateInput(messages, sessionId, isAdminReq);
     if (validationErrors.length > 0)
         return res.status(400).json({ error: 'Validation failed', details: validationErrors });
 
     // ── BOT PATTERN CHECK ─────────────────────────────────────────────────────
     const lastMsg = messages[messages.length - 1]?.content || '';
     const lastText = typeof lastMsg === 'string' ? lastMsg : lastMsg[0]?.text || '';
-    if (BOT_PATTERNS.some(p => p.test(lastText))) {
+    if (!isAdminReq && BOT_PATTERNS.some(p => p.test(lastText))) {
         return res.status(429).json({ error: 'Request blocked.' });
     }
 
     // ── MESSAGE LENGTH CHECK ──────────────────────────────────────────────────
-    if (lastText.length > 0 && (lastText.length < 2 || lastText.length > 8000)) {
+    if (lastText.length > 0 && (lastText.length < 2 || (!isAdminReq && lastText.length > 8000))) {
         return res.status(400).json({ error: 'Invalid message length.' });
     }
 
     // ── LAYER 6: Session Rate Limit ───────────────────────────────────────────
-    if (!isVerifiedAdmin && !checkSessionRateLimit(sessionId)) {
+    if (!isAdminReq && !checkSessionRateLimit(sessionId)) {
         return res.status(429).json({ error: 'Too many requests — please wait a moment.' });
     }
 
@@ -1090,12 +1093,12 @@ export default async function handler(req, res) {
 
     // FREE MODELS — their own off switch + per-IP and daily limits, instead of the paid-model cap below
     if (freeModel) {
-        const fm = await checkFreeModelAccess(req);
+        const fm = await checkFreeModelAccess(req, isAdminReq);
         if (!fm.ok) return res.status(fm.status).json(fm.body);
     }
 
     // GLOBAL DAILY CAP — hard ceiling across all users
-    if (!freeModel) try {
+    if (!freeModel && !isAdminReq) try {
         const r = new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN });
         const dayKey = `global:requests:${new Date().toISOString().slice(0,10)}`;
         const total = await r.incr(dayKey);
@@ -1106,7 +1109,6 @@ export default async function handler(req, res) {
     } catch {}
 
     // ── AUTH + USAGE CHECK ────────────────────────────────────────────────────
-    const authUser  = getAuthUser(req);
     const userEmail = authUser?.email || null;
 
     if (authUser && authUser.verified === false && !adminPassword) {
@@ -1116,8 +1118,7 @@ export default async function handler(req, res) {
     // Dec 27, 2026: Opus 5.5 and ChatGPT 6.3 Astra are Pro/admin only. Checked before the usage
     // counter so a free account isn't charged a message for the refusal.
     const proCheckModel = MODELS[model] ? model : DEFAULT_MODEL;
-    const proOrAdmin = (adminPassword && process.env.ADMIN_PASSWORD && adminPassword === process.env.ADMIN_PASSWORD)
-        || authUser?.plan === 'admin' || authUser?.plan === 'premium';
+    const proOrAdmin = isAdminReq || authUser?.plan === 'premium';
     if (isProOnlyModel(proCheckModel) && !proOrAdmin) {
         return res.status(403).json(PRO_ONLY_ERROR);
     }
@@ -1126,14 +1127,11 @@ export default async function handler(req, res) {
     let usageWarning = null;
     let usage = { count: 0, remaining: null, limit: null, premium: true };
 
-    if (adminPassword || (authUser && authUser.plan === 'admin')) {
-        if (adminPassword) {
-            const adminPw = process.env.ADMIN_PASSWORD;
-            if (!adminPw || adminPassword !== adminPw) {
-                return res.status(401).json({ error: 'login_required' });
-            }
-        }
-    // admin (via password OR JWT) — usage stays unlimited
+    if (isAdminReq) {
+        // admin (via password OR JWT) — usage stays unlimited
+    } else if (adminPassword) {
+        // a wrong admin password is still refused, as before
+        return res.status(401).json({ error: 'login_required' });
     } else if (freeModel) {
         // Free model: no account needed and it doesn't use the 20 free messages a month.
     } else {
@@ -1153,8 +1151,6 @@ export default async function handler(req, res) {
             : null;
     }
 
-    const isAdminReq = (adminPassword && adminPassword === process.env.ADMIN_PASSWORD)
-        || (authUser && authUser.plan === 'admin');
     const ks = freeModel ? { ok: true } : await checkKillSwitch('chat', isAdminReq);
     if (!ks.ok) return res.status(ks.status).json(ks.body);
 
@@ -1165,10 +1161,11 @@ export default async function handler(req, res) {
     // A flag in the newest message is a strike: two in 7 days = 1h suspension, four = 30
     // days. Admin is exempt. The first flag gets a plain warning; the legal warning is kept
     // for repeat flags.
-    const droppedTurns = dropFlaggedHistory(messages);
+    // Dec 27, 2026: admin is not screened here at all — no warning, no dropped turns, no strike.
+    const droppedTurns = isAdminReq ? 0 : dropFlaggedHistory(messages);
     if (droppedTurns) console.warn(`[SECURITY] Dropped ${droppedTurns} flagged history message(s) — session: ${sessionId}`);
     const newestUser = [...messages].reverse().find(m => m.role === 'user');
-    if (detectJailbreak(messageText(newestUser))) {
+    if (!isAdminReq && detectJailbreak(messageText(newestUser))) {
         console.warn(`[SECURITY] Jailbreak attempt — session: ${sessionId}`);
         let strike = null;
         if (!isAdminReq) {
@@ -1186,7 +1183,7 @@ export default async function handler(req, res) {
 
 
     // ── LAYER 7: File Upload Security ─────────────────────────────────────────
-    const fileCheck = validateFileUploads(messages, sessionId);
+    const fileCheck = validateFileUploads(messages, sessionId, isAdminReq);
     if (!fileCheck.ok) {
         console.warn(`[FILE-SECURITY] Blocked upload — session: ${sessionId} — reason: ${fileCheck.error}`);
         return res.status(fileCheck.status).json({ error: fileCheck.error });

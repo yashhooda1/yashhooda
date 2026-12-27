@@ -7,7 +7,7 @@ import { notifyFailure }   from './_notify.js';
 import { rateLimit }       from '../lib/rateLimit.js';
 import { validateFile }    from '../lib/fileGuard.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
-import { getAuthUser }     from '../lib/auth.js';
+import { getAuthUser, isAdminRequest } from '../lib/auth.js';
 import { guardRequest }    from '../lib/contentGuard.js';
 import { checkModelAccess } from '../lib/freeModels.js';
 
@@ -201,8 +201,7 @@ export default async function handler(req, res) {
 
     // ── RESOLVE USER + ADMIN ──────────────────────────────────────────────────
     const authUser   = getAuthUser(req);
-    const isAdminReq  = (adminPassword && adminPassword === process.env.ADMIN_PASSWORD)
-        || (authUser && authUser.plan === 'admin');
+    const isAdminReq  = isAdminRequest(req, authUser); // Dec 27, 2026: shared server-side admin check
 
     // ── 3. Usage limit check (email-keyed; admin bypass) ──────────────────────
     if (!isAdminReq) {

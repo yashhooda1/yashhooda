@@ -1023,7 +1023,8 @@
         .msg.user {
             background: rgba(var(--accent-rgb),0.2);
             border: 1px solid rgba(var(--accent-rgb),0.3);
-            color: var(--text);
+            /* sits on the always-dark chat panel; light themes set --chat-panel-ink (css/themes.css) */
+            color: var(--chat-panel-ink, var(--text));
             align-self: flex-end;
             border-bottom-right-radius: 3px;
         }

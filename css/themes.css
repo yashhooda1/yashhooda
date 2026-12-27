@@ -180,8 +180,19 @@ html[data-scheme="light"] #particles { opacity: 0.25; }
 html[data-scheme="light"] section { box-shadow: 0 1px 2px rgba(15,23,42,0.04); }
 html[data-scheme="light"] .badge { color: var(--green-dark); }
 html[data-scheme="light"] .btn-primary { color: #fff; }
-html[data-scheme="light"] #chat-window,
-html[data-scheme="light"] .chat-header { color: var(--text); }
+/* The chat panel keeps its dark surfaces on every theme (#chat-window is
+   #12181f, .chat-header is the blue→green gradient — see index.html), so text
+   drawn straight on them needs light ink even when the theme's --text is dark.
+   Every light theme gets this through data-scheme="light"; nothing to add per
+   theme. Light-surfaced parts inside the panel (bot replies, the input box)
+   keep the theme's dark --text. Dark themes never set these tokens, so they
+   fall back to --text / --text-muted exactly as before. */
+html[data-scheme="light"] #chat-window {
+  color: var(--text);
+  --chat-panel-ink: #eef3f0;     /* user bubbles (.msg.user) */
+  --chat-panel-muted: #a3b1aa;   /* char counter beside the input */
+}
+html[data-scheme="light"] .chat-header { --fg-rgb: 255,255,255; color: #fff; }
 html[data-scheme="light"] img.inverted-on-light { filter: invert(1); }
 /* heat/pace calculators carry their own instrument palette; follow the site
    scheme instead of the OS scheme so a light theme never shows dark panels */

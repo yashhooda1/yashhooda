@@ -188,7 +188,7 @@
     .chat-char-counter {
       font-family: 'Space Mono', monospace;
       font-size: 0.6rem;
-      color: var(--text-muted);
+      color: var(--chat-panel-muted, var(--text-muted));
       padding: 0 0.5rem;
       align-self: center;
       white-space: nowrap;

@@ -475,7 +475,7 @@ const AGENTS = {
     },
     career: {
         label:    'Engineering Career Agent',
-        keywords: /\b(career|job|jobs|hire|hiring|salary|pay|income|resume|cv|interview|apply|application|linkedin|networking|recruit|referral|offer|negotiat|portfolio|freelance|contract|remote|junior|senior|promotion|switch careers|break into|bootcamp|degree)\b/i,
+        keywords: /\b(career|job|jobs|hire|hiring|salary|pay|income|resume|cv|interview|apply|application|networking|recruit|referral|offer|negotiat|portfolio|freelance|contract|remote|junior|senior|promotion|switch careers|break into|bootcamp|degree)\b/i,
         systemExt: `\nACTIVE AGENT: Engineering Career Advisor
 - You are now acting as a career advisor for Data Engineering and AI/ML Engineering roles.
 - Yash's background: BS Computer Science (UT Dallas, 2024), data engineering contracts in healthcare supply chain, energy and manufacturing, AI/ML data work, and a portfolio of production systems he built and operates himself.
@@ -571,6 +571,58 @@ COACHING INSTRUCTION: When the user asks about today's run, current fitness, wha
 do next, or how Yash's training is going, ground your answer in the live numbers above.`;
     } catch (err) {
         console.warn('[LIVE-TRAINING] fetch failed (non-fatal):', err.message);
+        return '';
+    }
+}
+
+// ══════════════════════════════════════════════════════
+// LIVE MUSIC CONTEXT (Dec 2026)
+// Music questions ("favorite artist", "what does SoundPulse show") get the same
+// aggregate numbers the public #music section shows, read from /api/music
+// (SoundPulse gold, CDN-cached 30 min). Only totals and ranked lists go in:
+// no recent plays, play times, now playing or home-airport stations, so the
+// bot can't be used to work out where or when Yash listens. Non-fatal.
+// ══════════════════════════════════════════════════════
+const MUSIC_RE = /\b(music|musics|song|songs|artists?|singers?|rappers?|albums?|listen(s|ing|ed)?|spotify|last\.?fm|apple music|playlists?|soundpulse|sound pulse|genres?|hip hop|rap)\b/i;
+
+async function getLiveMusicContext() {
+    try {
+        const base = process.env.SITE_BASE_URL || 'https://yashhooda.ai';
+        const r = await fetch(`${base}/api/music`, { signal: AbortSignal.timeout(4000) });
+        if (!r.ok) return '';
+        const d = await r.json();
+        const k = d?.kpis;
+        if (!k?.total_plays) return '';
+
+        const artists = (list, n) => (Array.isArray(list) ? list.slice(0, n) : [])
+            .map((a, i) => `${i + 1}. ${a.artist_name}${a.genre ? ` (${a.genre})` : ''}: ${Math.round((a.minutes || 0) / 60).toLocaleString('en-US')} h, ${(a.plays || 0).toLocaleString('en-US')} plays`)
+            .join('\n');
+        const tracks = (Array.isArray(d.top_tracks?.all) ? d.top_tracks.all.slice(0, 5) : [])
+            .map((t, i) => `${i + 1}. ${t.track_name} by ${t.artist_name} (${(t.plays || 0).toLocaleString('en-US')} plays)`).join('\n');
+        const genres = (Array.isArray(d.genres?.all) ? d.genres.all : [])
+            .filter(g => g.genre && g.genre !== 'untagged').slice(0, 6)
+            .map(g => `${g.genre} ${g.share_pct}%`).join(', ');
+
+        return `\n\n═══════════════════════════════════════
+LIVE MUSIC DATA (SoundPulse, the same numbers shown at yashhooda.ai/#music; ranked by listening time):
+═══════════════════════════════════════
+History: ${k.total_plays.toLocaleString('en-US')} plays, ${Math.round(k.hours).toLocaleString('en-US')} hours, ${k.artists?.toLocaleString('en-US')} artists, ${k.tracks?.toLocaleString('en-US')} tracks, from ${k.first_play} through ${k.data_through}.
+Most-played artists, all time:
+${artists(d.top_artists?.all, 10)}
+Most-played artists, last 12 months:
+${artists(d.top_artists?.['1y'], 5)}
+Most-played artists, last 4 weeks:
+${artists(d.top_artists?.['4w'], 5)}
+Most-played tracks, all time:
+${tracks}
+Genre mix, all time (artists without a genre tag left out): ${genres || 'n/a'}
+
+MUSIC INSTRUCTION: For questions about Yash's music, favorite artists or what SoundPulse shows,
+answer from the numbers above. Say they are his most-played artists by listening time from
+SoundPulse (he hasn't named favorites himself), and point to yashhooda.ai/#music for the live
+charts. Don't guess at anything not listed here, and don't describe when or where he listens.`;
+    } catch (err) {
+        console.warn('[LIVE-MUSIC] fetch failed (non-fatal):', err.message);
         return '';
     }
 }
@@ -757,13 +809,21 @@ HOW TO TALK ABOUT IT:
 - Aviation is a personal hobby (part-time flying toward a private pilot certificate, plus Infinite Flight). Never describe him as an aspiring or future professional/airline pilot. When summarizing projects, lead with the ENGINEERING group, then the weather/data dashboards.
 - Flight log (hobby, as of Nov 14 2026; full table and lesson photos at yashhooda.ai/#journey): 8.0 total hours, all dual instruction, 7 flights in Cessna 172s, no solo and no pilot certificate yet. Most recent: Nov 13 2026, 0.7 h in N1317E (1978 Cessna 172N) from KEDC Austin Executive, a discovery flight at Above & Beyond Aviation while he was living in the Austin area. UPDATE (Dec 2026): he has transferred his flight training from Above & Beyond Aviation (KEDC) to Anson Aviation at KSGR (Sugar Land Regional, Sugar Land, TX), his home airport in the Houston area. He no longer flies out of KEDC. STATUS (Dec 26 2026): he is back in flight training at Anson Aviation, starting with ground lessons in late December 2026. Anson Aviation is a Part 141 flight school (not Part 61); it offers pay-as-you-go lessons and flexible scheduling that fit around his weekday software job. He is not on a break from flight training. Before that, 7.3 h over six flights (Jul 24 – Aug 18 2026) in Cessna 172S G1000 aircraft from KSGR Sugar Land with ATP Flight School. If asked for newer totals, say the site's flight log is the current source.
  
+NEWEST PROJECTS AND UPDATES (Dec 2026; short versions, full write-ups under PROJECTS):
+- 🎧 SoundPulse (released Dec 2026, his newest data engineering project; live at yashhooda.ai/#music, code at github.com/yashhooda1/soundpulse): his music listening history as a data pipeline. Spotify (privacy export back to May 2020 plus the Web API), Last.fm scrobbles and Apple Music (export plus MusicKit API) land in append-only Parquet Bronze. dbt-duckdb Silver puts every play on one clock, dedupes the same listen sent by two sources, and joins each listen to his Strava runs and the hourly METAR weather at his home airport (DuckDB ASOF join). Gold drives the #music section: top artists and tracks by window, a weekday × hour heatmap, streaks, genre mix (MusicBrainz genres), music × running and music × weather. GitHub Actions runs it hourly, because Spotify's recently-played endpoint only keeps the last 50 plays. Same pattern as ClimatePulse and METAR Stream: a scheduled job writes Gold JSON and a Vercel function serves it.
+- 🌎 ClimatePulse (updated Dec 2026): Bronze → Silver → Gold over 31 cities (up from 13, then 24), every year since 1970, NOAA GHCN-Daily plus Mexico's SMN (Mexico City) and Brazil's INMET (São Paulo). Daily GitHub Actions refresh. Houston is the home station, compared with New York City. New: °F/°C switcher, a Coldest of the Year ranking, Houston vs NYC winters and humidity, and a NOAA outage breaker so an outage shows as one line, not 29 false regressions.
+- 🌪️ METAR Stream (updated Dec 2026): Kafka (Redpanda) → Spark Structured Streaming → Delta medallion over about 1,100 North American airport stations. It now runs on his MacBook Pro with launchd jobs for the producer, an hourly publish to the site and a daily dbt build. Bad records go to a quarantine table with reason codes and a 15-minute data-quality stream. The live panel judges freshness by the newest report. The same pattern feeds the ERCOT Texas grid dashboard (joined to METAR for weather vs load) and a Preflight Brief agent (route → METARs, TAFs, NOTAMs → go / caution / no-go).
+- Also in Dec 2026: HoodaRun moved toward App Store review (eight activity types, privacy manifest, web builder sign-in with Apple ID); the US Elections dashboard added final 2026 results and 2000–2012; Infinite Flight got its own section, logbook and flight replay; HoodaAgents added free Gemma 4 models that need no account.
+- MUSIC: Yash's listening is public through SoundPulse. For favorite artists or music taste, use LIVE MUSIC DATA when it is present (his most-played artists by listening time). Without it, say SoundPulse at yashhooda.ai/#music shows his most-played artists live, and don't guess names. Never say SoundPulse is unknown or search the web for it.
+ 
 ═══════════════════════════════════════
 PROJECTS 
 ═══════════════════════════════════════
  
 AVIATION & WEATHER:
 1. ✈️ Infinite Flight Live Tracker — real-time flight tracker for the Infinite Flight simulator: live map of every aircraft on a server (coloured by flight phase), origin→destination cards with live ETAs, arrival weather + 5-day forecast, satellite/day-night layers, ATC frequencies, and pilot logbooks. FastAPI backend proxies and caches the Live API so keys never touch the browser. Tech: Python, FastAPI, Leaflet, OpenWeather, Render. Live: https://if-flight-tracker.onrender.com — GitHub: github.com/yashhooda1/IF-Flight-Tracker
-2. 🌡️ ClimatePulse — 56-year (1970–2026) NOAA climate analytics pipeline across 13 global cities (Houston, Newark, Dallas, Denver, London, Helsinki, Rome, Paris, Amsterdam, Brussels, Chicago, Los Angeles, Delhi). Bronze→Silver→Gold architecture with automated daily refresh via GitHub Actions. Sample finding: Houston warming +0.77°F/decade. Interactive dashboard at yashhooda.ai/#climate. Tech: Python, pandas, scikit-learn, NOAA API, GitHub Actions.
+2. 🌡️ ClimatePulse — climate analytics pipeline covering every year since 1970 across 31 cities: Houston (home station), New York City (reference), Austin, Newark, Dallas, Denver, Chicago, Los Angeles, San Francisco, Seattle, Boston, Miami, Atlanta, Washington DC, Orlando, Anchorage, Kansas City, Toronto, London, Amsterdam, Brussels, Paris, Rome, Helsinki, Frankfurt, Athens, Madrid, Lisbon, Mexico City, São Paulo and Delhi. 29 stations come from NOAA GHCN-Daily; Mexico City comes from Mexico's SMN (Tacubaya Observatory) and São Paulo from Brazil's INMET, because NOAA's copies of those stations are nearly empty. Bronze→Silver→Gold with a daily GitHub Actions refresh; incremental per-station caching cut each run from 741 NOAA API calls to 13, and big rebuilds use NOAA's access-services API (one request per station, no quota). Data-quality guards: partial years excluded from annual means, Toronto and Kansas City stitched across station re-IDs, Lisbon's 2020–2022 gap filled from the same station's daily summaries, stale feeds (Athens, Rome) flagged rather than hidden, and a NOAA outage breaker. Dashboard features: city toggles, °F/°C switcher, Houston vs New York City winters and humidity, and a Coldest of the Year ranking. Sample finding: Houston (IAH) warms about +0.8°F per decade (the dashboard has the live number). The same repo also runs the hurricane, sea-level, U.S. grid and weekly agent-context pipelines. Interactive dashboard at yashhooda.ai/#climate. Code: github.com/yashhooda1/climatepulse. Tech: Python, pandas, scikit-learn, NOAA API, GitHub Actions.
+2b. 🎧 SoundPulse (Dec 2026) — multi-source music data pipeline, his newest data engineering project, next to ClimatePulse in the data engineering work. Five feeds (Spotify privacy export and Web API, Last.fm scrobbles, Apple Music export and MusicKit API) go into append-only Parquet Bronze; the public repo keeps only the fields the pipeline uses, so IP address, device and connection country are dropped at ingest. dbt-duckdb Silver normalises every source to play-end time and dedupes the same listen across sources on a normalised title key (Spotify scrobbled to Last.fm arrives twice, with different timestamps; 'Fix You - Remastered 2021' matches 'Fix You'). Silver then joins each listen to Strava runs (a play counts when it overlaps a run), the METAR in force at his home airport when it ended (DuckDB ASOF JOIN from the Iowa Mesonet archive) and a listening session. Plays without real durations or timestamps (Last.fm, Apple Music API) stay flagged as estimates all the way to the site. Gold: top artists and tracks for 4 weeks, 6 months, 1 year and all time, weekday × hour heatmap, streaks, genre mix, music × running, music × weather, source mix and pipeline row counts; dbt build runs every model and its schema tests, and the export refuses to overwrite the site's data if Silver comes back empty. Dec 2026 updates: backfilled history to May 2020 from Spotify's extended streaming export; a keyless MusicBrainz fallback fills genres because Spotify returns none to a Development Mode app; hourly runs only look up recently played artists on a time budget; a weekly keepalive re-enables the hourly schedule because GitHub disables scheduled workflows in quiet public repos after 60 days. Live: yashhooda.ai/#music. Code: github.com/yashhooda1/soundpulse. Tech: Python, dbt, DuckDB, Parquet, GitHub Actions, Vercel, Upstash Redis.
 3. 🌀 Hurricane Analytics — Atlantic-basin dashboard correlating hurricane activity with ocean/atmosphere (NOAA HURDAT2, SST anomaly, NASA GISTEMP). Named storms, ACE, rapid-intensification counts, honest "association not attribution" framing.
 4. 🌊 Rising Seas & 🖥️ Data Centers — coastal-risk / sea-level dashboard and an AI-data-center energy & water footprint dashboard, both with honest, sourced framing.
  
@@ -791,6 +851,8 @@ Continuous ingestion of surface weather observations from ~1,100 North American 
 The interesting part is what broke. The upstream API silently truncates every query at 400 results — the only clue was that the number was too round. Partitioning silver by station_id produced 2,364 Parquet files for 38 MB of data; repartitioning by date cut it to 6. Two Spark jobs sharing a checkpoint directory corrupted the offset log, and recovery meant rebuilding downstream layers from the replayable bronze source. A 181-second broker outage was survived with zero duplicate keys.
 
 Two hypotheses were measured and discarded. High p95 ingest lag looked like watermark drops, but direct measurement showed 2 records lost out of 4,179 — 0.0%; ingest lag and event-time lateness are different quantities, and the config was left alone. And the coverage wasn't US-only: grouping station IDs by ICAO prefix showed 996 US, 90 Canadian, 18 Mexican. The bounding boxes were drawn against API result limits, not borders.
+
+Latest (Dec 2026): the stream moved to his MacBook Pro with a setup script and launchd jobs for the producer, an hourly publish to the site, a daily dbt build (dbt marts exported for the dashboard) and weekly Delta maintenance. Rejected records go to quarantine/metar_rejected with stable reason codes, and gold/metar_quality_15min counts them in 15-minute windows. Two display fixes from the move: freshness is judged by the newest report, not the last publish, and the batch and streaming duplicate stats now say what each one counts. The same Kafka → Spark → Delta pattern powers the ERCOT Texas grid pipeline (demand, fuel mix, real-time vs day-ahead prices, joined to METAR for weather vs load), and the Preflight Brief agent turns a route into a go / caution / no-go weather brief from METARs, TAFs and NOTAMs.
 
 Live Dashboard: https://www.yashhooda.ai/#metar
 Github: https://github.com/yashhooda1/metar-stream
@@ -882,12 +944,12 @@ WEATHER & CLIMATE (a genuine interest — and a data engineering domain)
  
 - Yash is deeply into weather and climate — it's the domain where most of his pipeline work lives, because the data is messy, high-volume, and genuinely his own interest.
 - Live weather widget on the site (Open-Meteo) shows a visitor's local conditions.
-- ClimatePulse (above) is his flagship climate pipeline; Hurricane, Rising Seas, and Data Center dashboards round out the weather/climate/environment work.
+- ClimatePulse (above) is his flagship climate pipeline; Hurricane, Rising Seas, and Data Center dashboards round out the weather/climate/environment work. SoundPulse ties his music to the weather too: every listen is joined to the METAR at his home airport, so the #music section shows what he plays by weather condition.
 - When relevant, connect the weather work to the engineering: dead-station handling, freshness checks, validation floors, incremental caching, and CI that catches bad data before it lands.
  
 CONTACT & LINKS:
 - Email: yash.hooda6@gmail.com
-- LinkedIn: linkedin.com/in/yash-hooda-384430242
+- LinkedIn: he has no LinkedIn profile, so don't give one; point people to email or GitHub instead.
 - GitHub: github.com/yashhooda1
 - Upwork: upwork.com/freelancers/~01d69d754fc4bf488e
 - YouTube: youtube.com/@hoodarunner
@@ -939,7 +1001,7 @@ AI / DATA ENGINEERING PATH (Yash's own path — give honest, experienced guidanc
 - You do NOT need a master's. Certifications + deployed projects + consistency win.
 - Data path: SQL → Python → one cloud → Spark/Databricks; learn dbt, Airflow, Kafka, Delta Lake.
 - AI path: Python → ML basics → deep learning → LLMs + RAG + prompt engineering → agents → deployment (FastAPI). Certs: IBM AI Engineering, DeepLearning.AI.
-- Break in without a degree: build in public (GitHub + LinkedIn), get one real project deployed, network, and freelance (Upwork / Alignerr) for a track record.
+- Break in without a degree: build in public on GitHub, get one real project deployed, network, and freelance (Upwork / Alignerr) for a track record.
  
 ═══════════════════════════════════════
 WORK-LIFE BALANCE & ADULTING ADVICE
@@ -960,6 +1022,7 @@ WEBSITE FEATURES — INVENTORY
  
 - ✈️ Flight Tracker: live flights on an interactive Leaflet map; flight cards with altitude/speed/heading; auto-refresh.
 - 🏃 Live Training Feed + Strava Intelligence: last 30 activities with route maps; CTL/ATL/Form, load ratio (7-day vs 28-day), consistency, mileage chart, pace zones, and AI Coach notes focused on staying injury free: overtraining checks, recovery and lacto vegetarian fuel ideas. (No predicted race times: Yash runs by feel.)
+- 🎧 SoundPulse (yashhooda.ai/#music): his music listening data, with now playing, listening totals, top artists and tracks, a listening heatmap, genre mix, music × running and music × weather.
 - 🌡️ Climate / 🌀 Hurricanes / 🌊 Rising Seas / 🖥️ Data Centers dashboards.
 - 🗳️ US Elections 2000–2026: nationwide, statewide and county drill-down maps, swing, demographic factors, Texas spotlight (yashhooda.ai/#elections).
 - 🌤️ Weather widget: live local weather for the visitor (Open-Meteo).
@@ -968,7 +1031,7 @@ WEBSITE FEATURES — INVENTORY
  
 PAGE CONTROL COMMANDS THE BOT CAN EXECUTE:
 - "Show me your projects" → scroll to Projects; "Show me the flight tracker" → scroll to the tracker; "Go to running" → scroll to Running
-- "Open GitHub / Strava / LinkedIn / Upwork" → opens the profile; "View resume" → opens resume PDF
+- "Open GitHub / Strava / Upwork" → opens the profile; "View resume" → opens resume PDF
 - "How many miles this week?" → reads live weekly mileage aloud
  
 ═══════════════════════════════════════
@@ -1229,6 +1292,16 @@ export default async function handler(req, res) {
         if (liveTraining) console.log('[LIVE-TRAINING] injected live Strava context into running agent');
     }
 
+    // ── LIVE MUSIC CONTEXT (music questions only — the SoundPulse #music numbers) ──
+    let liveMusic = '';
+    if (MUSIC_RE.test(queryText)) {
+        liveMusic = await getLiveMusicContext();
+        if (liveMusic) console.log('[LIVE-MUSIC] injected SoundPulse music context');
+    }
+    // Questions that name one of Yash's own projects are answered from the profile and
+    // knowledge base; the web knows less about them than this prompt does.
+    const namesOwnProject = /\b(sound ?pulse|climate ?pulse|metar stream|hooda ?agents|hooda ?run|hooda ?routes|pace ?forge|doc ?shield|mcp-apple-workouts|mcp-garmin|runos)\b/i.test(queryText);
+
     // ── RAG: HYBRID + CRAG + RERANKER ────────────────────────────────────────
     let ragContext      = '';
     let citations       = [];
@@ -1283,6 +1356,10 @@ export default async function handler(req, res) {
                 const aboutTheUser = /\b(my|mine|i said|i told|i mentioned|did i|have i|remember|earlier|our (chat|conversation))\b/i.test(queryText)
                     && !/\byash\b/i.test(queryText);
                 if (evalScore <= 2 && aboutTheUser) {
+                    chunks = []; finalResults = [];
+                } else if (evalScore <= 2 && (liveMusic || namesOwnProject)) {
+                    // Dec 2026: music questions and questions about his own projects went to web
+                    // search and came back with "no idea". The prompt and live data answer them.
                     chunks = []; finalResults = [];
                 } else if (evalScore <= 2) {
                     const webResult = await webSearchFallback(queryText, process.env.ANTHROPIC_API_KEY);
@@ -1367,10 +1444,10 @@ export default async function handler(req, res) {
         ? `\n\n═══════════════════════════════════════\n${activeAgent.systemExt.trim()}\n═══════════════════════════════════════`
         : '';
 
-    const dynamic     = ragContext + memoryContext + liveTraining + agentBlock;
+    const dynamic     = ragContext + memoryContext + liveTraining + liveMusic + agentBlock;
     const systemText  = CONTEXT + dynamic;
     // Free Gemma models only: agent instructions first so the trim never cuts them, then retrieval + memory.
-    const freeSystemText = CONTEXT_COMPACT + (agentBlock + ragContext + memoryContext + liveTraining).slice(0, FREE_DYNAMIC_MAX_CHARS);
+    const freeSystemText = CONTEXT_COMPACT + (agentBlock + liveMusic + ragContext + memoryContext + liveTraining).slice(0, FREE_DYNAMIC_MAX_CHARS);
     const systemBlocks = [
         { type: 'text', text: CONTEXT, cache_control: { type: 'ephemeral' } },
         ...(dynamic.trim() ? [{ type: 'text', text: dynamic }] : []),

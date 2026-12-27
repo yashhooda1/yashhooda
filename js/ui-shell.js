@@ -180,7 +180,7 @@
     'metar': 'aviation weather streaming, kafka, spark, delta lake, medallion, airports, preflight brief, go no-go, TAF, NOTAM, route weather',
     'ercot': 'texas power grid, electricity demand, energy',
     'weather': 'current weather, local conditions, forecast, radar',
-    'climate': 'ClimatePulse, warming trends, NOAA, 13 cities, temperature',
+    'climate': 'ClimatePulse, warming trends, NOAA, 31 cities, temperature',
     'carbon': 'CO2, carbon, TCRE, emissions, warming',
     'hurricanes': 'storms, atlantic, ACE, sea surface temperature',
     'sealevel': 'rising seas, coastal risk, ice sheets',
@@ -207,7 +207,7 @@
     'network': 'network analyzer, IP, connection info',
     'sports': 'live sports scores, favorite teams, houston rockets, astros, texans',
     'buildlog': 'build log, changelog, what is new, shipped recently',
-    'contact': 'email, linkedin, hire me, get in touch',
+    'contact': 'email, hire me, get in touch',
   };
   function navGroups() {
     const map = {};

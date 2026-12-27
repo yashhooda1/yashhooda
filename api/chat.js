@@ -204,6 +204,10 @@ const uploadCountMap = new Map();
 
 const FILE_LIMITS = {
     maxFilesPerSession: 10,
+    // Dec 2026: several images per message. The page sends images only with the newest
+    // message that has them, so a request carries 4 at most; 8 leaves room for an older cached page.
+    maxImagesPerMessage: 4,
+    maxImagesPerRequest: 8,
     maxBase64Length:    7_340_032,
     allowedMimeTypes:   new Set(['image/jpeg','image/png','image/webp','image/gif']),
     magicBytes: {
@@ -272,16 +276,28 @@ function validateImageBlock(block) {
 }
 
 function validateFileUploads(messages, sessionId) {
-    let incomingImageCount = 0;
+    // Every image in the request is checked; only the newest message's images are new uploads.
+    // (History is resent on each turn, so counting all of it charged the same image again every turn.)
+    let totalImages = 0;
     for (const msg of messages) {
         if (!Array.isArray(msg.content)) continue;
+        let msgImages = 0;
         for (const block of msg.content) {
             if (block.type !== 'image') continue;
-            incomingImageCount++;
+            msgImages++;
+            totalImages++;
             const result = validateImageBlock(block);
             if (!result.ok) return { ok: false, status: 400, error: result.reason };
         }
+        if (msgImages > FILE_LIMITS.maxImagesPerMessage)
+            return { ok: false, status: 400, error: `Too many images in one message. Maximum is ${FILE_LIMITS.maxImagesPerMessage}.` };
     }
+    if (totalImages > FILE_LIMITS.maxImagesPerRequest)
+        return { ok: false, status: 400, error: `Too many images in this conversation request. Maximum is ${FILE_LIMITS.maxImagesPerRequest}.` };
+    const lastMsg = messages[messages.length - 1];
+    const incomingImageCount = Array.isArray(lastMsg?.content)
+        ? lastMsg.content.filter(b => b.type === 'image').length
+        : 0;
     if (incomingImageCount > 0) {
         const sessionKey = sessionId || 'anonymous';
         const prevCount  = uploadCountMap.get(sessionKey) || 0;

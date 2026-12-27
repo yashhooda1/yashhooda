@@ -2046,9 +2046,13 @@
         
         /* ── IMAGE PREVIEW ── */
         .img-preview-wrap { padding: 0 1rem 0.5rem; display: none; }
-        .img-preview-wrap.has-img { display: block; }
+        .img-preview-wrap.has-img { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
         .img-preview { position: relative; display: inline-block; }
         .img-preview img { max-height: 80px; border-radius: 6px; border: 1px solid var(--border); }
+        .img-preview-count { font-family: 'Space Mono', monospace; font-size: 0.65rem; color: var(--text-muted); }
+        /* Dec 2026: several images in one message show as a small grid */
+        .msg-img-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; margin-top: 0.4rem; }
+        .msg-img-grid .msg-img { margin-top: 0; width: 100%; height: 100%; object-fit: cover; aspect-ratio: 1 / 1; }
         .img-preview-remove {
             position: absolute; top: -6px; right: -6px;
             width: 18px; height: 18px; background: #ef4444; border: none;
@@ -4305,16 +4309,12 @@
 
     <!-- quick-btns kept empty/hidden — tabs now handle prompts -->
     <div class="chat-quick-btns" id="quick-btns" style="display:none"></div>
-    <div class="img-preview-wrap" id="img-preview-wrap">
-        <div class="img-preview">
-            <img id="img-preview-img" src="" alt="preview" />
-            <button class="img-preview-remove" onclick="removeImage()">✕</button>
-        </div>
-    </div>
-    <input type="file" id="img-file-input" accept="image/*,application/pdf,text/plain,text/csv,text/markdown,.md,.csv,.txt,.pdf" style="display:none" onchange="handleImageSelect(event)" />
+    <!-- Dec 2026: filled by renderPendingFiles() — up to 4 image thumbnails, or one document pill -->
+    <div class="img-preview-wrap" id="img-preview-wrap"></div>
+    <input type="file" id="img-file-input" multiple accept="image/*,application/pdf,text/plain,text/csv,text/markdown,.md,.csv,.txt,.pdf" style="display:none" onchange="handleImageSelect(event)" />
     <div class="chat-input-row">
         <button class="chat-icon-btn" id="voice-btn" onclick="toggleVoice()" title="Voice input">🎤</button>
-        <button class="chat-icon-btn" id="img-btn" onclick="document.getElementById('img-file-input').click()" title="Send image">🖼️</button>
+        <button class="chat-icon-btn" id="img-btn" onclick="document.getElementById('img-file-input').click()" title="Send up to 4 images, or one file">🖼️</button>
         <input class="chat-input" id="chat-input" type="text" placeholder="Ask anything..." onkeydown="if(event.key==='Enter') sendMsg()" />
         <button class="chat-send" onclick="sendMsg()">➤</button>
     </div>
@@ -9739,7 +9739,14 @@ const SESSION_ID = localStorage.getItem('hooda_session_id') || (() => {
 
 // ── UI GATING ────────────────────────────────────────────────────────────────
 // login-only tabs + premium-only tabs. Server is the real wall.
-const LOGIN_TAB_HANDLERS   = ['switchPromptsTab', 'switchHistoryTab', 'switchAnalyticsTab', 'saveCurrentChat'];   // Models tab is open to all (free Gemma 4)
+const LOGIN_TAB_HANDLERS   = ['switchHistoryTab', 'switchAnalyticsTab', 'saveCurrentChat'];   // Models tab is open to all (free Gemma 4)
+// Dec 2026: Prompts is open to signed-out visitors while a free Gemma 4 model is picked. Its questions
+// go through sendMsg on that model, so they count against the free limits like any typed message.
+const FREE_OPEN_TAB_HANDLERS = ['switchPromptsTab'];
+// selectedModel / isFreeModel are declared further down; before that runs, a visitor is on Gemma.
+function freeModelPicked() {
+    try { return isFreeModel(selectedModel); } catch { return true; }
+}
 const PREMIUM_TAB_HANDLERS = ['switchLabTab', 'switchAgentTab', 'vmSwitchTab', 'exportCurrentChat'];
 function applyAuthGating() {
     const loggedIn  = !!(AUTH_TOKEN || ADMIN_PASSWORD_SESSION);
@@ -9748,6 +9755,8 @@ function applyAuthGating() {
         const oc = tab.getAttribute('onclick') || '';
         if (PREMIUM_TAB_HANDLERS.some(fn => oc.includes(fn)))    tab.style.display = isPremium ? '' : 'none';
         else if (LOGIN_TAB_HANDLERS.some(fn => oc.includes(fn))) tab.style.display = loggedIn  ? '' : 'none';
+        else if (FREE_OPEN_TAB_HANDLERS.some(fn => oc.includes(fn)))
+            tab.style.display = (loggedIn || freeModelPicked()) ? '' : 'none';
     });
     // Account tab (Create account / Sign in) is only for signed-out visitors.
     const accountTab = document.getElementById('account-tab');
@@ -10118,7 +10127,7 @@ function logout() {
     AUTH_USER  = null;
     localStorage.removeItem('hooda_auth_token');
     // Signed out: only the free models work, so show Gemma 4 31B again.
-    if (!isFreeModel(selectedModel)) { selectedModel = DEFAULT_CHAT_MODEL; updateModelLabel(); }
+    if (!isFreeModel(selectedModel)) { selectedModel = DEFAULT_CHAT_MODEL; updateModelLabel(); applyAuthGating(); }
     window.dispatchEvent(new Event('hooda-auth-change'));   // #watch key list clears on logout
     showAuthModal('login');
     showAuthMessage('You have been signed out.', 'success');
@@ -10160,7 +10169,7 @@ function showAuthRequired() {
     if (!msgs) return;
     msgs.innerHTML = `
         <div class="msg bot" id="auth-welcome">
-            👋 Welcome to Yash's AI assistant! Ask anything now with Gemma 4, free with no account. To use every model, create a free account in the 👤 Account tab.
+            👋 Welcome to Yash's AI assistant! Ask anything now with Gemma 4, free with no account, or tap 💡 Prompts for quick questions about Yash. To use every model, create a free account in the 👤 Account tab.
         </div>`;
 }
  
@@ -10672,66 +10681,205 @@ const ANALYZE_ALLOWED = new Set([
   'application/pdf','text/plain','text/csv','text/markdown',
 ]);
  
-function handleImageSelect(e) {
-    const file = e.target.files[0];
-    if (!file) return;
- 
-    if (!ANALYZE_ALLOWED.has(file.type)) {
-        addBotMsg('❌ File type "' + file.type + '" is not supported.\nAccepted: JPEG, PNG, WebP, GIF, PDF, TXT, CSV, Markdown.');
-        e.target.value = '';
-        return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-        addBotMsg('❌ File is too large (' + (file.size/1048576).toFixed(1) + ' MB). Max is 5 MB.');
-        e.target.value = '';
-        return;
-    }
- 
-    pendingFileName = file.name;
-    const isImage = file.type.startsWith('image/');
-    pendingFileIsAnalyzable = !isImage;
- 
-    const reader = new FileReader();
-    reader.onload = ev => {
-        const dataUrl = ev.target.result;
-        pendingImageBase64 = dataUrl.split(',')[1];
-        pendingImageType   = file.type;
- 
-        if (isImage) {
-            document.getElementById('img-preview-img').src = dataUrl;
-            document.getElementById('img-preview-img').style.display = '';
-            document.getElementById('img-preview-wrap').classList.add('has-img');
-        } else {
-            document.getElementById('img-preview-img').src = '';
-            document.getElementById('img-preview-img').style.display = 'none';
-            const wrap = document.getElementById('img-preview-wrap');
-            wrap.classList.add('has-img');
-            let pill = document.getElementById('file-name-pill');
-            if (!pill) {
-                pill = document.createElement('div');
-                pill.id = 'file-name-pill';
-                pill.style.cssText = 'display:inline-flex;align-items:center;gap:0.4rem;background:rgba(76,175,80,0.1);border:1px solid rgba(76,175,80,0.3);color:var(--green-light);border-radius:6px;padding:0.35rem 0.7rem;font-family:\'Space Mono\',monospace;font-size:0.72rem;max-width:220px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;';
-                document.querySelector('.img-preview').appendChild(pill);
-            }
-            const icons = { 'application/pdf':'📄', 'text/plain':'📝', 'text/csv':'📊', 'text/markdown':'📝' };
-            pill.textContent = (icons[file.type] || '📎') + ' ' + file.name;
-            pill.style.display = 'inline-flex';
-        }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
+// Dec 2026: up to MAX_IMAGES_PER_MESSAGE images in one message, or one document on its own.
+// pendingImageBase64 / pendingImageType / pendingFileName always mirror the FIRST pending
+// file, so the routes that take one file (image edit, video, code agent checks) keep working.
+let pendingFiles = [];                       // [{ base64, type, name, dataUrl, isImage }]
+const MAX_IMAGES_PER_MESSAGE = 4;            // keep in step with api/chat.js and api/analyze.js
+const IMAGE_MAX_EDGE         = 1568;         // px on the longer side after downscaling
+const IMAGE_KEEP_BYTES       = 900 * 1024;   // a small image under the edge limit goes as-is
+const MAX_TOTAL_IMAGE_B64    = 3_600_000;    // all images in one message (Vercel caps a request body at 4.5 MB)
+// Models whose /api/chat path actually sends images to the provider. Grok, DeepSeek and
+// Llama get text only there, so their image messages go to the file analyzer (Claude) instead.
+const CHAT_VISION_MODELS = new Set(['claude-opus-5-5', 'claude-haiku-5-5', 'gpt-6.3-astra', 'gpt-5.5']);
+const FILE_ICONS = { 'application/pdf':'📄', 'text/plain':'📝', 'text/csv':'📊', 'text/markdown':'📝' };
+
+function syncPendingGlobals() {
+    const first = pendingFiles[0];
+    pendingImageBase64      = first ? first.base64 : null;
+    pendingImageType        = first ? first.type   : null;
+    pendingFileName         = first ? first.name   : null;
+    pendingFileIsAnalyzable = !!first && !first.isImage;
 }
- 
+
+function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload  = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+        r.readAsDataURL(file);
+    });
+}
+
+// Phone photos are 3–6 MB each, so large images are scaled down and re-encoded as JPEG
+// (a JPEG still starts with the bytes the server's magic-byte check expects). GIFs are kept as-is.
+async function prepareImage(file) {
+    const dataUrl = await readFileAsDataUrl(file);
+    if (file.type === 'image/gif') return { dataUrl, type: file.type };
+    try {
+        const img = await new Promise((resolve, reject) => {
+            const i = new Image();
+            i.onload = () => resolve(i);
+            i.onerror = reject;
+            i.src = dataUrl;
+        });
+        const w = img.naturalWidth, h = img.naturalHeight;
+        const scale = Math.min(1, IMAGE_MAX_EDGE / Math.max(w, h));
+        if (scale === 1 && file.size <= IMAGE_KEEP_BYTES) return { dataUrl, type: file.type };
+        const canvas = document.createElement('canvas');
+        canvas.width  = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';                       // transparent PNG areas become white, not black
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return { dataUrl: canvas.toDataURL('image/jpeg', 0.85), type: 'image/jpeg' };
+    } catch {
+        return { dataUrl, type: file.type };
+    }
+}
+
+async function handleImageSelect(e) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+
+    for (const f of files) {
+        if (!ANALYZE_ALLOWED.has(f.type)) {
+            addBotMsg('❌ File type "' + (f.type || f.name) + '" is not supported.\nAccepted: JPEG, PNG, WebP, GIF, PDF, TXT, CSV, Markdown.');
+            return;
+        }
+    }
+    const images = files.filter(f => f.type.startsWith('image/'));
+    const docs   = files.filter(f => !f.type.startsWith('image/'));
+
+    // A PDF or text file goes on its own, one at a time.
+    if (docs.length) {
+        if (images.length || docs.length > 1) {
+            addBotMsg('❌ Send one PDF or text file at a time, on its own. Images can go up to ' + MAX_IMAGES_PER_MESSAGE + ' per message.');
+            return;
+        }
+        const f = docs[0];
+        if (f.size > 5 * 1024 * 1024) {
+            addBotMsg('❌ File is too large (' + (f.size/1048576).toFixed(1) + ' MB). Max is 5 MB.');
+            return;
+        }
+        const dataUrl = await readFileAsDataUrl(f);
+        pendingFiles = [{ base64: dataUrl.split(',')[1], type: f.type, name: f.name, dataUrl, isImage: false }];
+        syncPendingGlobals();
+        renderPendingFiles();
+        return;
+    }
+
+    // Images: a pending document is replaced; otherwise new images are added to the ones waiting.
+    if (pendingFiles.some(p => !p.isImage)) pendingFiles = [];
+    const room = MAX_IMAGES_PER_MESSAGE - pendingFiles.length;
+    if (room <= 0) {
+        addBotMsg('You can send up to ' + MAX_IMAGES_PER_MESSAGE + ' images in one message.');
+        return;
+    }
+    if (images.length > room) {
+        addBotMsg('Only the first ' + room + ' image' + (room > 1 ? 's were' : ' was') + ' added. You can send up to ' + MAX_IMAGES_PER_MESSAGE + ' in one message.');
+    }
+    for (const f of images.slice(0, room)) {
+        const maxBytes = f.type === 'image/gif' ? 3 * 1024 * 1024 : 20 * 1024 * 1024;
+        if (f.size > maxBytes) {
+            addBotMsg('❌ "' + f.name + '" is too large (' + (f.size/1048576).toFixed(1) + ' MB). Max is ' + (maxBytes/1048576) + ' MB.');
+            continue;
+        }
+        let prepared;
+        try { prepared = await prepareImage(f); } catch { addBotMsg('❌ Could not read "' + f.name + '".'); continue; }
+        const base64 = prepared.dataUrl.split(',')[1];
+        const used = pendingFiles.reduce((n, p) => n + p.base64.length, 0);
+        if (used + base64.length > MAX_TOTAL_IMAGE_B64) {
+            addBotMsg('❌ "' + f.name + '" would make this message too large to send. Send it in your next message.');
+            continue;
+        }
+        // A re-encoded image is a JPEG now, so its name says .jpg (the analyzer rejects a name/type mismatch).
+        const name = prepared.type === f.type ? f.name : (f.name.replace(/\.[^.]+$/, '') || 'image') + '.jpg';
+        pendingFiles.push({ base64, type: prepared.type, name, dataUrl: prepared.dataUrl, isImage: true });
+    }
+    syncPendingGlobals();
+    renderPendingFiles();
+}
+
+function renderPendingFiles() {
+    const wrap = document.getElementById('img-preview-wrap');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    pendingFiles.forEach((p, i) => {
+        const item = document.createElement('div');
+        item.className = 'img-preview';
+        if (p.isImage) {
+            const img = document.createElement('img');
+            img.src = p.dataUrl;
+            img.alt = 'Image ' + (i + 1) + ' to send';
+            item.appendChild(img);
+        } else {
+            const pill = document.createElement('div');
+            pill.style.cssText = 'display:inline-flex;align-items:center;gap:0.4rem;background:rgba(76,175,80,0.1);border:1px solid rgba(76,175,80,0.3);color:var(--green-light);border-radius:6px;padding:0.35rem 0.7rem;font-family:\'Space Mono\',monospace;font-size:0.72rem;max-width:220px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;';
+            pill.textContent = (FILE_ICONS[p.type] || '📎') + ' ' + p.name;
+            item.appendChild(pill);
+        }
+        const x = document.createElement('button');
+        x.className = 'img-preview-remove';
+        x.textContent = '✕';
+        x.title = 'Remove';
+        x.onclick = () => removePendingFile(i);
+        item.appendChild(x);
+        wrap.appendChild(item);
+    });
+    const imgCount = pendingFiles.filter(p => p.isImage).length;
+    if (imgCount > 1) {
+        const c = document.createElement('span');
+        c.className = 'img-preview-count';
+        c.textContent = imgCount + '/' + MAX_IMAGES_PER_MESSAGE + ' images';
+        wrap.appendChild(c);
+    }
+    wrap.classList.toggle('has-img', pendingFiles.length > 0);
+}
+
+function removePendingFile(i) {
+    pendingFiles.splice(i, 1);
+    syncPendingGlobals();
+    renderPendingFiles();
+}
+
+// Clears everything waiting to be sent (name kept: other code calls it).
 function removeImage() {
-    pendingImageBase64      = null;
-    pendingImageType        = null;
-    pendingFileName         = null;
-    pendingFileIsAnalyzable = false;
-    document.getElementById('img-preview-wrap').classList.remove('has-img');
-    const img = document.getElementById('img-preview-img');
-    img.src = ''; img.style.display = '';
-    const pill = document.getElementById('file-name-pill');
-    if (pill) { pill.style.display = 'none'; pill.textContent = ''; }
+    pendingFiles = [];
+    syncPendingGlobals();
+    renderPendingFiles();
+}
+
+// Appends the images to a message bubble: one full width, or a 2-column grid for several.
+function appendImagesToBubble(bubble, imgs) {
+    const holder = imgs.length > 1 ? document.createElement('div') : bubble;
+    if (imgs.length > 1) holder.className = 'msg-img-grid';
+    imgs.forEach(p => {
+        const el = document.createElement('img');
+        el.src = 'data:' + p.type + ';base64,' + p.base64;
+        el.className = 'msg-img';
+        holder.appendChild(el);
+    });
+    if (holder !== bubble) bubble.appendChild(holder);
+}
+
+// Only the newest message with images keeps them when the chat is sent; older ones become a
+// short note. That keeps requests under Vercel's body limit and stops old images counting
+// again toward the per-session upload limit on the server.
+function historyForSend(history) {
+    let lastImgIdx = -1;
+    history.forEach((m, i) => {
+        if (Array.isArray(m.content) && m.content.some(b => b.type === 'image')) lastImgIdx = i;
+    });
+    return history.map((m, i) => {
+        if (i === lastImgIdx || !Array.isArray(m.content)) return m;
+        const n = m.content.filter(b => b.type === 'image').length;
+        if (!n) return m;
+        const text = m.content.filter(b => b.type === 'text').map(b => b.text).join(' ');
+        return { role: m.role, content: ('[' + n + ' image' + (n > 1 ? 's' : '') + ' shared earlier] ' + text).trim() };
+    });
 }
 
 // ── VOICE INPUT (unchanged) ──
@@ -10786,15 +10934,16 @@ async function analyzeFile(userPrompt) {
     const mimeType = pendingImageType;
     const fileData = pendingImageBase64;
     const isImage  = mimeType.startsWith('image/');
+    // Dec 2026: every pending image goes to the analyzer, not just the first.
+    const allImages   = isImage ? pendingFiles.filter(p => p.isImage) : [];
+    const extraImages = allImages.slice(1).map(p => ({ file: p.base64, mimeType: p.type, fileName: p.name }));
+    const fileLabel   = allImages.length > 1 ? allImages.length + ' images' : fileName;
  
     const userDiv = document.createElement('div');
     userDiv.className = 'msg user';
     if (isImage) {
-        const imgEl = document.createElement('img');
-        imgEl.src = 'data:' + mimeType + ';base64,' + fileData;
-        imgEl.className = 'msg-img';
         if (userPrompt) userDiv.textContent = userPrompt;
-        userDiv.appendChild(imgEl);
+        appendImagesToBubble(userDiv, allImages.length ? allImages : [{ type: mimeType, base64: fileData }]);
     } else {
         const icons = { 'application/pdf':'📄', 'text/plain':'📝', 'text/csv':'📊', 'text/markdown':'📝' };
         userDiv.textContent = (icons[mimeType] || '📎') + ' ' + fileName + (userPrompt ? '\n' + userPrompt : '');
@@ -10803,7 +10952,7 @@ async function analyzeFile(userPrompt) {
  
     const progressDiv = document.createElement('div');
     progressDiv.className = 'file-upload-progress';
-    progressDiv.textContent = 'Analyzing ' + fileName + '…';
+    progressDiv.textContent = 'Analyzing ' + fileLabel + '…';
     msgs.appendChild(progressDiv);
     msgs.scrollTop = msgs.scrollHeight;
  
@@ -10818,6 +10967,7 @@ async function analyzeFile(userPrompt) {
             },
             body: JSON.stringify({
                 file: fileData, mimeType, fileName,
+                ...(extraImages.length ? { extraImages } : {}),
                 userPrompt: userPrompt || 'Analyze this file in detail.',
                 sessionId: SESSION_ID,
                 enableWebSearch: needsWebSearch(userPrompt || ''),
@@ -10839,8 +10989,8 @@ async function analyzeFile(userPrompt) {
         pill.textContent = data.agentEmoji + ' ' + data.agentLabel;
         const fnSpan = document.createElement('span');
         fnSpan.className = 'analysis-filename';
-        fnSpan.textContent = data.fileName || fileName;
-        fnSpan.title = data.fileName || fileName;
+        fnSpan.textContent = extraImages.length ? fileLabel : (data.fileName || fileName);
+        fnSpan.title = fnSpan.textContent;
         header.appendChild(pill); header.appendChild(fnSpan);
         card.appendChild(header);
  
@@ -10870,7 +11020,7 @@ async function analyzeFile(userPrompt) {
         }
  
         msgs.appendChild(card);
-        chatHistory.push({ role: 'user', content: userPrompt || '[Analyzed file: ' + fileName + ']' });
+        chatHistory.push({ role: 'user', content: userPrompt || '[Analyzed file: ' + fileLabel + ']' });
         chatHistory.push({ role: 'assistant', content: '[File Analysis — ' + data.agentLabel + ']\n' + data.analysis });
         msgs.scrollTop = msgs.scrollHeight;
         return true;
@@ -11302,7 +11452,8 @@ async function sendMsg() {
 
   // ── ROUTE TO FILE ANALYSIS ──
   const ANALYZE_TRIGGERS = /\b(analyze|analyse|read|extract|review|summarize|check|scan|parse|tell me about|describe|breakdown|break down)\b/i;
-  if (pendingImageBase64 && (pendingFileIsAnalyzable || ANALYZE_TRIGGERS.test(text))) {
+  // Grok, DeepSeek and Llama don't get images on the chat path, so their image messages go to the analyzer too.
+  if (pendingImageBase64 && (pendingFileIsAnalyzable || ANALYZE_TRIGGERS.test(text) || !CHAT_VISION_MODELS.has(selectedModel))) {
       const handled = await analyzeFile(text);
       if (handled) return;
   }
@@ -11312,16 +11463,14 @@ async function sendMsg() {
   userDiv.className = 'msg user';
   let userContent;
  
-  if (pendingImageBase64) {
+  const sendImages = pendingFiles.filter(p => p.isImage);   // Dec 2026: up to 4 per message
+  if (sendImages.length) {
     userContent = [
-      { type: 'image', source: { type: 'base64', media_type: pendingImageType, data: pendingImageBase64 } },
-      { type: 'text', text: text || 'What do you see in this image?' }
+      ...sendImages.map(p => ({ type: 'image', source: { type: 'base64', media_type: p.type, data: p.base64 } })),
+      { type: 'text', text: text || (sendImages.length > 1 ? 'What do you see in these images?' : 'What do you see in this image?') }
     ];
-    const imgEl = document.createElement('img');
-    imgEl.src = 'data:' + pendingImageType + ';base64,' + pendingImageBase64;
-    imgEl.className = 'msg-img';
     if (text) userDiv.textContent = text;
-    userDiv.appendChild(imgEl);
+    appendImagesToBubble(userDiv, sendImages);
     removeImage();
   } else {
     userContent = text;
@@ -11341,7 +11490,7 @@ async function sendMsg() {
   // Nov 2026: questions about Yash or this site belong on the knowledge-base path (/api/chat),
   // even when they contain a search trigger word ("weather", "current", "elections"…).
   const aboutThisSite = /\b(yash|yash's|hooda\w*|this (site|website|page|dashboard|tool|project|app|chatbot)|the site|your (site|website)|on (the|this) site)\b/i.test(text);
-  const useSearch = needsWebSearch(text) && !aboutThisSite && !pendingImageBase64 && !anonymous;
+  const useSearch = needsWebSearch(text) && !aboutThisSite && !sendImages.length && !anonymous;
  
   try {
     if (useSearch) {
@@ -11350,7 +11499,7 @@ async function sendMsg() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json',
     'Authorization': AUTH_TOKEN ? `Bearer ${AUTH_TOKEN}` : '', },
-        body: JSON.stringify({ messages: chatHistory, sessionId: SESSION_ID, model: selectedModel, requestToken: token, requestTimestamp: timestamp, adminPassword: ADMIN_PASSWORD_SESSION || undefined })
+        body: JSON.stringify({ messages: historyForSend(chatHistory), sessionId: SESSION_ID, model: selectedModel, requestToken: token, requestTimestamp: timestamp, adminPassword: ADMIN_PASSWORD_SESSION || undefined })
       });
  
       if (!res.ok) {
@@ -11425,7 +11574,7 @@ async function sendMsg() {
         'Authorization': AUTH_TOKEN && AUTH_TOKEN !== 'admin-session' 
         ? `Bearer ${AUTH_TOKEN}` 
         : '', },
-        body: JSON.stringify({ messages: chatHistory, sessionId: SESSION_ID, model: selectedModel, requestToken: token, requestTimestamp: timestamp, adminPassword: ADMIN_PASSWORD_SESSION || undefined })
+        body: JSON.stringify({ messages: historyForSend(chatHistory), sessionId: SESSION_ID, model: selectedModel, requestToken: token, requestTimestamp: timestamp, adminPassword: ADMIN_PASSWORD_SESSION || undefined })
       });
  
       let data;

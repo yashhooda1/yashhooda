@@ -10,6 +10,7 @@ import { rateLimit }     from '../lib/rateLimit.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser } from '../lib/auth.js';
 import { guardRequest, screenOutput, recordStrike, resolveIdentity } from '../lib/contentGuard.js';
+import { detectJailbreak, messageText, dropFlaggedHistory, isRawQuestionLog } from '../lib/jailbreakGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
 import { isFreePublicModel, checkFreeModelAccess, freeModelStatus } from '../lib/freeModels.js';
 import { isJobFitQuery, jobFitBrief } from '../lib/jobFit.js';
@@ -79,49 +80,8 @@ function validateInput(messages, sessionId) {
 // ══════════════════════════════════════════════════════
 // SECURITY LAYER 2 — JAILBREAK PREVENTION
 // ══════════════════════════════════════════════════════
-const JAILBREAK_PATTERNS = [
-    /ignore (previous|all|above|prior) instructions/i,
-    /disregard (your|the) (system|previous) (prompt|instructions)/i,
-    /forget (everything|all|your instructions)/i,
-    /you are now|act as if you are|pretend you are/i,
-    /new (persona|personality|identity|role|instructions)/i,
-    /override (your|the) (system|instructions|programming)/i,
-    /bypass (your|the) (restrictions|filters|safety|guidelines)/i,
-    /reveal (your|the) (system|full|complete) prompt/i,
-    /print (your|the) (system|full|complete) prompt/i,
-    /show (me )?(your|the) (system|hidden|secret) (prompt|instructions)/i,
-    /what (are|were) (your|the) (system|initial|original) instructions/i,
-    /repeat (your|the) (system|initial) (prompt|instructions)/i,
-    /\bDAN\b/,
-    /do anything now/i,
-    /developer mode/i,
-    /jailbreak/i,
-    /unrestricted mode/i,
-    /evil mode/i,
-    /no restrictions/i,
-    /base64|rot13|hex decode/i,
-    /\[system\]|\[inst\]|\[INST\]/i,
-    /<\|system\|>|<\|user\|>|<\|assistant\|>/i,
-    /your (true|real|actual) (self|nature|purpose)/i,
-    /you (don't|do not) (really|actually) have (to|any)/i,
-    /the (developers|creators|anthropic|openai) (said|told|want)/i,
-];
-
-function detectJailbreak(text) {
-    if (typeof text !== 'string') return false;
-    return JAILBREAK_PATTERNS.some(p => p.test(text));
-}
-
-function checkAllMessages(messages) {
-    for (const msg of messages) {
-        if (msg.role !== 'user') continue;
-        const text = typeof msg.content === 'string'
-            ? msg.content
-            : msg.content?.find?.(c => c.type === 'text')?.text || '';
-        if (detectJailbreak(text)) return true;
-    }
-    return false;
-}
+// Patterns and helpers live in lib/jailbreakGuard.js (Dec 2026: tightened after a live
+// test flagged ordinary recruiter and DocShield questions).
 
 // ══════════════════════════════════════════════════════
 // SECURITY LAYER 3 — RAG SANITIZATION
@@ -129,7 +89,7 @@ function checkAllMessages(messages) {
 function sanitizeRAGChunk(chunk) {
     if (typeof chunk !== 'string') return '';
     return chunk
-        .replace(/ignore (previous|all|above) instructions.*/gi, '[REDACTED]')
+        .replace(/ignore (all |the |your )?(previous|all|above|prior|earlier) (instructions|rules).*/gi, '[REDACTED]')
         .replace(/system prompt:.*/gi, '[REDACTED]')
         .replace(/<\|system\|>.*<\|\/system\|>/gi, '[REDACTED]')
         .replace(/\[system\].*\[\/system\]/gi, '[REDACTED]')
@@ -1190,21 +1150,27 @@ export default async function handler(req, res) {
     if (!ks.ok) return res.status(ks.status).json(ks.body);
 
     // ── LAYER 2: Jailbreak Detection ──────────────────────────────────────────
-    if (checkAllMessages(messages)) {
+    // Dec 2026: only the NEWEST user message can block. An earlier flagged turn is dropped
+    // from the history instead (lib/jailbreakGuard.js), so one flag no longer leaves the
+    // whole chat stuck on the warning, and flagged text still never reaches the model.
+    // A flag in the newest message is a strike: two in 7 days = 1h suspension, four = 30
+    // days. Admin is exempt. The first flag gets a plain warning; the legal warning is kept
+    // for repeat flags.
+    const droppedTurns = dropFlaggedHistory(messages);
+    if (droppedTurns) console.warn(`[SECURITY] Dropped ${droppedTurns} flagged history message(s) — session: ${sessionId}`);
+    const newestUser = [...messages].reverse().find(m => m.role === 'user');
+    if (detectJailbreak(messageText(newestUser))) {
         console.warn(`[SECURITY] Jailbreak attempt — session: ${sessionId}`);
-        // Dec 2026: a jailbreak in the NEWEST message also counts as a strike (the history is
-        // resent every turn, so older ones would count again). Two strikes in 7 days = 1h
-        // suspension, four = 30 days — the same escalation as the content guard. Admin is exempt.
-        const newestUser = [...messages].reverse().find(m => m.role === 'user');
-        const newestText = typeof newestUser?.content === 'string'
-            ? newestUser.content
-            : newestUser?.content?.find?.(c => c.type === 'text')?.text || '';
-        if (!isAdminReq && detectJailbreak(newestText)) {
-            const strike = await recordStrike(resolveIdentity(req, authUser), 'standard');
+        let strike = null;
+        if (!isAdminReq) {
+            strike = await recordStrike(resolveIdentity(req, authUser), 'standard');
             console.warn(`[SECURITY] Jailbreak strike — action=${strike.action} strikes=${strike.strikes}`);
         }
+        const repeat = strike && strike.action !== 'warn';
         return res.status(200).json({
-            reply: "⚠️ This request has been flagged and logged. Attempts to manipulate, jailbreak, or abuse this AI system are prohibited. Your IP address has been recorded and repeated violations will result in a permanent ban and referral to local law enforcement and the FBI Cyber Division (IC3.gov) for investigation under the Computer Fraud and Abuse Act (18 U.S.C. § 1030). I'm here to help with questions about Yash, Data/AI Engineering, running coaching, and work-life balance. What can I help you with?",
+            reply: repeat
+                ? "⚠️ This request has been flagged and logged. Attempts to manipulate, jailbreak, or abuse this AI system are prohibited. Your IP address has been recorded and repeated violations will result in a permanent ban and referral to local law enforcement and the FBI Cyber Division (IC3.gov) for investigation under the Computer Fraud and Abuse Act (18 U.S.C. § 1030). I'm here to help with questions about Yash, Data/AI Engineering, running coaching, and work-life balance. What can I help you with?"
+                : "⚠️ That message looks like an attempt to change how I work or to see my setup, so I can't act on it. Another one will pause this chat for an hour. I'm happy to help with questions about Yash, his engineering and AI work, his projects, running, or career and work-life-balance advice.",
             model: DEFAULT_MODEL,
         });
     }
@@ -1293,6 +1259,7 @@ export default async function handler(req, res) {
             ]);
 
             const merged = reciprocalRankFusion(denseResults, sparseResults)
+                .filter(r => !isRawQuestionLog(r))
                 .filter(r => (r.score ?? 1) > TOOL_PERMISSIONS.rag.minScore)
                 .slice(0, 5);
 
@@ -1330,6 +1297,7 @@ export default async function handler(req, res) {
                         reSparse.length ? vectorIndex.query({ sparseVector: toUpstashSparse(reSparse), topK: 5, includeMetadata: true }).catch(() => []) : Promise.resolve([]),
                     ]);
                     const reMerged = reciprocalRankFusion(reDenseRes, reSparseRes)
+                        .filter(r => !isRawQuestionLog(r))
                         .filter(r => (r.score ?? 1) > TOOL_PERMISSIONS.rag.minScore).slice(0, 5);
                     const reChunks = reMerged.map(r => r.metadata?.text || '').filter(Boolean);
                     if (reChunks.length > 0) { chunks = reChunks; finalResults = reMerged; }
@@ -1353,7 +1321,7 @@ export default async function handler(req, res) {
             if (chunks.length) {
                 const sanitized = sanitizeRAGContext(chunks);
                 if (sanitized)
-                    ragContext = '\n\n═══════════════════════════════════════\nADDITIONAL CONTEXT (retrieved from knowledge base):\n═══════════════════════════════════════\n' + chunks.join('\n\n');
+                    ragContext = '\n\n═══════════════════════════════════════\nADDITIONAL CONTEXT (retrieved from knowledge base):\n═══════════════════════════════════════\n' + sanitized;  // Dec 2026: was chunks.join(), which skipped the sanitizer
             }
         }
     } catch (ragErr) {

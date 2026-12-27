@@ -15,6 +15,7 @@
     "test:newyear": "node --test tests/new-year.test.js",
     "test:christmas": "node --test tests/christmas.test.js",
     "test:holidays": "node --test tests/holiday-rotation.test.js",
+    "test:jailbreak": "node --test tests/jailbreak-guard.test.js",
     "eval:docshield": "node docshield/eval.js --check",
     "docshield": "node docshield/cli.js",
     "ingest": "node --env-file=.env.local scripts/ingest.mjs"

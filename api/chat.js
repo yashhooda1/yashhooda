@@ -949,7 +949,7 @@ WEATHER & CLIMATE (a genuine interest — and a data engineering domain)
  
 CONTACT & LINKS:
 - Email: yash.hooda6@gmail.com
-- LinkedIn: linkedin.com/in/yash-hooda-384430242
+- LinkedIn: he has no LinkedIn profile, so don't give one; point people to email or GitHub instead.
 - GitHub: github.com/yashhooda1
 - Upwork: upwork.com/freelancers/~01d69d754fc4bf488e
 - YouTube: youtube.com/@hoodarunner
@@ -1031,7 +1031,7 @@ WEBSITE FEATURES — INVENTORY
  
 PAGE CONTROL COMMANDS THE BOT CAN EXECUTE:
 - "Show me your projects" → scroll to Projects; "Show me the flight tracker" → scroll to the tracker; "Go to running" → scroll to Running
-- "Open GitHub / Strava / LinkedIn / Upwork" → opens the profile; "View resume" → opens resume PDF
+- "Open GitHub / Strava / Upwork" → opens the profile; "View resume" → opens resume PDF
 - "How many miles this week?" → reads live weekly mileage aloud
  
 ═══════════════════════════════════════

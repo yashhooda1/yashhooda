@@ -94,7 +94,7 @@ const legacyChunks = [
   },
   {
     id: "contact",
-    text: "Contact Yash: Email yash.hooda6@gmail.com, LinkedIn linkedin.com/in/yash-hooda-384430242, GitHub github.com/yashhooda1, Upwork upwork.com/freelancers/~01d69d754fc4bf488e, YouTube youtube.com/@hoodarunner, Linktree linktr.ee/hooda_yash1, Strava strava.com/athletes/89409717.",
+    text: "Contact Yash: Email yash.hooda6@gmail.com, GitHub github.com/yashhooda1, Upwork upwork.com/freelancers/~01d69d754fc4bf488e, YouTube youtube.com/@hoodarunner, Linktree linktr.ee/hooda_yash1, Strava strava.com/athletes/89409717.",
   },
 ];
 
@@ -135,7 +135,7 @@ const currentChunks = [
   { id: "career-engineering-path-2026", text: "Career advice Yash gives for Data and AI Engineering: you do not need a master's to break in — deployed projects, certifications and consistency win. Data path: SQL → Python → one cloud → Spark/Databricks; learn dbt, orchestration (Airflow/Dagster/GitHub Actions), data quality and streaming. AI path: learn the LLM APIs, build a real RAG system with evals, learn agents/MCP, try a small fine-tune and measure it honestly. Ship things that run unattended on real traffic, write post-mortems about what broke, and build in public. Yash is open to Data Engineering and AI Engineering roles — email yash.hooda6@gmail.com." },
   { id: "life-balance-2026", text: "Yash balances engineering work, running 30–40 miles a week, hobby flying, and time with family and friends. His strategies: protect run time like a meeting (morning or evening), treat the weekend long run as non-negotiable, meal prep on Sundays, keep easy days truly easy, sleep 8–9 hours, and stack habits (podcasts on runs, flight-planning as a weather lesson). He also enjoys astronomy, hiking (Lake Monarch near Granby, Colorado), travel, documentaries and Netflix." },
   { id: "certifications-2026", text: "Yash's certifications: Databricks Certified Data Engineer Associate; IBM AI Engineering Professional Certificate; IBM Data Science Professional Certificate; Vanderbilt AI Prompt Engineering; Microsoft Power Platform Fundamentals. His philosophy: real projects that are deployed and maintained beat certificates and coursework." },
-  { id: "contact-2026", text: "Contact Yash Hooda: email yash.hooda6@gmail.com; LinkedIn linkedin.com/in/yash-hooda-384430242; GitHub github.com/yashhooda1; Upwork upwork.com/freelancers/~01d69d754fc4bf488e; YouTube youtube.com/@hoodarunner; Strava strava.com/athletes/89409717; HuggingFace hoodarunner; Ollama hoodarunner. Based in Austin, Texas; open to remote and hybrid roles." },
+  { id: "contact-2026", text: "Contact Yash Hooda: email yash.hooda6@gmail.com; GitHub github.com/yashhooda1; Upwork upwork.com/freelancers/~01d69d754fc4bf488e; YouTube youtube.com/@hoodarunner; Strava strava.com/athletes/89409717; HuggingFace hoodarunner; Ollama hoodarunner. He has no LinkedIn profile. Based in the Houston, Texas area; open to remote and hybrid roles." },
 ];
 
 // Ingest current knowledge; add the legacy chunks only on request.

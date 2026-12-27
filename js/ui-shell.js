@@ -180,7 +180,7 @@
     'metar': 'aviation weather streaming, kafka, spark, delta lake, medallion, airports, preflight brief, go no-go, TAF, NOTAM, route weather',
     'ercot': 'texas power grid, electricity demand, energy',
     'weather': 'current weather, local conditions, forecast, radar',
-    'climate': 'ClimatePulse, warming trends, NOAA, 13 cities, temperature',
+    'climate': 'ClimatePulse, warming trends, NOAA, 31 cities, temperature',
     'carbon': 'CO2, carbon, TCRE, emissions, warming',
     'hurricanes': 'storms, atlantic, ACE, sea surface temperature',
     'sealevel': 'rising seas, coastal risk, ice sheets',

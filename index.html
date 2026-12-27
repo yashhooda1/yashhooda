@@ -11202,10 +11202,12 @@ async function generateImage(prompt, imageBase64, imageMime, sessionId) {
     msgs.scrollTop = msgs.scrollHeight;
 
     try {
+        // Dec 27, 2026: send the sign-in (the endpoint needs an account since PR 161; caps from PR 163 still apply).
         const res = await fetch('/api/imagine', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt, imageBase64: imageBase64 || null, imageMime: imageMime || null, sessionId }),
+            headers: { 'Content-Type': 'application/json',
+                'Authorization': AUTH_TOKEN && AUTH_TOKEN !== 'admin-session' ? `Bearer ${AUTH_TOKEN}` : '' },
+            body: JSON.stringify({ prompt, imageBase64: imageBase64 || null, imageMime: imageMime || null, sessionId, adminPassword: ADMIN_PASSWORD_SESSION || undefined }),
         });
         progressDiv.remove();
         const data = await res.json();
@@ -11253,10 +11255,12 @@ async function generateVideo(prompt, imageBase64, imageMime, sessionId) {
     msgs.scrollTop = msgs.scrollHeight;
 
     try {
+        // Dec 27, 2026: send the sign-in (the endpoint needs an account since PR 161; caps from PR 163 still apply).
         const res = await fetch('/api/runway', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt, imageBase64: imageBase64 || null, imageMime: imageMime || null, sessionId }),
+            headers: { 'Content-Type': 'application/json',
+                'Authorization': AUTH_TOKEN && AUTH_TOKEN !== 'admin-session' ? `Bearer ${AUTH_TOKEN}` : '' },
+            body: JSON.stringify({ prompt, imageBase64: imageBase64 || null, imageMime: imageMime || null, sessionId, adminPassword: ADMIN_PASSWORD_SESSION || undefined }),
         });
         progressDiv.remove();
         const data = await res.json();

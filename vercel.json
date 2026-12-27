@@ -184,7 +184,7 @@
   ],
   "crons": [
     {
-      "path": "/api/agent-learn?secret=hooda-cron-2026",
+      "path": "/api/agent-learn",
       "schedule": "0 6 * * *"
     }
   ]

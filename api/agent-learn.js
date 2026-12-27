@@ -265,10 +265,12 @@ export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'POST')
     return res.status(405).json({ error: 'Method not allowed' });
 
-  // Security: verify cron secret or admin key
+  // Security: Vercel Cron sends `Authorization: Bearer $CRON_SECRET` on its own.
+  // Dec 27, 2026: the ?secret= query param is no longer accepted (it was committed in the
+  // public vercel.json); the secret lives only in the CRON_SECRET env var.
   const authHeader = req.headers['authorization'];
   const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret || (authHeader !== `Bearer ${cronSecret}` && req.query.secret !== cronSecret)) {
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 

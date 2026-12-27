@@ -196,7 +196,7 @@ try {
   // ── JAILBREAK DETECTION ───────────────────────────────────────────────────
   if (detectJailbreak(query)) {
     console.warn(`[PROMPT-LAB] Jailbreak attempt — ip=${traceIp}`);
-    if (!isAdminReq) await banUser(authUser?.sub, traceIp, 'jailbreak:prompt-lab');
+    if (!isAdminReq) await banUser(authUser?.email, traceIp, 'jailbreak:prompt-lab');
     return res.status(403).json({
       error: 'security_block',
       message: 'This request was flagged and your account has been suspended.',

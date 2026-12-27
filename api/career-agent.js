@@ -29,6 +29,7 @@ import { Redis } from '@upstash/redis';
 import { getAuthUser }     from '../lib/auth.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
 import { rateLimit }       from '../lib/rateLimit.js';
+import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 
 const redis = new Redis({
     url:   process.env.UPSTASH_REDIS_REST_URL,
@@ -36,7 +37,8 @@ const redis = new Redis({
 });
 
 const LEADS_KEY = 'career:leads';           // hash: id -> lead object
-const MODEL     = 'claude-haiku-4-5-20251001';
+// Dec 27, 2026: Claude Haiku 5.5 with thinking off (was claude-haiku-4-5, not one of the 9).
+const MODEL     = FAST_MODEL;
 const MAX_TEXT  = 8000;
 const STATUSES  = ['lead', 'applied', 'screen', 'interview', 'offer', 'rejected', 'withdrawn'];
 
@@ -85,6 +87,7 @@ async function extract(action, text, today) {
             },
             body: JSON.stringify({
                 model:      MODEL,
+                ...FAST_MODEL_OPTIONS,
                 max_tokens: 500,
                 system:     `${SYSTEM[action]}\nToday is ${today}.`,
                 messages:   [{ role: 'user', content: `<input>\n${text}\n</input>` }],

@@ -476,7 +476,7 @@
 
       // Get session state from existing globals
       const sessionId   = window.sessionId   || null;
-      const currentModel = window.currentModel || 'claude-opus-4-8';
+      const currentModel = window.currentModel || 'gemma-4-31b'; // Dec 27, 2026: one of the 9 models
       const messages    = window.messages     || null;
 
       // If we can't access the internal state, fall back to original

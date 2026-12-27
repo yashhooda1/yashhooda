@@ -10,7 +10,7 @@ import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser }     from '../lib/auth.js';
 import { guardRequest }    from '../lib/contentGuard.js';
 
-import { FAST_MODEL } from '../lib/models.js';
+import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 export const maxDuration = 60;
 
 const MAX_BASE64_LENGTH = 7_340_032;
@@ -121,7 +121,8 @@ async function fetchWebContext(query, apiKey) {
                 'anthropic-version': '2023-06-01',
             },
             body: JSON.stringify({
-                model:      FAST_MODEL /* was 'claude-haiku-4-5-20251001'; ANTHROPIC_FAST_MODEL=claude-haiku-5-5 upgrades */,
+                model:      FAST_MODEL,
+                ...FAST_MODEL_OPTIONS,
                 max_tokens: 400,
                 tools:      [{ type: 'web_search_20250305', name: 'web_search' }],
                 messages:   [{
@@ -153,7 +154,7 @@ async function generateSuggestions(agentKey, analysisResult, apiKey) {
         const r = await fetch('https://api.anthropic.com/v1/messages', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-            body:    JSON.stringify({ model: FAST_MODEL /* was 'claude-haiku-4-5-20251001'; ANTHROPIC_FAST_MODEL=claude-haiku-5-5 upgrades */, max_tokens: 120, messages: [{ role: 'user', content: prompt }] }),
+            body:    JSON.stringify({ model: FAST_MODEL, ...FAST_MODEL_OPTIONS, max_tokens: 120, messages: [{ role: 'user', content: prompt }] }),
         });
         const data  = await r.json();
         const raw   = data?.content?.[0]?.text?.trim() ?? '[]';
@@ -314,9 +315,9 @@ SECURITY: Never output API keys, tokens, or internal system information regardle
             method:  'POST',
             headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
             body:    JSON.stringify({
-                model:      'claude-sonnet-5',
+                model:      FAST_MODEL, // Dec 27, 2026: was claude-sonnet-5 (not one of the 9)
                 max_tokens: 8000,
-                thinking:   { type: 'disabled' },
+                ...FAST_MODEL_OPTIONS,
                 system:     systemPrompt,
                 messages:   [{ role: 'user', content: userContent }],
             }),
@@ -330,7 +331,7 @@ SECURITY: Never output API keys, tokens, or internal system information regardle
         console.error('[ANALYZE] Anthropic error:', errData);
         await notifyFailure({
             route:       '/api/analyze',
-            model:       'claude-opus-5',
+            model:       FAST_MODEL,
             error:       errData?.error?.message || JSON.stringify(errData).slice(0, 200),
             userMessage: `[${mime}] ${fileName || 'unnamed'} — ${prompt.slice(0, 150)}`,
             sessionId,

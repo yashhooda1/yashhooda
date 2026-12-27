@@ -55,6 +55,19 @@ Nothing was removed in the v2 redesign — it is a layer on top of the existing 
 
 Kill switch for the navigator: `SET killswitch:navigate on` (or env `NAVIGATE_OFF`).
 
+### 🔒 Cut to 9 models (Dec 27, 2026)
+
+To hold down token costs and limit what a breach could spend, HoodaAgents now offers exactly 9 models, for every visitor, signed-in user and admin alike: Claude Opus 5.5, Claude Haiku 5.5, ChatGPT 6.3 Astra, ChatGPT 5.5, Grok 4.7, Gemma 4 31B, Gemma 4 26B, DeepSeek V4.1 Flash and Llama 4 Maverick.
+
+- `lib/models.js` `ALLOWED_MODELS` is the one list. `/api/chat`, `/api/chat-voice` and `/api/chat-search` serve only these; any other model id (an old saved pick, a crafted request, admin included) is answered by the free Gemma 4 31B. The Models tab shows the same 9, and a saved pick of a removed model switches to Gemma 4 31B.
+- Helper endpoints (CRAG grading, analyze, code agent, research/learn agents, running agent, Prompt Lab, analytics insights, dark-web check, career agent, navigator, eval judge) now call Claude Haiku 5.5 with thinking off, except the code agent's Python/SQL/debug paths (Claude Opus 5.5) and its JavaScript path and the image-prompt step (ChatGPT 5.5). `anthropicWithFallback()` refuses any Claude id outside the 9.
+- Fallbacks stay inside the 9: Opus 5.5 → Haiku 5.5, ChatGPT 6.3 Astra → ChatGPT 5.5. Nothing else falls back.
+- No longer read: `ANTHROPIC_FAST_MODEL`, `ANTHROPIC_INSIGHTS_MODEL`, `OPENAI_INSIGHTS_MODEL`, `AGENT_TOOLS_MODEL`, `PROMPT_LAB_MODEL`. `DEFAULT_CHAT_MODEL` / `DEFAULT_SEARCH_MODEL` are honored only if they name one of the 9.
+- Not chat models, so not covered by the cut: TTS (`gpt-4o-mini-tts`, `tts-1`), image generation (`gpt-image-2`), embeddings (`text-embedding-3-small`) and Grok voice tokens.
+- `tests/models-sync.test.js` fails if the Models tab, the chat APIs, a default, a fallback or any hard-coded model id leaves the 9.
+
+The Oct 27 notes below are kept as history; the models they add beyond the 9 are gone.
+
 ### 🧠 Model catalog refresh (Oct 27, 2026)
 
 `lib/models.js` is the new single source of truth. It adds these to every chat registry (`api/chat.js`, `api/chat-voice.js`, `api/chat-search.js`) and to the Models tab in `index.html`:
@@ -239,7 +252,7 @@ Two syntax errors found by `node --check` were fixed on the way: `api/prompt-lab
 |-------|-----------|
 | Frontend | Vanilla HTML/CSS/JS, Leaflet.js, Chart.js |
 | Hosting | Vercel (serverless functions) |
-| AI Models | Claude (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 and earlier), OpenAI GPT, Google Gemini, xAI Grok, DeepSeek — full list in `lib/models.js` |
+| AI Models | 9 models (Dec 27, 2026): Claude Opus 5.5 & Haiku 5.5, ChatGPT 6.3 Astra & 5.5, Grok 4.7, Gemma 4 31B & 26B, DeepSeek V4.1 Flash, Llama 4 Maverick — `ALLOWED_MODELS` in `lib/models.js` |
 | Vector DB | Upstash Vector (RAG) |
 | Cache/Memory | Upstash Redis |
 | Training Data | Strava API |
@@ -265,7 +278,7 @@ Add these to Vercel → Settings → Environment Variables:
 ```
 ANTHROPIC_API_KEY=sk-ant-...
 OPENAI_API_KEY=sk-...
-DEEPSEEK_API_KEY=sk-...        # DeepSeek V4 Pro / V4.1 Flash in the model picker (platform.deepseek.com)
+DEEPSEEK_API_KEY=sk-...        # DeepSeek V4.1 Flash in the model picker (platform.deepseek.com)
 STRAVA_CLIENT_ID=...
 STRAVA_CLIENT_SECRET=...
 STRAVA_REFRESH_TOKEN=...

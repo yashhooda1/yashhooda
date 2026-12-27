@@ -10,6 +10,7 @@ import { checkKillSwitch }   from '../lib/killSwitch.js';
 import { rateLimit }         from '../lib/rateLimit.js';
 import { getAuthUser }       from '../lib/auth.js';
 import { guardRequest, banUser }      from '../lib/contentGuard.js';
+import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 
 export const maxDuration = 60;
 
@@ -243,10 +244,9 @@ try {
         : safeSystem;
 
       const requestBody = {
-        // Dec 27, 2026: Claude Haiku 5.5, one of the 9 HoodaAgents models (was claude-sonnet-4-6).
-        // PROMPT_LAB_MODEL is no longer read. Haiku 5.5 thinks by default, so thinking is off here.
-        model:      'claude-haiku-5-5',
-        thinking:   { type: 'disabled' },
+        // Dec 27, 2026: Claude Haiku 5.5 (one of the 9; was claude-sonnet-4-6). PROMPT_LAB_MODEL is no longer read.
+        model:      FAST_MODEL,
+        ...FAST_MODEL_OPTIONS,
         max_tokens: 1024,
         system:     systemContent,
         messages:   [{ role: 'user', content: built.user }],

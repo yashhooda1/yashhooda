@@ -8,7 +8,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { MODEL_ADDITIONS, FALLBACKS } from '../lib/models.js';
+import { readdirSync } from 'node:fs';
+import { MODEL_ADDITIONS, FALLBACKS, ALLOWED_MODELS, ALLOWED_API_IDS, FAST_MODEL, DEFAULT_MODEL, allowedModelOr } from '../lib/models.js';
 
 const root = new URL('..', import.meta.url);
 const read = (p) => readFileSync(fileURLToPath(new URL(p, root)), 'utf8');
@@ -48,8 +49,43 @@ for (const file of ['api/chat.js', 'api/chat-voice.js', 'api/chat-search.js']) {
 
 test('every fallback points at a model the APIs serve', () => {
     const api = registryKeys('api/chat.js');
-    const ok  = (id) => api.has(id) || /^claude-haiku-4-5-\d{8}$/.test(id); // Haiku 4.5 snapshot id
-    assert.deepEqual(Object.entries(FALLBACKS).filter(([, to]) => !ok(to)), []);
+    assert.deepEqual(Object.entries(FALLBACKS).filter(([, to]) => !api.has(to)), []);
+});
+
+// Dec 27, 2026: HoodaAgents is cut to 9 models for everyone, admin included.
+test('the Models tab offers exactly the 9 allowed models', () => {
+    assert.equal(ALLOWED_MODELS.length, 9);
+    assert.deepEqual([...picker].sort(), [...ALLOWED_MODELS].sort());
+});
+
+test('defaults, the helper model and fallbacks stay inside the 9', () => {
+    assert.ok(ALLOWED_MODELS.includes(DEFAULT_MODEL), `DEFAULT_MODEL ${DEFAULT_MODEL}`);
+    assert.ok(ALLOWED_API_IDS.has(FAST_MODEL), `FAST_MODEL ${FAST_MODEL}`);
+    for (const [from, to] of Object.entries(FALLBACKS)) {
+        assert.ok(ALLOWED_MODELS.includes(from) && ALLOWED_MODELS.includes(to), `${from} → ${to}`);
+    }
+    assert.equal(allowedModelOr('claude-sonnet-4-6'), 'gemma-4-31b');
+    assert.equal(allowedModelOr(undefined), 'gemma-4-31b');
+    assert.equal(allowedModelOr('grok-4.7'), 'grok-4.7');
+});
+
+// Any chat-model id written into the site's code must be one of the 9. Speech,
+// image and embedding models are not chat models and are not covered by the cut.
+test('no code names a chat model outside the 9', () => {
+    const NON_CHAT = /^(gpt-4o-mini-tts|tts-1(-hd)?|gpt-image-\d|text-embedding-|grok-voice)/;
+    const ID = /['"`]((?:claude|gpt|grok|gemini|gemma|deepseek|llama)-[a-z0-9.-]*\d[a-z0-9.-]*)['"`]/g;
+    const files = ['index.html',
+        ...readdirSync(fileURLToPath(new URL('api', root))).filter((f) => f.endsWith('.js') && f !== 'buildlog.js').map((f) => `api/${f}`), // buildlog.js is dated history, not calls
+        ...readdirSync(fileURLToPath(new URL('lib', root))).filter((f) => f.endsWith('.js')).map((f) => `lib/${f}`),
+        'js/chat-enhanced.js', 'evals/run-evals.js'];
+    const allowed = new Set([...ALLOWED_MODELS, ...ALLOWED_API_IDS]);
+    const bad = [];
+    for (const f of files) {
+        for (const [, id] of read(f).matchAll(ID)) {
+            if (!allowed.has(id) && !NON_CHAT.test(id)) bad.push(`${f}: ${id}`);
+        }
+    }
+    assert.deepEqual(bad, []);
 });
 
 // Dec 2026: Gemma 4 is open to visitors with no account (lib/freeModels.js).

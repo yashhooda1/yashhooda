@@ -9779,6 +9779,12 @@ document.addEventListener('DOMContentLoaded', applyAuthGating);
 function onAuthSuccess(user, usage) {
     AUTH_USER  = user;
     applyAuthGating();
+    // Signed in: bring back a saved model pick that was hidden while signed out.
+    const savedModel = localStorage.getItem('hooda_model');
+    if (savedModel && savedModel !== selectedModel && AI_MODELS.some(m => m.key === savedModel)) {
+        selectedModel = savedModel;
+        updateModelLabel();
+    }
     window.dispatchEvent(new Event('hooda-auth-change'));   // #watch key list refreshes on login
     // Update chat header
     const sub = document.querySelector('.chat-header-info span');
@@ -10059,6 +10065,8 @@ function logout() {
     applyAuthGating();
     AUTH_USER  = null;
     localStorage.removeItem('hooda_auth_token');
+    // Signed out: only the free models work, so show Gemma 4 31B again.
+    if (!isFreeModel(selectedModel)) { selectedModel = DEFAULT_CHAT_MODEL; updateModelLabel(); }
     window.dispatchEvent(new Event('hooda-auth-change'));   // #watch key list clears on logout
     showAuthModal('login');
     showAuthMessage('You have been signed out.', 'success');
@@ -10530,9 +10538,16 @@ const AI_MODELS = [
     { key: 'llama-3.3-70b',     name: 'Llama 3.3 70B',      provider: 'Meta',      note: 'Strong open-source model' },
 ];
 
-let selectedModel = localStorage.getItem('hooda_model') || 'gpt-5.5';
+// Dec 2026: the chat opens on the free Gemma 4 31B (no account needed). A saved pick still wins.
+const DEFAULT_CHAT_MODEL = 'gemma-4-31b';
+let selectedModel = localStorage.getItem('hooda_model') || DEFAULT_CHAT_MODEL;
 // Dec 2026: Google retired Gemini 4 Argon into Carbon; carry saved picks over.
 if (selectedModel === 'gemini-4-argon') { selectedModel = 'gemini-4-carbon'; localStorage.setItem('hooda_model', selectedModel); }
+// Signed-out visitors can only use the free models, so a saved paid pick (e.g. from before
+// signing out) shows Gemma instead. The saved pick stays in storage for when they sign back in.
+if (!localStorage.getItem('hooda_auth_token') && !['gemma-4-31b', 'gemma-4-26b'].includes(selectedModel)) {
+    selectedModel = DEFAULT_CHAT_MODEL;
+}
 
 function modelName(key) {
     const m = AI_MODELS.find(x => x.key === key);
@@ -11207,7 +11222,7 @@ async function sendMsg() {
   // Not signed in: only the free Gemma 4 models are open (Dec 2026)
     const anonymous = !AUTH_USER && !ADMIN_PASSWORD_SESSION;
     if (anonymous && !isFreeModel(selectedModel)) {
-        selectedModel = FREE_PUBLIC_MODELS[0];
+        selectedModel = DEFAULT_CHAT_MODEL;
         updateModelLabel();
     }
   const { token, timestamp } = await generateRequestToken();
@@ -11413,6 +11428,9 @@ async function sendMsg() {
               else addBotMsg('Session error — try refreshing the page.');
           } else if (res.status === 402) {
                showUpgradeModal();
+          } else if (data.error === 'service_unavailable' && isFreeModel(selectedModel) && !anonymous) {
+               // Free models paused, but signed-in visitors can still use the others.
+               addBotMsg((data.message || 'The free models are paused right now.') + ' You can pick another model in the Models tab.');
           } else {
                addBotMsg(data.message || ('Error ' + res.status + ' — try again.'));
           }

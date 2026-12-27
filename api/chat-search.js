@@ -5,38 +5,19 @@
 import { getAuthUser }  from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
-import { MODEL_ADDITIONS, fallbackFor, isModelAccessError, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
+import { MODEL_ADDITIONS, isAllowedModel, allowedModelOr, fallbackFor, isModelAccessError, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import { withTimeout, liteRedis, ragContext, memoryContext, saveTurn } from '../lib/liteContext.js';
 
 export const maxDuration = 60; // seconds — requires Vercel Pro (you already have it)
 
 // ── MODEL REGISTRY ── keep in sync with chat.js
 const MODELS = {
-  'claude-opus-5':        { provider: 'anthropic', api: 'claude-opus-5' },
-  'claude-sonnet-4-6':      { provider: 'anthropic', api: 'claude-sonnet-4-6' },
-  'claude-fable-5':         { provider: 'anthropic', api: 'claude-fable-5' },
-  'claude-fable-5-1':       { provider: 'anthropic', api: 'claude-fable-5-1' },
-  'gpt-6-astra':            { provider: 'openai',    api: 'gpt-6-astra' },
-  'gemini-3.8-flash':       { provider: 'google',    api: 'gemini-3.8-flash' },
-  'claude-sonnet-5':        { provider: 'anthropic', api: 'claude-sonnet-5' },
-  'gpt-5.6-sol':            { provider: 'openai',    api: 'gpt-5.6-sol' },
-  'gpt-5.6-terra':          { provider: 'openai',    api: 'gpt-5.6-terra' },
-  'gpt-5.6-luna':           { provider: 'openai',    api: 'gpt-5.6-luna' },
+  // Dec 27, 2026: cut to the 9 models in lib/models.js ALLOWED_MODELS (tests/models-sync.test.js checks this list matches index.html)
   'gpt-5.5':                { provider: 'openai',    api: 'gpt-5.5' },
-  'gpt-5.4':                { provider: 'openai',    api: 'gpt-5.4' },
-  'gpt-5.4-mini':           { provider: 'openai',    api: 'gpt-5.4-mini' },
-  'grok-4.3':               { provider: 'xai',       api: 'grok-4.3' },
-  'grok-4.5':               { provider: 'xai',       api: 'grok-4.5' },
-  'gemini-3.5-flash':   { provider: 'google',    api: 'gemini-3.5-flash' },
-  'gemini-3.1-pro-preview': { provider: 'google',  api: 'gemini-3.1-pro-preview' },
   'llama-4-maverick':       { provider: 'together',  api: 'meta-llama/Llama-4-Maverick-17B-128E-Instruct-Turbo' },
-  'llama-3.3-70b':          { provider: 'together',  api: 'meta-llama/Llama-3.3-70B-Instruct-Turbo' },
-  // Oct 2026 additions (Claude 5.5 family, GPT-6.x, Gemini 4, Grok 4.6/4.7) — see lib/models.js
-  // Nov–Dec 2026: Fable 5.2, Opus 4.8, Haiku 4.5, DeepSeek V4, GPT-6.3 Astra, GPT-6.2 Astra/Sol also arrive here
-  // (tests/models-sync.test.js checks this list matches index.html)
   ...MODEL_ADDITIONS,
 };
-const DEFAULT_MODEL = process.env.DEFAULT_SEARCH_MODEL || 'claude-opus-5';
+const DEFAULT_MODEL = allowedModelOr(process.env.DEFAULT_SEARCH_MODEL); // only one of the 9; else Gemma 4 31B
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -72,7 +53,7 @@ export default async function handler(req, res) {
   }
 }
 
-  const picked = MODELS[model] ? model : DEFAULT_MODEL;
+  const picked = isAllowedModel(model) && MODELS[model] ? model : DEFAULT_MODEL; // Dec 27, 2026: the 9 only, admin included
   const cfg = MODELS[picked];
 
   // ── Build a lean message list (drop heavy image content to save tokens) ──

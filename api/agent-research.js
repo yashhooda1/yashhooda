@@ -8,7 +8,7 @@ import { Redis } from '@upstash/redis';
 import { notifyFailure } from './_notify.js';
 import { gate } from '../lib/gateway.js';
 
-import { FAST_MODEL } from '../lib/models.js';
+import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 export const maxDuration = 90;
 
 const AGENT_LOG_KEY = 'hooda_agent:activity_log';
@@ -23,7 +23,7 @@ const TOOLS = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({
-          model: FAST_MODEL /* was 'claude-haiku-4-5-20251001'; ANTHROPIC_FAST_MODEL=claude-haiku-5-5 upgrades */,
+          model: FAST_MODEL, ...FAST_MODEL_OPTIONS,
           max_tokens: 500,
           tools: [{ type: 'web_search_20250305', name: 'web_search' }],
           messages: [{ role: 'user', content: `Search: "${query}". Return 3-4 sentences of factual findings only.` }],
@@ -118,7 +118,8 @@ Be concise. Max ${maxSteps} tool calls.`;
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model:      'claude-sonnet-4-6',
+        model:      FAST_MODEL, // Dec 27, 2026: was claude-sonnet-4-6 (not one of the 9)
+        ...FAST_MODEL_OPTIONS,
         max_tokens: 512,
         system:     systemPrompt,
         messages,
@@ -167,7 +168,8 @@ Be concise. Max ${maxSteps} tool calls.`;
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
+        model: FAST_MODEL, // Dec 27, 2026: was claude-sonnet-4-6 (not one of the 9)
+        ...FAST_MODEL_OPTIONS,
         max_tokens: 600,
         messages: [{
           role: 'user',

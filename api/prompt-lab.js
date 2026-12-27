@@ -10,6 +10,7 @@ import { checkKillSwitch }   from '../lib/killSwitch.js';
 import { rateLimit }         from '../lib/rateLimit.js';
 import { getAuthUser }       from '../lib/auth.js';
 import { guardRequest, banUser }      from '../lib/contentGuard.js';
+import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 
 export const maxDuration = 60;
 
@@ -243,14 +244,17 @@ try {
         : safeSystem;
 
       const requestBody = {
-        model:      process.env.PROMPT_LAB_MODEL || 'claude-sonnet-4-6', // Oct 2026: set PROMPT_LAB_MODEL=claude-sonnet-5-5 to upgrade the Lab (4.6 kept as the proven default: Sonnet 5+ thinks by default and would need the thinking/max_tokens shape adjusted)
+        // Dec 27, 2026: Claude Haiku 5.5 (one of the 9; was claude-sonnet-4-6). PROMPT_LAB_MODEL is no longer read.
+        model:      FAST_MODEL,
+        ...FAST_MODEL_OPTIONS,
         max_tokens: 1024,
         system:     systemContent,
         messages:   [{ role: 'user', content: built.user }],
       };
 
       if (built.thinking) {
-        requestBody.thinking   = { type: 'enabled', budget_tokens: 3000 };
+        // Haiku 5.5 rejects budget_tokens; adaptive thinking with a readable summary instead.
+        requestBody.thinking   = { type: 'adaptive', display: 'summarized' };
         requestBody.max_tokens = 5000;
       }
 

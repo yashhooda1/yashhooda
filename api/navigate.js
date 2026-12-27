@@ -16,7 +16,7 @@ import { gate }      from '../lib/gateway.js';
 import { rateLimit } from '../lib/rateLimit.js';
 import { PROFILE }   from '../lib/profile.js';
 
-import { FAST_MODEL } from '../lib/models.js';
+import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 export const maxDuration = 20;
 
 const redis = new Redis({
@@ -24,7 +24,7 @@ const redis = new Redis({
     token: process.env.UPSTASH_REDIS_REST_TOKEN,
 });
 
-const MODEL = FAST_MODEL /* was 'claude-haiku-4-5-20251001'; ANTHROPIC_FAST_MODEL=claude-haiku-5-5 upgrades */;
+const MODEL = FAST_MODEL; // Claude Haiku 5.5
 
 export default async function handler(req, res) {
     const g = await gate(req, res, { endpoint: 'navigate', methods: ['POST'], auth: 'user' });
@@ -71,7 +71,7 @@ Rules: pick the single best section id for the visitor's request, or null if not
         const r = await fetch('https://api.anthropic.com/v1/messages', {
             method:  'POST',
             headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-            body:    JSON.stringify({ model: MODEL, max_tokens: 220, temperature: 0, system, messages: [{ role: 'user', content: q }] }),
+            body:    JSON.stringify({ model: MODEL, ...FAST_MODEL_OPTIONS, max_tokens: 220, system, /* no temperature: Haiku 5.5 rejects non-default sampling */ messages: [{ role: 'user', content: q }] }),
         });
         const data = await r.json();
         if (!r.ok) throw new Error(data?.error?.message || `anthropic ${r.status}`);

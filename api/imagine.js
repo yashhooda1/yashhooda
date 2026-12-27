@@ -27,8 +27,11 @@ export default async function handler(req, res) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
         body: JSON.stringify({
-          model: 'gpt-4o',
-          max_tokens: 300,
+          // Dec 27, 2026: gpt-5.5 (one of the 9; was gpt-4o). GPT-5.x takes
+          // max_completion_tokens, and reasoning shares that budget.
+          model: 'gpt-5.5',
+          max_completion_tokens: 1000,
+          reasoning_effort: 'low',
           messages: [{
             role: 'user',
             content: [

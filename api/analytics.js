@@ -371,8 +371,8 @@ Rules: do not predict race times, set goal times or mention an upcoming race. Do
     //     thinking and return zero text blocks → "Claude insights empty".
     //   • Any non-OK / empty result now walks a chain of models instead of one
     //     access-error-only retry, ending on the proven Haiku 4.5 snapshot.
-    const INSIGHTS_MODEL = process.env.ANTHROPIC_INSIGHTS_MODEL || 'claude-sonnet-5-5';
-    const CHAIN = [...new Set([INSIGHTS_MODEL, 'claude-sonnet-5', 'claude-sonnet-4-6', FAST_MODEL, 'claude-haiku-4-5-20251001'])];
+    // Dec 27, 2026: only Claude Haiku 5.5 (one of the 9). ANTHROPIC_INSIGHTS_MODEL is no longer read.
+    const CHAIN = [FAST_MODEL];
 
     const callInsights = (model, { withThinkingOff } = {}) => {
       const thinks = THINKS_BY_DEFAULT_RE.test(model);
@@ -436,7 +436,7 @@ Rules: do not predict race times, set goal times or mention an upcoming race. Do
     // Last resort: OpenAI (the key was already read above but never used). Keeps the
     // coach alive if every Claude model is unavailable or the Anthropic key is missing.
     if (!insightsOk && openaikey) {
-      const OPENAI_CHAIN = [process.env.OPENAI_INSIGHTS_MODEL || 'gpt-5.5', 'gpt-5.4-mini'];
+      const OPENAI_CHAIN = ['gpt-5.5']; // Dec 27, 2026: one of the 9; OPENAI_INSIGHTS_MODEL is no longer read
       for (const model of OPENAI_CHAIN) {
         try {
           const r = await fetch('https://api.openai.com/v1/responses', {

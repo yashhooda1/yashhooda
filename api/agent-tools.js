@@ -10,10 +10,12 @@ import { gate }         from '../lib/gateway.js';
 import { rateLimit }    from '../lib/rateLimit.js';
 import { notifyFailure } from './_notify.js';
 import { listTools, callTool } from '../lib/tools/registry.js';
+import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 
 export const maxDuration = 60;
 
-const MODEL     = process.env.AGENT_TOOLS_MODEL || 'claude-sonnet-4-6';
+// Dec 27, 2026: Claude Haiku 5.5 with thinking off (was claude-sonnet-4-6; AGENT_TOOLS_MODEL is no longer read).
+const MODEL     = FAST_MODEL;
 const MAX_STEPS = 6;
 
 const SYSTEM = `You are the running & training agent on yashhooda.ai, speaking about Yash Hooda (a Software Engineer who runs as a hobby — never describe him as a competitive runner).
@@ -58,7 +60,7 @@ export default async function handler(req, res) {
       const r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: MODEL, max_tokens: 1200, system: SYSTEM, tools: anthropicTools, messages }),
+        body: JSON.stringify({ model: MODEL, ...FAST_MODEL_OPTIONS, max_tokens: 1200, system: SYSTEM, tools: anthropicTools, messages }),
       });
       const data = await r.json();
       if (!r.ok) throw new Error(data?.error?.message || `anthropic_${r.status}`);

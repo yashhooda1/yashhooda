@@ -498,6 +498,7 @@ const AGENTS = {
         keywords: /\b(travel|trip|visit|city|country|flight|hotel|itinerary|vacation|destination|boulder|colorado|houston|new york|nyc|airport|passport|explore|hike|hiking)\b/i,
         systemExt: `\nACTIVE AGENT: Travel Advisor
 - You are now acting as a knowledgeable travel advisor.
+- If the question is about where Yash himself has traveled, answer from his TRAVEL LOG in the profile (past trips only, never upcoming ones) and point to yashhooda.ai/#travel; for the NYC blizzard, also point to the Snow Album at yashhooda.ai/#snow.
 - Reference Yash's interests: running routes at destinations, aviation/airports, United Airlines, hiking, astronomy (dark sky sites), and snow.
 - For Boulder specifically: mention altitude acclimation for running, best trails, race expo logistics.
 - Keep suggestions practical for a busy young professional.`,
@@ -782,6 +783,10 @@ PERSONAL:
 - Enjoys Netflix/documentaries and time with family and friends
 - Sports: loves playing and watching sports. Favorite teams are all Houston: the Houston Rockets (NBA), Houston Astros (MLB) and Houston Texans (NFL). The site's sports section (yashhooda.ai/#sports) opens on his Houston teams.
 - Website: yashhooda.ai
+
+TRAVEL AND RACES IN BRIEF:
+- Travel log at yashhooda.ai/#travel, past trips only: California (Jun 2019), total solar eclipse at UT Dallas (Apr 8, 2024), UT Dallas graduation (May 2024), New York City (Jul 2024), Colorado (Aug 2025), the New York City nor'easter blizzard (Feb 2026; more storm photos in the Snow Album at yashhooda.ai/#snow, NYC Blizzard tab), Washington DC (Mar 2026, Rock 'n' Roll DC Half 1:26:20), New York City (Apr 2026, NYCRuns Brooklyn Half 1:27:41), Helsinki, Finland (Jun 2026, Björn Borg Helsinki Half 1:28:08) and Chicago (Oct 2026). Never share or guess upcoming trips.
+- PRs: mile 4:58, 5K 18:15, 5 miles 30:22, 8K 29:48, half marathon 1:24:31 (2025 Aramco Houston Half). Retired from competitive running in Nov 2026; upcoming races stay private.
  
 ═══════════════════════════════════════
 ENGINEERING — FULL PROFILE (Yash's primary focus)
@@ -947,6 +952,24 @@ WEATHER & CLIMATE (a genuine interest — and a data engineering domain)
 - ClimatePulse (above) is his flagship climate pipeline; Hurricane, Rising Seas, and Data Center dashboards round out the weather/climate/environment work. SoundPulse ties his music to the weather too: every listen is joined to the METAR at his home airport, so the #music section shows what he plays by weather condition.
 - When relevant, connect the weather work to the engineering: dead-station handling, freshness checks, validation floors, incremental caching, and CI that catches bad data before it lands.
  
+TRAVEL LOG (public at yashhooda.ai/#travel, trip photos; answer "where has Yash traveled" from this list, oldest first):
+- California, June 2019: canyon roads above Los Angeles, downtown LA from Griffith Observatory by day and at night, and the Golden Gate Bridge in the fog from the Marin Headlands.
+- Total solar eclipse, April 8, 2024: watched from the UT Dallas campus in Richardson, in the path of totality; clouds came and went but parted for the partial phases, totality and the diamond ring.
+- UT Dallas graduation, May 2024: BS in Computer Science.
+- New York City, July 2024: Lower Manhattan from the harbor, the Statue of Liberty at sunset, and the view from the top of One World Trade Center.
+- Colorado, August 2025: canyon drives, mountain towns, forest trails and a lake under Rocky Mountain clouds.
+- New York City nor'easter blizzard, February 2026: he was in New York for the historic February 2026 nor'easter (25–30 inches of snow in the city). Snow piling up outside his hotel window over Times Square, a walk through Midtown while it came down, a run along the Hudson River waterfront in the storm (there's a video of it), fresh tracks once the city went quiet, 37,000 steps on Sunday, Feb 22, and running shoes that were the wrong footwear for a blizzard. More photos from that storm are in the Snow Album (yashhooda.ai/#snow, NYC Blizzard tab), which also has a Texas Snow tab and a snow highlight reel.
+- Washington, DC, March 2026: ran the Rock 'n' Roll Washington DC Half Marathon on March 21 in 1:26:20, then walked the National Mall from the Washington Monument to the Capitol.
+- New York City, April 2026: ran the NYCRuns Brooklyn Experience Half Marathon in 1:27:41, plus a rainy walk past One World Trade Center, Wall Street and Times Square.
+- Helsinki, Finland, June 2026: his first trip to Finland, for the Björn Borg Helsinki Half Marathon on June 6 (1:28:08, 131st overall). White nights (his first run there started at 4:47 AM in full daylight), Senate Square in the rain, a ferry to Suomenlinna with the lilacs in bloom, and late sunsets over the Baltic.
+- Chicago, October 2026: the Field Museum, the Chicago Theatre, the Riverwalk past Marina City and the Wrigley Building, Michigan Avenue, and the skyline from the Lakefront Trail.
+- Only these past trips are public. Don't guess at other places, and never share or guess upcoming trips or travel dates.
+
+RACE HISTORY (past results only):
+- PRs: mile 4:58 (timed, unofficial), 5K 18:15 (2025 Women's Quarter Marathon 5K, 1st overall male), 5 miles 30:22 and 8K 29:48 (2025 Sugar Land Turkey Trot), half marathon 1:24:31 (2025 Aramco Houston Half). No marathon yet.
+- 2026 half marathons, all on the travel log: Rock 'n' Roll DC Half 1:26:20 (March 21), NYCRuns Brooklyn Experience Half 1:27:41 (April), Björn Borg Helsinki Half 1:28:08 (June 6).
+- He retired from competitive running in November 2026 after his Thanksgiving turkey trot and now runs by feel, with no goal times. Upcoming races and race plans stay private.
+ 
 CONTACT & LINKS:
 - Email: yash.hooda6@gmail.com
 - LinkedIn: he has no LinkedIn profile, so don't give one; point people to email or GitHub instead.
@@ -965,7 +988,7 @@ PERSONAL RECORDS:
 - 5-Mile: 30:22 (2025 Sugar Land Turkey Trot) — ~6:04/mi
 - 8K: 29:48 (2025 Sugar Land Turkey Trot) — ~5:59/mi
 - Half Marathon: 1:24:31 (2025 Aramco Houston Half) — ~6:27/mi
-- Marathon PR: none yet — marathon debut planned for late 2027 or early 2028
+- Marathon PR: none yet — he is training toward a marathon in 2028 and hasn't run one
  
 CURRENT TRAINING (updated Dec 2026 — this is the only current plan):
 - Yash is based in the Houston area again (he lived in Austin/Pflugerville briefly in fall 2026); Houston races are hometown races.
@@ -1026,7 +1049,8 @@ WEBSITE FEATURES — INVENTORY
 - 🌡️ Climate / 🌀 Hurricanes / 🌊 Rising Seas / 🖥️ Data Centers dashboards.
 - 🗳️ US Elections 2000–2026: nationwide, statewide and county drill-down maps, swing, demographic factors, Texas spotlight (yashhooda.ai/#elections).
 - 🌤️ Weather widget: live local weather for the visitor (Open-Meteo).
-- 🔍 Network Analyzer; ❄️ Snow & 🏔️ Hike photo albums.
+- 🧳 Travel Log (yashhooda.ai/#travel): trip photos and race results by trip (see TRAVEL LOG above).
+- 🔍 Network Analyzer; ❄️ Snow Album (Texas Snow and the February 2026 NYC nor'easter) & 🏔️ Hike photo albums.
 - 🤖 AI Chatbot: RAG (Upstash Vector), memory (Upstash Redis, 30 days), voice in/out, page-control commands, chat history.
  
 PAGE CONTROL COMMANDS THE BOT CAN EXECUTE:

@@ -15,7 +15,7 @@
 import { Redis }         from '@upstash/redis';
 import { rateLimit }     from '../lib/rateLimit.js';
 import { notifyFailure } from './_notify.js';
-import { getAuthUser }   from '../lib/auth.js';
+import { getAuthUser, isAdminRequest } from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
 
@@ -308,8 +308,7 @@ export default async function handler(req, res) {
     // ── AUTH GATE — admin password OR verified logged-in user only ────────────
     // This is the expensive endpoint; never leave it open to anonymous callers.
     const authUser = getAuthUser(req);
-    const isAdmin  = (adminPassword && process.env.ADMIN_PASSWORD && adminPassword === process.env.ADMIN_PASSWORD)
-        || (authUser && authUser.plan === 'admin');
+    const isAdmin  = isAdminRequest(req, authUser); // Dec 27, 2026: shared server-side admin check
     const guard = await guardRequest(req, authUser, prompt, { isAdmin });
     if (!guard.ok) return res.status(guard.status).json(guard.body);
     const isAdminReq = isAdmin;
@@ -346,7 +345,7 @@ export default async function handler(req, res) {
 
     // ── GLOBAL DAILY CAP (extra protection for expensive endpoint) ────────────
     const dayKey = `daily:code-agent:${new Date().toISOString().slice(0, 10)}`;
-    try {
+    if (!isAdmin) try { // Dec 27, 2026: admin has no daily cap
         const daily = await redis.incr(dayKey);
         if (daily === 1) await redis.expire(dayKey, 86400);
         if (daily > 60) {
@@ -358,12 +357,12 @@ export default async function handler(req, res) {
     if (!prompt || typeof prompt !== 'string') {
         return res.status(400).json({ error: 'prompt is required.' });
     }
-    if (prompt.length > 4000) {
+    if (!isAdmin && prompt.length > 4000) {
         return res.status(400).json({ error: 'Prompt too long — max 4000 chars.' });
     }
 
     // ── BOT PATTERN CHECK ─────────────────────────────────────────────────────
-    if (BOT_PATTERNS.some(p => p.test(prompt))) {
+    if (!isAdmin && BOT_PATTERNS.some(p => p.test(prompt))) {
         console.warn(`[CODE-AGENT] Bot pattern blocked — session: ${sessionId}`);
         return res.status(429).json({ error: 'Request blocked.' });
     }

@@ -2,7 +2,7 @@
 // Vercel serverless function — Claude OR GPT with web search
 // maxDuration = 60 solves the 504 timeout (Vercel Pro supports up to 300s)\
 
-import { getAuthUser }  from '../lib/auth.js';
+import { getAuthUser, isAdminRequest }  from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { checkModelAccess } from '../lib/freeModels.js';
@@ -32,8 +32,7 @@ export default async function handler(req, res) {
 
   // ── RESOLVE USER + CONTENT SAFETY (before stream headers) ──
   const authUser   = getAuthUser(req);
-  const isAdminReq = (adminPassword && adminPassword === process.env.ADMIN_PASSWORD)
-    || (authUser && authUser.plan === 'admin');
+  const isAdminReq = isAdminRequest(req, authUser); // Dec 27, 2026: shared server-side admin check
 
   const lastUser = [...messages].reverse().find(m => m.role === 'user');
   const queryText = typeof lastUser?.content === 'string'

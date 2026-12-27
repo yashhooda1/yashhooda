@@ -2,7 +2,7 @@
 import { notifyFailure } from './_notify.js';
 import { withTimeout, liteRedis, ragContext, memoryContext, saveTurn } from '../lib/liteContext.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
-import { getAuthUser }  from '../lib/auth.js';
+import { getAuthUser, isAdminRequest }  from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkModelAccess } from '../lib/freeModels.js';
 import { MODEL_ADDITIONS, isAllowedModel, allowedModelOr, THINKS_BY_DEFAULT_RE, fallbackFor, isModelAccessError, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
@@ -36,8 +36,7 @@ export default async function handler(req, res) {
   // ── RESOLVE USER + ADMIN ──────────────────────────────────────────────────
   const authUser   = getAuthUser(req);
   const userEmail  = authUser?.email || null;
-  const isAdminReq = (adminPassword && adminPassword === process.env.ADMIN_PASSWORD)
-    || (authUser && authUser.plan === 'admin');
+  const isAdminReq = isAdminRequest(req, authUser); // Dec 27, 2026: shared server-side admin check
   if (!isAdminReq && authUser?.plan !== 'premium') {
     return res.status(403).json({ error: 'premium_required', message: 'Voice chat is available on the Pro plan.' });
   }

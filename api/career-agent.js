@@ -26,7 +26,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import { timingSafeEqual, randomUUID } from 'crypto';
 import { Redis } from '@upstash/redis';
-import { getAuthUser }     from '../lib/auth.js';
+import { getAuthUser, isAdminUser } from '../lib/auth.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
 import { rateLimit }       from '../lib/rateLimit.js';
 import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
@@ -56,7 +56,7 @@ function tokenOk(req) {
 }
 
 function adminJwtOk(req) {
-    try { return getAuthUser(req)?.plan === 'admin'; } catch { return false; }
+    try { return isAdminUser(getAuthUser(req)); } catch { return false; }
 }
 
 // ── LLM extraction ────────────────────────────────────────────────────────────

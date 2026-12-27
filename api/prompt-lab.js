@@ -8,7 +8,7 @@
 import { PROMPT_STRATEGIES } from '../lib/promptTemplates.js';
 import { checkKillSwitch }   from '../lib/killSwitch.js';
 import { rateLimit }         from '../lib/rateLimit.js';
-import { getAuthUser }       from '../lib/auth.js';
+import { getAuthUser, isAdminRequest } from '../lib/auth.js';
 import { guardRequest, banUser }      from '../lib/contentGuard.js';
 import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 
@@ -155,8 +155,7 @@ try {
   // ── KILL SWITCH (admin bypasses) ─────────────────────────────────────────
   // ── KILL SWITCH (admin bypasses — password OR JWT admin) ─────────────────
   const authUser = getAuthUser(req);
-  const isAdminReq = (adminPassword && adminPassword === process.env.ADMIN_PASSWORD)
-    || (authUser && authUser.plan === 'admin');
+  const isAdminReq = isAdminRequest(req, authUser); // Dec 27, 2026: shared server-side admin check
 
   // ── AUTH CHECK (moved up — reject before spending anything) ───────────────
   if (!isAdminReq) {
@@ -185,7 +184,8 @@ try {
   if (!rlAllowed) return;
 
   // ── INPUT VALIDATION ──────────────────────────────────────────────────────
-  if (!query || typeof query !== 'string' || query.length < 2 || query.length > 2000) {
+  // Dec 27, 2026: admin has no upper length cap
+  if (!query || typeof query !== 'string' || query.length < 2 || (!isAdminReq && query.length > 2000)) {
     return res.status(400).json({ error: 'query must be 2–2000 characters' });
   }
 
@@ -194,7 +194,7 @@ try {
   if (!guard.ok) return res.status(guard.status).json(guard.body);
 
   // ── JAILBREAK DETECTION ───────────────────────────────────────────────────
-  if (detectJailbreak(query)) {
+  if (!isAdminReq && detectJailbreak(query)) {
     console.warn(`[PROMPT-LAB] Jailbreak attempt — ip=${traceIp}`);
     if (!isAdminReq) await banUser(authUser?.email, traceIp, 'jailbreak:prompt-lab');
     return res.status(403).json({

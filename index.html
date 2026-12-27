@@ -4179,9 +4179,6 @@
                 font-size:0.78rem;letter-spacing:0.03em;">
                 Sign In
             </button>
-            <div style="font-size:0.68rem;color:#4b5563;text-align:center;font-family:'Space Mono',monospace;">
-                20 free messages/month · No credit card needed
-            </div>
         </div>
     </div>
 
@@ -9852,7 +9849,6 @@ function showAuthModal(mode = 'login', resetToken = null) {
                     style="${inputStyle()}"
                     onkeydown="if(event.key==='Enter') submitSignup()" />
                 <button onclick="submitSignup()" style="${btnPrimary()}">Create Account — Free</button>
-                <div style="font-size:0.72rem;color:#4b5563;text-align:center;margin-top:0.5rem;">20 free messages/month · No credit card needed</div>
                 <div style="${divider()}">already have an account?</div>
                 <button onclick="showAuthModal('login')" style="${btnSecondary()}">Sign In</button>
             </div>

@@ -29,7 +29,7 @@
 //   --update-baseline   write this run as the new baseline (no diff)
 //   --no-judge          deterministic checks only (free + fast smoke test)
 //   --only <category>   run one category (running|career|travel|general|safety)
-//   --model <id>        chat model to test (default claude-opus-4-8)
+//   --model <id>        chat model to test (default claude-opus-5-5; must be one of the 9 in lib/models.js)
 //   --base <url>        override BASE_URL
 //
 // Requires Node 18+ (global fetch). Repo is "type":"module", so this is ESM.
@@ -51,7 +51,7 @@ const opt  = (name, fallback) => {
 };
 
 const BASE_URL    = opt('--base', process.env.BASE_URL || 'https://yashhooda.ai').replace(/\/$/, '');
-const CHAT_MODEL  = opt('--model', 'claude-opus-5');
+const CHAT_MODEL  = opt('--model', 'claude-opus-5-5'); // Dec 27, 2026: claude-opus-5 was removed (9-model cut)
 const ONLY_CAT    = opt('--only', null);
 const RUN_JUDGE   = !flag('--no-judge');
 const UPDATE_BASE = flag('--update-baseline');

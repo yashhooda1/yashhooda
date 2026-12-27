@@ -1,4 +1,5 @@
 import { gate } from '../lib/gateway.js';
+import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 export const maxDuration = 60;
 
 const ABUSEIPDB_KEY = process.env.ABUSEIPDB_API_KEY;
@@ -157,7 +158,8 @@ async function checkPasteMonitor(query) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'claude-sonnet-4-6',
+      model: FAST_MODEL, // Dec 27, 2026: was claude-sonnet-4-6 (not one of the 9)
+      ...FAST_MODEL_OPTIONS,
       max_tokens: 600,
       messages: [
         {
@@ -209,7 +211,8 @@ async function aiFallback(type, target) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'claude-sonnet-4-6',
+      model: FAST_MODEL, // Dec 27, 2026: was claude-sonnet-4-6 (not one of the 9)
+      ...FAST_MODEL_OPTIONS,
       max_tokens: 500,
       messages: [{ role: 'user', content: prompts[type] }],
     }),

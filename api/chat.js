@@ -13,7 +13,7 @@ import { guardRequest } from '../lib/contentGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
 import { isFreePublicModel, checkFreeModelAccess, freeModelStatus } from '../lib/freeModels.js';
 import { isJobFitQuery, jobFitBrief } from '../lib/jobFit.js';
-import { MODEL_ADDITIONS, FAST_MODEL, THINKS_BY_DEFAULT_RE, isModelAccessError as modelAccessError, fallbackFor, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
+import { MODEL_ADDITIONS, FAST_MODEL, FAST_MODEL_OPTIONS, allowedModelOr, THINKS_BY_DEFAULT_RE, isModelAccessError as modelAccessError, fallbackFor, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import crypto            from 'crypto';
 
 export const maxDuration = 60;
@@ -366,7 +366,8 @@ async function quickClaudeCall(prompt, apiKey) {
         method:  'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
         body:    JSON.stringify({
-            model:    FAST_MODEL, // was 'claude-haiku-4-5-20251001' — set ANTHROPIC_FAST_MODEL=claude-haiku-5-5 to upgrade
+            model:    FAST_MODEL, // Claude Haiku 5.5, thinking off (lib/models.js)
+            ...FAST_MODEL_OPTIONS,
             max_tokens: 64,
             messages: [{ role: 'user', content: prompt }],
         }),
@@ -402,7 +403,8 @@ async function webSearchFallback(query, apiKey) {
             method:  'POST',
             headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
             body:    JSON.stringify({
-                model:    FAST_MODEL, // was 'claude-haiku-4-5-20251001' — set ANTHROPIC_FAST_MODEL=claude-haiku-5-5 to upgrade
+                model:    FAST_MODEL, // Claude Haiku 5.5, thinking off (lib/models.js)
+                ...FAST_MODEL_OPTIONS,
                 max_tokens: 512,
                 tools:    [{ type: 'web_search_20250305', name: 'web_search' }],
                 messages: [{ role: 'user', content: `Search for: ${query.slice(0, 300)}. Return a brief 2-3 sentence factual summary only.` }],
@@ -640,7 +642,7 @@ async function generateSuggestions(query, reply, agentKey, apiKey) {
         const r = await fetch('https://api.anthropic.com/v1/messages', {
             method:  'POST',
             headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-            body:    JSON.stringify({ model: FAST_MODEL /* was claude-haiku-4-5-20251001 */, max_tokens: 128, messages: [{ role: 'user', content: prompt }] }),
+            body:    JSON.stringify({ model: FAST_MODEL, ...FAST_MODEL_OPTIONS, max_tokens: 128, messages: [{ role: 'user', content: prompt }] }),
         });
         const data  = await r.json();
         const raw   = data?.content?.[0]?.text?.trim() ?? '[]';
@@ -655,31 +657,12 @@ async function generateSuggestions(query, reply, agentKey, apiKey) {
 // MODEL REGISTRY
 // ══════════════════════════════════════════════════════
 const MODELS = {
-    'claude-opus-5':      { provider: 'anthropic', api: 'claude-opus-5' },
-    'claude-sonnet-4-6':  { provider: 'anthropic', api: 'claude-sonnet-4-6' },
-    'claude-sonnet-5':    { provider: 'anthropic', api: 'claude-sonnet-5' },
-    'claude-fable-5':     { provider: 'anthropic', api: 'claude-fable-5' },
-	'claude-fable-5-1':   { provider: 'anthropic', api: 'claude-fable-5-1' },
-    'gpt-6-astra':        { provider: 'openai',    api: 'gpt-6-astra' },
-    'gemini-3.8-flash':   { provider: 'google',    api: 'gemini-3.8-flash' },
-    'gpt-5.6-sol':        { provider: 'openai',    api: 'gpt-5.6-sol' },
-    'gpt-5.6-terra':      { provider: 'openai',    api: 'gpt-5.6-terra' },
-    'gpt-5.6-luna':       { provider: 'openai',    api: 'gpt-5.6-luna' },
+    // Dec 27, 2026: cut to the 9 models in lib/models.js ALLOWED_MODELS (tests/models-sync.test.js checks this list matches index.html)
     'gpt-5.5':            { provider: 'openai',    api: 'gpt-5.5' },
-    'gpt-5.4':            { provider: 'openai',    api: 'gpt-5.4' },
-    'gpt-5.4-mini':       { provider: 'openai',    api: 'gpt-5.4-mini' },
-    'grok-4.3':           { provider: 'xai',       api: 'grok-4.3' },
-    'grok-4.5':           { provider: 'xai',       api: 'grok-4.5' },
-    'gemini-3.5-flash':   { provider: 'google',    api: 'gemini-3.5-flash' },
-    'gemini-3.1-pro-preview': { provider: 'google',  api: 'gemini-3.1-pro-preview' },
     'llama-4-maverick':   { provider: 'together',  api: 'meta-llama/Llama-4-Maverick-17B-128E-Instruct-Turbo' },
-    'llama-3.3-70b':      { provider: 'together',  api: 'meta-llama/Llama-3.3-70B-Instruct-Turbo' },
-    // Oct 2026 additions (Claude 5.5 family, GPT-6.x, Gemini 4, Grok 4.6/4.7) — see lib/models.js
-    // Nov 2026: claude-fable-5-2, claude-opus-4-8, claude-haiku-4-5 also arrive through MODEL_ADDITIONS
-    // Dec 2026: gpt-6.3-astra, gpt-6.2-astra, gpt-6.2-sol also arrive through MODEL_ADDITIONS (tests/models-sync.test.js checks this list matches index.html)
     ...MODEL_ADDITIONS,
 };
-const DEFAULT_MODEL = process.env.DEFAULT_CHAT_MODEL || 'gpt-5.5';
+const DEFAULT_MODEL = allowedModelOr(process.env.DEFAULT_CHAT_MODEL); // only one of the 9; else Gemma 4 31B
 
 // ══════════════════════════════════════════════════════
 // MESSAGE FORMAT CONVERTERS
@@ -808,7 +791,7 @@ AVIATION & WEATHER:
 4. 🌊 Rising Seas & 🖥️ Data Centers — coastal-risk / sea-level dashboard and an AI-data-center energy & water footprint dashboard, both with honest, sourced framing.
  
 ENGINEERING:
-5. 🧠 HoodaAgents — Agentic AI Platform - Full-stack AI application — Node.js, Vercel, Upstash. Not a portfolio site; an AI application that happens to have my resume in it. Hybrid RAG chatbot (dense + sparse retrieval, RRF fusion, CRAG grading, cross-encoder reranking) over vector search in Upstash, FAISS, and Chroma. Multi-model gateway routes across Claude, GPT, Grok, Gemini, and Llama. Agentic ReAct loops, QLoRA fine-tuning tracked in MLflow, and an eval harness on the retrieval layer. Backed by a 7-layer security gateway that held through a sustained real-world attack campaign.
+5. 🧠 HoodaAgents — Agentic AI Platform - Full-stack AI application — Node.js, Vercel, Upstash. Not a portfolio site; an AI application that happens to have my resume in it. Hybrid RAG chatbot (dense + sparse retrieval, RRF fusion, CRAG grading, cross-encoder reranking) over vector search in Upstash, FAISS, and Chroma. Multi-model gateway routes across Claude, GPT, Grok, Gemma, DeepSeek, and Llama. Agentic ReAct loops, QLoRA fine-tuning tracked in MLflow, and an eval harness on the retrieval layer. Backed by a 7-layer security gateway that held through a sustained real-world attack campaign.
 6. Garmin MCP Server (mcp-garmin) — MCP server letting Claude read Garmin activities and push structured workouts/plans to a watch. GitHub: yashhooda1/mcp-garmin
 7. PySpark Coding Assistant — End-to-end fine-tuning pipeline for a PySpark coding assistant, built on a free Colab T4. Public code corpora turned out to be unusable — filtering 122k rows yielded 58 examples, mostly Spark 1.x RDD-era API — so the training set is synthetic, distilled from 15 hand-written production seeds and expanded to 191 validated examples. Every example passes AST parse, required-symbol, and deprecated-API checks before entering the corpus. Trained in 11 minutes at 6.3 GB peak VRAM: validation loss 0.757, perplexity 1.69, mean token accuracy 0.833. On held-out prompts it scored 1 of 3 — it learned idiomatic form but not operator semantics, confusing left_anti with left_semi. Published with that result documented rather than omitted, because the binding constraint is corpus size, not architecture. Adapter and dataset are both on HuggingFace Hub.Mistral-7B QLoRA fine-tune for production PySpark (honest results, failure cases published). huggingface.co/hoodarunner/pyspark-coding-assistant-lora
 8. Offline ReAct Agent — a from-scratch ReAct agent against a local Ollama model, zero cloud dependency. A fully offline ReAct agent running on a local small language model — no API key, no network calls, no framework. The reasoning loop is hand-written rather than pulled from LangChain, so every step of thought → action → observation is inspectable. Six sandboxed tools, a stdlib-only SSE server, and a test suite that runs green without a model loaded, which means CI validates the agent's control flow independently of model output. ollama.com/hoodarunner/offline-agent
@@ -1072,7 +1055,10 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: 'Forbidden.' });
     }
 
-    const { messages, sessionId, model, requestToken, requestTimestamp, adminPassword } = req.body;
+    const { messages, sessionId, model: requestedModel, requestToken, requestTimestamp, adminPassword } = req.body;
+    // Dec 27, 2026: only the 9 models in lib/models.js, for everyone including admin.
+    // Any other id (an old saved pick, a crafted request) is served by the free Gemma 4 31B.
+    const model = allowedModelOr(requestedModel);
 
     // Verified admin (e.g. the CI eval harness) bypasses the IP/session rate limits
     // and auto-ban — MUST be computed before rateLimit() runs.
@@ -1405,7 +1391,7 @@ export default async function handler(req, res) {
             });
             let response = await callXai(cfg.api);
             let data = await response.json();
-            const xaiFallback = fallbackFor(cfg.api); // Oct 2026: grok-4.7/4.6 → grok-4.5 when not accessible
+            const xaiFallback = fallbackFor(cfg.api); // none since the Dec 27, 2026 cut to 9 models
             if (!response.ok && xaiFallback && modelAccessError(response.status, data)) {
                 console.warn(`[xAI] ${cfg.api} not accessible — falling back to ${xaiFallback}`);
                 response = await callXai(xaiFallback);
@@ -1456,7 +1442,7 @@ export default async function handler(req, res) {
                 console.warn('[Gemma] both free models busy (429)');
                 return res.status(429).json({ error: 'free_model_busy', message: 'The free Gemma models are busy right now. Please try again in a minute.' });
             }
-            const geminiFallback = fallbackFor(cfg.api); // gemini-4-carbon → 3.8-flash etc. when not accessible
+            const geminiFallback = fallbackFor(cfg.api); // none since the Dec 27, 2026 cut to 9 models (Gemma never falls back)
             if (!response.ok && geminiFallback && modelAccessError(response.status, data)) {
                 console.warn(`[Gemini] ${cfg.api} not accessible — falling back to ${geminiFallback}`);
                 response = await callGemini(geminiFallback);
@@ -1487,7 +1473,7 @@ export default async function handler(req, res) {
             });
             let response = await callDeepSeek(cfg.api);
             let data = await response.json().catch(() => ({}));
-            const dsFallback = fallbackFor(cfg.api); // deepseek-v4-pro → deepseek-flash when not accessible
+            const dsFallback = fallbackFor(cfg.api); // none since the Dec 27, 2026 cut to 9 models
             if (!response.ok && dsFallback && modelAccessError(response.status, data)) {
                 console.warn(`[DeepSeek] ${cfg.api} not accessible — falling back to ${dsFallback}`);
                 response = await callDeepSeek(dsFallback);

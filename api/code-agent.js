@@ -19,7 +19,7 @@ import { getAuthUser }   from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
 
-import { FAST_MODEL } from '../lib/models.js';
+import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 export const maxDuration = 90;
 
 const redis = new Redis({
@@ -79,17 +79,19 @@ const DISALLOWED_TASK_PATTERNS = [
 ];
 
 // ── DYNAMIC MODEL SELECTOR ───────────────────────────────────────────────────
+// Dec 27, 2026: only models from the 9 in lib/models.js — gpt-4o → gpt-5.5,
+// claude-opus-5 → claude-opus-5-5, claude-sonnet-4-6 → Claude Haiku 5.5.
 function selectModel(language, taskType) {
     if (['javascript', 'typescript', 'jsx', 'tsx', 'node'].includes(language?.toLowerCase())) {
-        return { provider: 'openai', model: 'gpt-4o', maxTokens: 4096 };
+        return { provider: 'openai', model: 'gpt-5.5', maxTokens: 4096 };
     }
     if (taskType === 'debug') {
-        return { provider: 'anthropic', model: 'claude-opus-5', maxTokens: 12000, effort: 'low' };
+        return { provider: 'anthropic', model: 'claude-opus-5-5', maxTokens: 12000, effort: 'low' };
     }
     if (['python', 'sql', 'pyspark', 'bash', 'r'].includes(language?.toLowerCase())) {
-        return { provider: 'anthropic', model: 'claude-opus-5', maxTokens: 8000, effort: 'low' };
+        return { provider: 'anthropic', model: 'claude-opus-5-5', maxTokens: 8000, effort: 'low' };
     }
-    return { provider: 'anthropic', model: 'claude-sonnet-4-6', maxTokens: 4096 };
+    return { provider: 'anthropic', model: FAST_MODEL, maxTokens: 4096 };
 }
 
 // ── PROMISE TIMEOUT WRAPPER ──────────────────────────────────────────────────
@@ -112,7 +114,10 @@ async function callModel(cfg, messages) {
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${process.env.OPENAI_API_KEY}` },
             body:    JSON.stringify({
                 model:      cfg.model,
-                max_tokens: cfg.maxTokens,
+                // GPT-5.x reasoning models take max_completion_tokens (not max_tokens), and
+                // reasoning shares that budget, so keep reasoning low (Dec 27, 2026: was gpt-4o).
+                max_completion_tokens: cfg.maxTokens,
+                reasoning_effort:      'low',
                 messages:   messages.map(m => ({ role: m.role, content: m.content })),
             }),
         });
@@ -138,6 +143,8 @@ async function callModel(cfg, messages) {
     // Nov 2026: `effort` is not a top-level Messages API field — it sat here and every Opus 5
     // request (python / sql / debug paths) came back 400 invalid_request_error. It belongs in output_config.
     if (THINKS_BY_DEFAULT) payload.output_config = { effort: cfg.effort ?? 'low' };
+    // Claude Haiku 5.5 helper calls: thinking off, so small budgets (32-128 tokens) still return text.
+    if (cfg.model === FAST_MODEL) Object.assign(payload, FAST_MODEL_OPTIONS);
 
     const res = await fetch('https://api.anthropic.com/v1/messages', {
         method:  'POST',
@@ -164,7 +171,7 @@ async function callModel(cfg, messages) {
 
 // ── TOOL 1: LANGUAGE DETECTOR ─────────────────────────────────────────────────
 async function detectLanguage(prompt, code) {
-    const cfg     = { provider: 'anthropic', model: FAST_MODEL /* was 'claude-haiku-4-5-20251001'; ANTHROPIC_FAST_MODEL=claude-haiku-5-5 upgrades */, maxTokens: 64 };
+    const cfg     = { provider: 'anthropic', model: FAST_MODEL, maxTokens: 64 };
     const content = code
         ? `Detect the programming language of this code snippet. Reply with ONLY the language name in lowercase (e.g. python, javascript, sql, typescript, bash). Code:\n\`\`\`\n${code.slice(0, 500)}\n\`\`\``
         : `What programming language is this task about? Reply with ONLY the language name in lowercase. Task: "${prompt.slice(0, 200)}"`;
@@ -176,7 +183,7 @@ async function detectLanguage(prompt, code) {
 
 // ── TOOL 2: TASK CLASSIFIER ───────────────────────────────────────────────────
 async function classifyTask(prompt) {
-    const cfg = { provider: 'anthropic', model: FAST_MODEL /* was 'claude-haiku-4-5-20251001'; ANTHROPIC_FAST_MODEL=claude-haiku-5-5 upgrades */, maxTokens: 32 };
+    const cfg = { provider: 'anthropic', model: FAST_MODEL, maxTokens: 32 };
     try {
         const result = await callModel(cfg, [{
             role:    'user',
@@ -239,7 +246,7 @@ async function reviewCode(code, language, originalPrompt, cfg) {
 
 // ── TOOL 6: CODE EXPLAINER ───────────────────────────────────────────────────
 async function explainCode(code, language, taskType) {
-    const cfg = { provider: 'anthropic', model: 'claude-sonnet-4-6', maxTokens: 1024 };
+    const cfg = { provider: 'anthropic', model: FAST_MODEL, maxTokens: 1024 }; // Dec 27, 2026: was claude-sonnet-4-6
     try {
         return await callModel(cfg, [{
             role:    'user',
@@ -250,7 +257,7 @@ async function explainCode(code, language, taskType) {
 
 // ── TOOL 7: SUGGESTION GENERATOR ─────────────────────────────────────────────
 async function generateCodingSuggestions(prompt, language, taskType) {
-    const cfg = { provider: 'anthropic', model: FAST_MODEL /* was 'claude-haiku-4-5-20251001'; ANTHROPIC_FAST_MODEL=claude-haiku-5-5 upgrades */, maxTokens: 128 };
+    const cfg = { provider: 'anthropic', model: FAST_MODEL, maxTokens: 128 };
     try {
         const result = await callModel(cfg, [{
             role:    'user',

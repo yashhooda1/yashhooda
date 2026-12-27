@@ -8,6 +8,7 @@
 
 import { Redis } from '@upstash/redis';
 import { gate } from '../lib/gateway.js';
+import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 
 export const maxDuration = 20;
 
@@ -171,7 +172,8 @@ export default async function handler(req, res) {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model:      'claude-haiku-4-5-20251001', // fast + cheap for evals
+        model:      FAST_MODEL, // Claude Haiku 5.5 — Dec 27, 2026: was claude-haiku-4-5 (not one of the 9)
+        ...FAST_MODEL_OPTIONS,
         max_tokens: 128,
         messages:   [{ role: 'user', content: buildJudgePrompt(query, reply, context) }],
       }),

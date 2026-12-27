@@ -4157,6 +4157,7 @@
         <button class="chat-tab active" onclick="showChatView(this)">💬 Chat</button>
         <button class="chat-tab" onclick="switchPromptsTab(this)">💡 Prompts</button>
         <button class="chat-tab" onclick="switchModelsTab(this)">🧠 Models</button>
+        <button class="chat-tab" id="account-tab" onclick="switchAccountTab(this)">👤 Account</button>
         <button class="chat-tab" onclick="vmSwitchTab(this)">🎙️ Voice</button>
         <button class="chat-tab" onclick="switchHistoryTab(this)">🕓 History</button>
         <button class="chat-tab" onclick="switchAnalyticsTab(this)">📊 Analytics</button>
@@ -4210,6 +4211,31 @@
     <!-- Models Panel -->
     <div class="chat-history-panel" id="models-panel">
         <div class="history-list" id="models-list"></div>
+    </div>
+
+    <!-- Account Panel (signed-out visitors only; Gemma 4 needs no account) -->
+    <div class="chat-history-panel" id="account-panel">
+        <div class="history-list" style="gap:0.5rem;">
+            <div style="font-size:0.82rem;color:var(--text-muted);line-height:1.5;margin-bottom:0.25rem;">
+                Gemma 4 is free with no account. Create a free account to use every other model.
+            </div>
+            <button onclick="showAuthModal('signup')" style="
+                background:#4caf50;color:#000;border:none;border-radius:8px;
+                padding:0.75rem;cursor:pointer;font-family:'Space Mono',monospace;
+                font-size:0.8rem;font-weight:700;letter-spacing:0.03em;">
+                🚀 Create Free Account
+            </button>
+            <button onclick="showAuthModal('login')" style="
+                background:transparent;color:#4caf50;
+                border:1px solid rgba(76,175,80,0.4);border-radius:8px;
+                padding:0.65rem;cursor:pointer;font-family:'Space Mono',monospace;
+                font-size:0.78rem;letter-spacing:0.03em;">
+                Sign In
+            </button>
+            <div style="font-size:0.68rem;color:#4b5563;text-align:center;font-family:'Space Mono',monospace;">
+                20 free messages/month · No credit card needed
+            </div>
+        </div>
     </div>
 
     <!-- Voice Conversation Panel -->
@@ -9723,6 +9749,14 @@ function applyAuthGating() {
         if (PREMIUM_TAB_HANDLERS.some(fn => oc.includes(fn)))    tab.style.display = isPremium ? '' : 'none';
         else if (LOGIN_TAB_HANDLERS.some(fn => oc.includes(fn))) tab.style.display = loggedIn  ? '' : 'none';
     });
+    // Account tab (Create account / Sign in) is only for signed-out visitors.
+    const accountTab = document.getElementById('account-tab');
+    if (accountTab) accountTab.style.display = loggedIn ? 'none' : '';
+    const accountPanel = document.getElementById('account-panel');
+    if (loggedIn && accountPanel?.classList.contains('active')) {
+        hideAllPanels();
+        document.querySelector('.chat-tab').classList.add('active');
+    }
 }
 document.addEventListener('DOMContentLoaded', applyAuthGating);
  
@@ -9792,8 +9826,10 @@ function onAuthSuccess(user, usage) {
 
     // If auth wall is showing, replace it with normal chat
     const msgs = document.getElementById('chat-messages');
-    if (msgs && msgs.querySelector('button[onclick*="showAuthModal"]')) {
-        msgs.innerHTML = `<div class="msg bot">Hey! 👋 I'm Yash's AI assistant. ${
+    const welcome = msgs && msgs.querySelector('#auth-welcome');
+    if (welcome) {
+        // Swap just the signed-out welcome note, so any chat so far stays on screen.
+        welcome.outerHTML = `<div class="msg bot">Hey! 👋 I'm Yash's AI assistant. ${
             user.plan === 'admin' ? '🔓 Admin access granted — unlimited messages.' :
             `You have ${usage?.remaining ?? 20} free messages this month.`
         } What's on your mind?</div>`;
@@ -9823,11 +9859,18 @@ function showAuthModal(mode = 'login', resetToken = null) {
  
     modal.innerHTML = `
         <div style="
+            position:relative;
             background:#12181f;
             border:1px solid rgba(76,175,80,0.4);
             border-radius:16px;padding:2rem;
             max-width:400px;width:100%;
             font-family:'DM Sans',sans-serif;">
+
+            <!-- Close (also Esc or a click outside the box) -->
+            <button onclick="closeAuthModal()" aria-label="Close" title="Close" style="
+                position:absolute;top:0.75rem;right:0.75rem;
+                background:none;border:none;color:#9ca3af;cursor:pointer;
+                font-size:1.1rem;line-height:1;padding:0.35rem 0.5rem;border-radius:6px;">✕</button>
  
             <!-- Logo -->
             <div style="text-align:center;margin-bottom:1.5rem;">
@@ -9898,6 +9941,8 @@ function showAuthModal(mode = 'login', resetToken = null) {
     `;
  
     document.body.appendChild(modal);
+    // Clicking the dark background (not the box) closes it.
+    modal.addEventListener('mousedown', e => { if (e.target === modal) closeAuthModal(); });
  
     // Focus first input
     setTimeout(() => {
@@ -9906,6 +9951,13 @@ function showAuthModal(mode = 'login', resetToken = null) {
     }, 100);
 }
  
+function closeAuthModal() {
+    document.getElementById('auth-modal')?.remove();
+}
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.getElementById('auth-modal')) closeAuthModal();
+});
+
 // ── STYLE HELPERS ─────────────────────────────────────────────────────────────
 function inputStyle() {
     return `width:100%;box-sizing:border-box;background:#1e293b;border:1px solid rgba(255,255,255,0.1);
@@ -10103,30 +10155,12 @@ async function resendVerification() {
  
 // ── SHOW AUTH REQUIRED (chat widget asks to log in) ───────────────────────────
 function showAuthRequired() {
-    // Replace first bot message with login prompt
+    // Welcome note for signed-out visitors. Create account / Sign in live in the Account tab.
     const msgs = document.getElementById('chat-messages');
     if (!msgs) return;
     msgs.innerHTML = `
-        <div class="msg bot">
-            👋 Welcome to Yash's AI assistant! Ask anything now with Gemma 4, free with no account, or create a free account to use every model.
-        </div>
-        <div style="padding:0.75rem;display:flex;flex-direction:column;gap:0.5rem;">
-            <button onclick="showAuthModal('signup')" style="
-                background:#4caf50;color:#000;border:none;border-radius:8px;
-                padding:0.75rem;cursor:pointer;font-family:'Space Mono',monospace;
-                font-size:0.8rem;font-weight:700;letter-spacing:0.03em;">
-                🚀 Create Free Account
-            </button>
-            <button onclick="showAuthModal('login')" style="
-                background:transparent;color:#4caf50;
-                border:1px solid rgba(76,175,80,0.4);border-radius:8px;
-                padding:0.65rem;cursor:pointer;font-family:'Space Mono',monospace;
-                font-size:0.78rem;letter-spacing:0.03em;">
-                Sign In
-            </button>
-            <div style="font-size:0.68rem;color:#4b5563;text-align:center;font-family:'Space Mono',monospace;">
-                20 free messages/month · No credit card needed
-            </div>
+        <div class="msg bot" id="auth-welcome">
+            👋 Welcome to Yash's AI assistant! Ask anything now with Gemma 4, free with no account. To use every model, create a free account in the 👤 Account tab.
         </div>`;
 }
  
@@ -10187,6 +10221,12 @@ function hideAllPanels() {
     document.getElementById('analytics-panel').classList.remove('active');
     document.getElementById('agent-panel').classList.remove('active');
     document.getElementById('lab-panel').classList.remove('active');
+    // Models, Voice and Account panels close too (Models used to stay open after tapping Chat).
+    document.getElementById('models-panel').classList.remove('active');
+    document.getElementById('account-panel').classList.remove('active');
+    const voicePanel = document.getElementById('voice-panel');
+    if (voicePanel.classList.contains('active') && typeof VM !== 'undefined' && VM.active && typeof vmStop === 'function') vmStop();
+    voicePanel.classList.remove('active');
     document.getElementById('quick-btns').style.display = 'none';
     document.querySelectorAll('.chat-tab').forEach(t => t.classList.remove('active'));
 }
@@ -10195,6 +10235,14 @@ function hideAllPanels() {
 function showChatView(btn) {
     hideAllPanels();
     btn.classList.add('active');
+}
+
+// ── Account tab (signed-out visitors: Create account / Sign in) ──
+function switchAccountTab(btn) {
+    hideAllPanels();
+    btn.classList.add('active');
+    document.getElementById('chat-messages').classList.add('hidden');
+    document.getElementById('account-panel').classList.add('active');
 }
 
 // ── Prompts tab ──
@@ -10447,7 +10495,7 @@ async function saveCurrentChat() {
                 btn.classList.remove('saved');
                 btn.disabled = false;
                 // Auto-navigate to History so user sees their saved chat
-                const historyTabBtn = document.querySelector('.chat-tab:nth-child(3)');
+                const historyTabBtn = document.querySelector('.chat-tab[onclick*="switchHistoryTab"]');
                 switchHistoryTab(historyTabBtn);
             }, 800);
         } else {

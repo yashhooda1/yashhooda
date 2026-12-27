@@ -1395,6 +1395,11 @@
         .aviation-refresh:hover { background: rgba(59,130,246,0.15); border-color: #93c5fd; }
         .aviation-loading { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 3rem; color: var(--text-muted); font-size: 0.85rem; }
         .aviation-loading::before { content: ''; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(147,197,253,0.3); border-top-color: #93c5fd; animation: spin 0.8s linear infinite; }
+        .atc-links { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.75rem 0 0.5rem; }
+        .atc-link { display: inline-flex; flex-direction: column; background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.25); color: #93c5fd; padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none; transition: all 0.2s; }
+        .atc-link:hover { background: rgba(59,130,246,0.15); border-color: #93c5fd; }
+        .atc-link b { font-family: 'Space Mono', monospace; font-size: 0.85rem; letter-spacing: 0.03em; }
+        .atc-link span { font-size: 0.72rem; color: var(--text-muted); }
         .flight-popup { font-family: 'Space Mono', monospace; font-size: 0.75rem; line-height: 1.6; }
         .flight-popup strong { color: #3b82f6; }
         .flight-airline-logo { width: 24px; height: 24px; object-fit: contain; border-radius: 3px; background: rgba(var(--fg-rgb),0.1); padding: 2px; }
@@ -5378,6 +5383,15 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
         <div id="flight-cards-container">
             <div class="aviation-loading">Loading live flights...</div>
         </div>
+
+        <h3 id="listen-atc" style="margin-top:2rem;">🎧 Listen to Houston ATC</h3>
+        <p>Live air traffic control audio for my local airports, on LiveATC's own pages. Each link opens in a new tab, and the audio plays there, not on this site.</p>
+        <div class="atc-links">
+            <a class="atc-link" href="https://www.liveatc.net/search/?icao=IAH" target="_blank" rel="noopener noreferrer"><b>KIAH</b><span>Houston Intercontinental</span></a>
+            <a class="atc-link" href="https://www.liveatc.net/search/?icao=KSGR" target="_blank" rel="noopener noreferrer"><b>KSGR</b><span>Sugar Land Regional</span></a>
+            <a class="atc-link" href="https://www.liveatc.net/search/?icao=khou" target="_blank" rel="noopener noreferrer"><b>KHOU</b><span>Houston Hobby</span></a>
+        </div>
+        <p class="journey-note">ATC audio courtesy of <a href="https://www.liveatc.net" target="_blank" rel="noopener noreferrer">LiveATC.net</a>. Feeds are run by volunteers and can be offline.</p>
     </section>
 
     <!-- ═══ INFINITE FLIGHT — current/last flight, logbook + replay (api/infinite-flight.js, js/if-replay.js) ═══ -->

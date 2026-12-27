@@ -49,7 +49,7 @@ function extractText(data) {
 // ── AGENT ROUTING ─────────────────────────────────────────────────────────────
 const AGENT_PATTERNS = {
     running: /\b(run|running|pace|mileage|marathon|5k|strava|training|workout|race|heart rate|cadence|elevation|splits|interval|tempo|garmin|polar|coros|VO2|lactate|stride)\b/i,
-    career:  /\b(resume|cv|cover letter|job|career|skills|experience|education|certification|linkedin|portfolio|interview|salary|engineer|developer|data|analyst|manager|internship)\b/i,
+    career:  /\b(resume|cv|cover letter|job|career|skills|experience|education|certification|portfolio|interview|salary|engineer|developer|data|analyst|manager|internship)\b/i,
     travel:  /\b(travel|itinerary|trip|hotel|flight|destination|visa|passport|city|country|map|route|hike|trail|airport|booking|airbnb)\b/i,
     data:    /\b(csv|dataset|data|chart|graph|table|spreadsheet|column|row|metric|analytics|dashboard|pipeline|sql|dataframe|plot|visualization|trend|forecast)\b/i,
 };

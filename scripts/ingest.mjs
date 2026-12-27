@@ -82,7 +82,7 @@ const legacyChunks = [
   },
   {
     id: "career-engineering-path",
-    text: "Engineering career advice (Yash's foundation): You do not need a master's to break into AI/Data Engineering — certifications + deployed projects + consistency win. Data path: SQL → Python → one cloud → Spark/Databricks; learn dbt, Airflow, Kafka, Delta Lake. AI path: Python → ML basics → deep learning → LLMs + RAG + prompt engineering → agents → deployment (FastAPI). Build in public (GitHub + LinkedIn), get one real project deployed, and freelance (Upwork, Alignerr) to build a track record.",
+    text: "Engineering career advice (Yash's foundation): You do not need a master's to break into AI/Data Engineering — certifications + deployed projects + consistency win. Data path: SQL → Python → one cloud → Spark/Databricks; learn dbt, Airflow, Kafka, Delta Lake. AI path: Python → ML basics → deep learning → LLMs + RAG + prompt engineering → agents → deployment (FastAPI). Build in public on GitHub, get one real project deployed, and freelance (Upwork, Alignerr) to build a track record.",
   },
   {
     id: "weather-climate",

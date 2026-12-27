@@ -243,8 +243,8 @@ function buildRecommendations(strava, github, weather, timeCtx) {
         category: 'career',
         emoji:    '🔥',
         title:    `Strong week — ${github.weekCommits} commits so far`,
-        body:     `Great engineering velocity this week. Consider writing a LinkedIn post about what you shipped.`,
-        action:   'Post an update on LinkedIn',
+        body:     `Great engineering velocity this week. Consider adding a build log entry about what you shipped.`,
+        action:   'Add a build log entry',
         color:    '#4caf50',
       });
     }
@@ -275,8 +275,8 @@ function buildRecommendations(strava, github, weather, timeCtx) {
       category: 'career',
       emoji:    '🚀',
       title:    'End of week — deploy and share',
-      body:     'Friday is a great time to push your latest changes to yashhooda.ai and share what you built this week on LinkedIn.',
-      action:   'Deploy + post on LinkedIn',
+      body:     'Friday is a great time to push your latest changes to yashhooda.ai and add what you built this week to the build log.',
+      action:   'Deploy + update the build log',
       color:    '#86efac',
     });
   }

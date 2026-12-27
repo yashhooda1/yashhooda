@@ -207,7 +207,7 @@
     'network': 'network analyzer, IP, connection info',
     'sports': 'live sports scores, favorite teams, houston rockets, astros, texans',
     'buildlog': 'build log, changelog, what is new, shipped recently',
-    'contact': 'email, linkedin, hire me, get in touch',
+    'contact': 'email, hire me, get in touch',
   };
   function navGroups() {
     const map = {};

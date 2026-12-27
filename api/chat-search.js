@@ -6,7 +6,7 @@ import { getAuthUser }  from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { checkModelAccess } from '../lib/freeModels.js';
-import { MODEL_ADDITIONS, isAllowedModel, allowedModelOr, fallbackFor, isModelAccessError, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
+import { MODEL_ADDITIONS, isAllowedModel, isProOnlyModel, PRO_ONLY_ERROR, allowedModelOr, fallbackFor, isModelAccessError, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import { withTimeout, liteRedis, ragContext, memoryContext, saveTurn } from '../lib/liteContext.js';
 
 export const maxDuration = 60; // seconds — requires Vercel Pro (you already have it)
@@ -44,6 +44,12 @@ export default async function handler(req, res) {
 
   const guard = await guardRequest(req, authUser, queryText, { isAdmin: isAdminReq });
   if (!guard.ok) return res.status(guard.status).json(guard.body);
+
+  // Dec 27, 2026: Opus 5.5 and ChatGPT 6.3 Astra are Pro/admin only (before the usage counter).
+  const requestedModel = isAllowedModel(model) && MODELS[model] ? model : DEFAULT_MODEL;
+  if (isProOnlyModel(requestedModel) && !isAdminReq && authUser?.plan !== 'premium') {
+    return res.status(403).json(PRO_ONLY_ERROR);
+  }
 
   if (!isAdminReq) {
   const usage = await checkUsageLimit(authUser?.email || null);

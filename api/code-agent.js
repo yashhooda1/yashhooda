@@ -323,6 +323,11 @@ export default async function handler(req, res) {
         if (authUser.verified === false) {
             return res.status(403).json({ error: 'email_unverified', message: 'Please verify your email to use the code agent.' });
         }
+        // Dec 27, 2026: the code agent runs Claude Opus 5.5 for Python, SQL and debugging,
+        // so it's Pro/admin only, like the premium chat models.
+        if (authUser.plan !== 'premium') {
+            return res.status(403).json({ error: 'premium_required', message: 'The code agent is available on the Pro plan.' });
+        }
         // Banned email check for logged-in users
         try {
             const emailBanned = await redis.sismember('banned:emails', String(authUser.email || '').toLowerCase().trim());

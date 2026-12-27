@@ -14,7 +14,7 @@ import { detectJailbreak, messageText, dropFlaggedHistory, isRawQuestionLog } fr
 import { checkKillSwitch } from '../lib/killSwitch.js';
 import { isFreePublicModel, checkFreeModelAccess, freeModelStatus } from '../lib/freeModels.js';
 import { isJobFitQuery, jobFitBrief } from '../lib/jobFit.js';
-import { MODEL_ADDITIONS, FAST_MODEL, FAST_MODEL_OPTIONS, allowedModelOr, THINKS_BY_DEFAULT_RE, isModelAccessError as modelAccessError, fallbackFor, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
+import { MODEL_ADDITIONS, isProOnlyModel, PRO_ONLY_ERROR, FAST_MODEL, FAST_MODEL_OPTIONS, allowedModelOr, THINKS_BY_DEFAULT_RE, isModelAccessError as modelAccessError, fallbackFor, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import crypto            from 'crypto';
 
 export const maxDuration = 60;
@@ -1112,6 +1112,15 @@ export default async function handler(req, res) {
     if (authUser && authUser.verified === false && !adminPassword) {
         return res.status(403).json({ error: 'email_unverified', message: 'Please verify your email before chatting.' });
     }    
+
+    // Dec 27, 2026: Opus 5.5 and ChatGPT 6.3 Astra are Pro/admin only. Checked before the usage
+    // counter so a free account isn't charged a message for the refusal.
+    const proCheckModel = MODELS[model] ? model : DEFAULT_MODEL;
+    const proOrAdmin = (adminPassword && process.env.ADMIN_PASSWORD && adminPassword === process.env.ADMIN_PASSWORD)
+        || authUser?.plan === 'admin' || authUser?.plan === 'premium';
+    if (isProOnlyModel(proCheckModel) && !proOrAdmin) {
+        return res.status(403).json(PRO_ONLY_ERROR);
+    }
 
     // Admin bypass — check password directly
     let usageWarning = null;

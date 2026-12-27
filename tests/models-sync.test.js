@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readdirSync } from 'node:fs';
-import { MODEL_ADDITIONS, FALLBACKS, ALLOWED_MODELS, ALLOWED_API_IDS, FAST_MODEL, DEFAULT_MODEL, allowedModelOr } from '../lib/models.js';
+import { MODEL_ADDITIONS, PRO_ONLY_MODELS, FALLBACKS, ALLOWED_MODELS, ALLOWED_API_IDS, FAST_MODEL, DEFAULT_MODEL, allowedModelOr } from '../lib/models.js';
 
 const root = new URL('..', import.meta.url);
 const read = (p) => readFileSync(fileURLToPath(new URL(p, root)), 'utf8');
@@ -100,5 +100,13 @@ test('free public models are served and never fall back to a paid model', () => 
         assert.ok(picker.includes(key), `${key} missing from the Models tab`);
         assert.equal(MODEL_ADDITIONS[key]?.provider, 'google', `${key} should be served by Google`);
         assert.ok(!(key in FALLBACKS) && !(MODEL_ADDITIONS[key].api in FALLBACKS), `${key} must not have a fallback`);
+    }
+});
+
+test('Pro-only models are among the 9 and never the default or a free model', () => {
+    for (const k of PRO_ONLY_MODELS) assert.ok(ALLOWED_MODELS.includes(k), `${k} is not one of the 9`);
+    assert.ok(!PRO_ONLY_MODELS.includes(DEFAULT_MODEL), 'the default model must not be Pro-only');
+    for (const f of ['api/chat.js', 'api/chat-search.js']) {
+        assert.ok(read(f).includes('isProOnlyModel('), `${f} must check isProOnlyModel`);
     }
 });

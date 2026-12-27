@@ -4,12 +4,34 @@
 
 import { notifyFailure } from './_notify.js';
 import { gate } from '../lib/gateway.js';
+import { rateLimit } from '../lib/rateLimit.js';
+import { Redis } from '@upstash/redis';
 
 export const maxDuration = 60;
 
 export default async function handler(req, res) {
   const g = await gate(req, res, { endpoint: 'imagine', methods: ['POST'], auth: 'user' });
   if (!g.ok) return;
+
+  // Dec 27, 2026: each image is paid (a ChatGPT 5.5 step plus the image model), so it gets caps
+  // like /api/runway: per-IP minute/hour limits, a site-wide daily cap, and a daily cap per account.
+  if (!g.isAdmin) {
+    const allowed = await rateLimit(req, res, { maxPerMinute: 2, maxPerHour: 6, maxDailyGlobal: 50, endpoint: 'imagine' });
+    if (!allowed) return;
+    if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+      try {
+        const redis = new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN });
+        const who = String(g.user?.email || '').toLowerCase().trim() || g.ip;
+        const key = `imagine:user:${who}:${new Date().toISOString().slice(0, 10)}`;
+        const used = await redis.incr(key);
+        if (used === 1) await redis.expire(key, 86400);
+        const perUser = g.user?.plan === 'premium' ? 20 : 3;
+        if (used > perUser) {
+          return res.status(429).json({ error: 'image_limit_reached', message: `You've made ${perUser} images today. Try again tomorrow.` });
+        }
+      } catch { /* Redis down: the per-IP and site-wide caps above still apply */ }
+    }
+  }
 
   const { prompt, imageBase64, imageMime, sessionId } = req.body;
   if (!prompt && !imageBase64)

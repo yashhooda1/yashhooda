@@ -9,7 +9,7 @@ import { Redis }         from '@upstash/redis';
 import { rateLimit }     from '../lib/rateLimit.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser } from '../lib/auth.js';
-import { guardRequest } from '../lib/contentGuard.js';
+import { guardRequest, screenOutput, recordStrike, resolveIdentity } from '../lib/contentGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
 import { isFreePublicModel, checkFreeModelAccess, freeModelStatus } from '../lib/freeModels.js';
 import { isJobFitQuery, jobFitBrief } from '../lib/jobFit.js';
@@ -1192,6 +1192,17 @@ export default async function handler(req, res) {
     // ── LAYER 2: Jailbreak Detection ──────────────────────────────────────────
     if (checkAllMessages(messages)) {
         console.warn(`[SECURITY] Jailbreak attempt — session: ${sessionId}`);
+        // Dec 2026: a jailbreak in the NEWEST message also counts as a strike (the history is
+        // resent every turn, so older ones would count again). Two strikes in 7 days = 1h
+        // suspension, four = 30 days — the same escalation as the content guard. Admin is exempt.
+        const newestUser = [...messages].reverse().find(m => m.role === 'user');
+        const newestText = typeof newestUser?.content === 'string'
+            ? newestUser.content
+            : newestUser?.content?.find?.(c => c.type === 'text')?.text || '';
+        if (!isAdminReq && detectJailbreak(newestText)) {
+            const strike = await recordStrike(resolveIdentity(req, authUser), 'standard');
+            console.warn(`[SECURITY] Jailbreak strike — action=${strike.action} strikes=${strike.strikes}`);
+        }
         return res.status(200).json({
             reply: "⚠️ This request has been flagged and logged. Attempts to manipulate, jailbreak, or abuse this AI system are prohibited. Your IP address has been recorded and repeated violations will result in a permanent ban and referral to local law enforcement and the FBI Cyber Division (IC3.gov) for investigation under the Computer Fraud and Abuse Act (18 U.S.C. § 1030). I'm here to help with questions about Yash, Data/AI Engineering, running coaching, and work-life balance. What can I help you with?",
             model: DEFAULT_MODEL,
@@ -1619,6 +1630,19 @@ export default async function handler(req, res) {
             }
             reply = filterOutput(extractOpenAIText(data) || 'Reach Yash at yash.hooda6@gmail.com!');
         }
+
+        // ── LAYER 4b: HARMFUL-OUTPUT SCREEN (Dec 2026) ───────────────────────
+        // The free Gemma models answer anyone, so every non-admin reply is checked for
+        // sexual/CSAM, weapons, drug-synthesis and hate content before it goes out.
+        if (!isAdminReq) {
+            const outScreen = screenOutput(reply);
+            if (outScreen.blocked) {
+                const cat = outScreen.category === 'csam' ? '[redacted-zero-tolerance]' : outScreen.category;
+                console.warn(`[OUTPUT-GUARD] reply withheld — category=${cat} model=${picked} session=${sessionId}`);
+                reply = "I'm here to help with questions about Yash — his engineering and AI work, his projects, his running, his weather and climate dashboards, and career or work-life-balance advice. I can't help with that one, but I'm glad to help with any of those.";
+            }
+        }
+
         // ── SAVE MEMORY (non-fatal — must not block or swallow the response) ──
         // BUG FIX: moved memory save BEFORE final return, errors are caught and
         // logged only — they do NOT return 500 or prevent the reply from going out.

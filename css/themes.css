@@ -166,12 +166,10 @@ html[data-theme="sunset"] header::after {
 @media (max-width: 768px) { html[data-theme="sunset"] header::after { opacity: .35; } }
 /* header chips sit on a bright sky — give them a dusk glass so they stay legible */
 html[data-theme="sunset"] header .badge,
-html[data-theme="sunset"] header .view-counter,
-html[data-theme="sunset"] header .kill-switch {
+html[data-theme="sunset"] header .view-counter {
   background: rgba(26,15,36,.55) !important; color: #f6dfec;
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
-html[data-theme="sunset"] header .kill-switch-note { color: #3a1236; font-weight: 600; }
 
 /* odd theme count: let the last card span the full row */
 .theme-grid .theme-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -407,7 +405,6 @@ html[data-scheme="light"] .btn-secondary:hover { color: var(--green-dark); }
 html[data-scheme="light"] header .badge[style] { color: #1d4ed8 !important; border-color: rgba(29,78,216,.4) !important; background: rgba(59,130,246,.10) !important; }
 html[data-scheme="light"] .view-counter, html[data-scheme="light"] .view-counter * { color: var(--text-muted); }
 html[data-scheme="light"] .view-counter .vc-num { color: var(--green-dark); }
-html[data-scheme="light"] .kill-switch-note { color: #92400e; }
 html[data-scheme="light"] .nav-chat-btn { color: #fff !important; }
 html[data-scheme="light"] .chat-avatar, html[data-scheme="light"] #chat-fab { color: #fff; }
 html[data-scheme="light"] nav .nav-links.open { background: rgba(var(--nav-rgb),.98); }

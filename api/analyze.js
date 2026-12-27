@@ -14,6 +14,7 @@ import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 export const maxDuration = 60;
 
 const MAX_BASE64_LENGTH = 7_340_032;
+const MAX_IMAGES        = 4;   // Dec 2026: an image message can carry up to 4 (keep in step with index.html)
 const MAX_TEXT_CHARS    = 40_000;
 
 // ── OUTPUT FILTER ─────────────────────────────────────────────────────────────
@@ -195,7 +196,7 @@ export default async function handler(req, res) {
         return res.status(413).json({ error: 'Request too large.' });
     }
 
-    const { file, mimeType, fileName, userPrompt, sessionId, adminPassword, enableWebSearch = false } = req.body;
+    const { file, mimeType, fileName, userPrompt, sessionId, adminPassword, enableWebSearch = false, extraImages } = req.body;
 
     // ── RESOLVE USER + ADMIN ──────────────────────────────────────────────────
     const authUser   = getAuthUser(req);
@@ -237,6 +238,27 @@ export default async function handler(req, res) {
         });
     }
 
+    // ── 6b. Extra images (Dec 2026) — only with an image, up to MAX_IMAGES in all, each checked like the first
+    const extras = [];
+    if (extraImages !== undefined) {
+        if (!mime.startsWith('image/') || !Array.isArray(extraImages))
+            return res.status(400).json({ error: 'extraImages is only accepted with an image.' });
+        if (extraImages.length + 1 > MAX_IMAGES)
+            return res.status(400).json({ error: `Too many images. Maximum is ${MAX_IMAGES} per message.` });
+        for (const x of extraImages) {
+            const xMime = String(x?.mimeType || '').toLowerCase().trim();
+            const xFile = x?.file;
+            const xName = typeof x?.fileName === 'string' ? x.fileName.slice(0, 200) : 'image';
+            if (typeof xFile !== 'string' || !xMime.startsWith('image/'))
+                return res.status(400).json({ error: 'Each extra image needs base64 data and an image type.' });
+            const check = validateFile(xFile, xMime, xName);
+            if (!check.valid) return res.status(400).json({ error: 'File rejected.', reasons: check.errors });
+            if (xFile.length > MAX_BASE64_LENGTH)
+                return res.status(400).json({ error: `"${xName}" is too large. Maximum is 5 MB.` });
+            extras.push({ file: xFile, mime: xMime, name: xName });
+        }
+    }
+
     // ── 7. API key ────────────────────────────────────────────────────────────
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) return res.status(500).json({ error: 'ANTHROPIC_API_KEY not configured.' });
@@ -268,9 +290,13 @@ export default async function handler(req, res) {
     let userContent = [];
 
     if (isImage) {
+        const names = [fileName || 'image', ...extras.map(x => x.name)];
         userContent = [
             { type: 'image', source: { type: 'base64', media_type: mime, data: file } },
-            { type: 'text',  text: `${prompt}\n\nFile name: ${fileName || 'image'}\nPlease provide a thorough, structured analysis.` },
+            ...extras.map(x => ({ type: 'image', source: { type: 'base64', media_type: x.mime, data: x.file } })),
+            { type: 'text',  text: extras.length
+                ? `${prompt}\n\nThere are ${names.length} images, in this order: ${names.join(', ')}\nPlease provide a thorough, structured analysis that covers each image and how they relate.`
+                : `${prompt}\n\nFile name: ${fileName || 'image'}\nPlease provide a thorough, structured analysis.` },
         ];
     } else if (isPDF) {
         userContent = [

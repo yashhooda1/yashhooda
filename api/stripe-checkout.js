@@ -1,12 +1,18 @@
 // api/stripe-checkout.js
 // ══════════════════════════════════════════════════════════════════════════════
 // STRIPE CHECKOUT — Creates a payment session for premium access
-// Plans:
-//   - pro:       $20/month  — unlimited messages
-//   - supporter: $50/3 months — unlimited messages + supporter status
+// Plans (one-time payments, nothing renews):
+//   - pro:       $20 for 1 month  — unlimited messages
+//   - supporter: $50 for 3 months — unlimited messages + supporter status
+// The upgrade popup in index.html shows these same prices; keep the two in step.
+//
+// Dec 28, 2026: when the buyer is signed in, Pro is tied to their account email
+// (sent to Stripe as customer_email and in metadata.accountEmail), so it unlocks
+// the account they paid from even if they type another email at checkout.
 // ══════════════════════════════════════════════════════════════════════════════
 
 import Stripe from 'stripe';
+import { getAuthUser } from '../lib/auth.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -43,6 +49,15 @@ export default async function handler(req, res) {
 
     const selectedPlan = PLANS[plan];
 
+    // Signed-in buyer: their verified account email. Signed out: Stripe's email is used.
+    let accountEmail = null;
+    try {
+        const authUser = getAuthUser(req);
+        if (authUser?.email && typeof authUser.email === 'string') {
+            accountEmail = authUser.email.toLowerCase().trim();
+        }
+    } catch { /* no JWT_SECRET or bad token: treat as signed out */ }
+
     try {
         const session = await stripe.checkout.sessions.create({
             payment_method_types: ['card'],
@@ -59,10 +74,12 @@ export default async function handler(req, res) {
                 quantity: 1,
             }],
             mode:     'payment',
+            ...(accountEmail ? { customer_email: accountEmail } : {}),
             metadata: {
                 sessionId,
                 plan,
                 months: selectedPlan.months.toString(),
+                ...(accountEmail ? { accountEmail } : {}),
             },
             success_url: `https://yashhooda.ai/?payment=success&plan=${plan}`,
             cancel_url:  `https://yashhooda.ai/?payment=cancelled`,

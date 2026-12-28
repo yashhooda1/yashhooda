@@ -4,7 +4,10 @@
 // to restore unlimited access without paying again.
 // ══════════════════════════════════════════════════════════════════════════════
 
-import { isPremiumByEmail, activatePremium } from '../lib/usageLimit.js';
+// Dec 28, 2026: activatePremium was never exported by lib/usageLimit.js, so this
+// route failed to load. Pro is read by account email, so there is no device to
+// link: signing in with the payment email is what restores it.
+import { isPremiumByEmail } from '../lib/usageLimit.js';
 import { rateLimit } from '../lib/rateLimit.js';
 
 export default async function handler(req, res) {
@@ -50,14 +53,11 @@ export default async function handler(req, res) {
             });
         }
 
-        // Link this device's session to their premium account
-        await activatePremium(sessionId, 1);
-
-        console.log(`[CLAIM] Premium restored for email: ${cleanEmail} → session: ${sessionId}`);
+        console.log(`[CLAIM] Active premium found for email: ${cleanEmail}`);
 
         return res.status(200).json({
             ok:      true,
-            message: 'Premium restored! You now have unlimited access on this device.',
+            message: 'Pro is active for that email. Sign in with it on this device to use it.',
         });
 
     } catch (err) {

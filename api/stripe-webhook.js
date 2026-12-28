@@ -8,7 +8,12 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 import Stripe from 'stripe';
-import { activatePremium, activatePremiumByEmail } from '../lib/usageLimit.js';
+// Dec 28, 2026: this used to import activatePremium as well, which lib/usageLimit.js
+// never exported. ES modules refuse to load with a missing named import, so every
+// webhook call failed before it ran and paid buyers never got Pro. Premium is read
+// by account email only (lib/usageLimit.js, auth/me, auth/login), so email is all
+// this needs to set.
+import { activatePremiumByEmail } from '../lib/usageLimit.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -42,24 +47,27 @@ export default async function handler(req, res) {
 
     if (event.type === 'checkout.session.completed') {
         const session   = event.data.object;
-        const email     = session.customer_details?.email?.toLowerCase().trim();
-        const sessionId = session.metadata?.sessionId;
-        const months    = parseInt(session.metadata?.months || '1', 10);
-        const plan      = session.metadata?.plan;
+        const email        = session.customer_details?.email?.toLowerCase().trim();
+        const accountEmail = session.metadata?.accountEmail?.toLowerCase().trim();
+        const months       = parseInt(session.metadata?.months || '1', 10);
+        const plan         = session.metadata?.plan;
 
-        console.log(`[STRIPE] Payment confirmed — email: ${email} | plan: ${plan} | months: ${months}`);
-
-        // Activate against email (works on any device)
-        if (email) {
-            await activatePremiumByEmail(email, months);
-            console.log(`[STRIPE] Premium activated for email: ${email}`);
+        // Only a paid session unlocks Pro.
+        if (session.payment_status !== 'paid') {
+            console.warn(`[STRIPE] Checkout completed but not paid (status: ${session.payment_status}) — plan: ${plan}`);
+            return res.status(200).json({ received: true });
         }
 
-        // Also activate against current session (instant access on this device)
-        if (sessionId) {
-            await activatePremium(sessionId, months);
-            console.log(`[STRIPE] Premium activated for session: ${sessionId}`);
+        console.log(`[STRIPE] Payment confirmed — plan: ${plan} | months: ${months}`);
+
+        // The signed-in account the buyer paid from, plus the email typed at Stripe
+        // (the same address in most cases). Both work on any device once signed in.
+        const emails = [...new Set([accountEmail, email].filter(Boolean))];
+        for (const e of emails) {
+            await activatePremiumByEmail(e, months);
+            console.log(`[STRIPE] Premium activated for email: ${e}`);
         }
+        if (!emails.length) console.warn('[STRIPE] Paid checkout had no email — premium not activated');
     }
 
     return res.status(200).json({ received: true });

@@ -127,6 +127,16 @@
   "headers": [
     {
       "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Content-Security-Policy", "value": "frame-ancestors 'self' https://*.yashhooda.ai; base-uri 'self'; object-src 'none'" },
+        { "key": "Content-Security-Policy-Report-Only", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.apple-cloudkit.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://nominatim.openstreetmap.org https://ipapi.co https://api.weather.gov https://api.rainviewer.com https://raw.githubusercontent.com https://*.apple-cloudkit.com https://api.x.ai wss://api.x.ai; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://checkout.stripe.com https://js.stripe.com; worker-src 'self' blob:; form-action 'self' https://checkout.stripe.com; frame-ancestors 'self' https://*.yashhooda.ai; base-uri 'self'; object-src 'none'" }
+      ]
+    },
+    {
+      "source": "/(.*)",
       "has": [{ "type": "host", "value": "yashhooda1.vercel.app" }],
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex" }

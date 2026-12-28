@@ -1574,6 +1574,10 @@
         .radar-map.leaflet-container { background: #0e1216; }
         .radar-map .leaflet-control-zoom a { background: #11161c; color: var(--green); border-color: rgba(var(--fg-rgb),0.08); }
         .radar-map .leaflet-control-attribution { background: rgba(10,14,18,0.7); color: var(--text-muted); font-size: 0.62rem; }
+        /* Map credit (OpenStreetMap + CARTO) stays visible on every map, wrapping on narrow screens */
+        .leaflet-container .leaflet-control-attribution { background: rgba(10,14,18,0.75); color: #b8c0c8; font-size: 0.62rem; line-height: 1.35; max-width: calc(100% - 8px); white-space: normal; text-align: right; }
+        .leaflet-container .leaflet-control-attribution a { color: #d6dde4; }
+        .strava-map .leaflet-control-attribution { font-size: 0.55rem; padding: 0 4px; }
         .radar-bar { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.75rem; }
         .radar-play { font-family: 'Space Mono', monospace; font-size: 0.72rem; background: rgba(var(--accent-rgb),0.1); border: 1px solid rgba(var(--accent-rgb),0.3); color: var(--green); padding: 0.35rem 0.8rem; border-radius: 5px; cursor: pointer; transition: all 0.2s; }
         .radar-play:hover { background: rgba(var(--accent-rgb),0.2); }
@@ -8789,6 +8793,8 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
 <script>
 
 window.CARTO_DARK = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_25dt_1_d1adc60b28c801f577ac5da1';
+// Credit CARTO requires on every map that uses its basemaps.
+window.CARTO_ATTRIB = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>';
 
 // ── SEARCH TRIGGER DETECTION ──
 const SEARCH_TRIGGERS = [
@@ -12467,8 +12473,9 @@ setTool('dns');
                     attributionControl: false,
                 });
                 L.tileLayer(window.CARTO_DARK, {
-                    maxZoom: 18
+                    maxZoom: 18, attribution: window.CARTO_ATTRIB
                 }).addTo(flightMap);
+                L.control.attribution({ prefix: false }).addTo(flightMap);
             }
 
             // Clear old markers + route line
@@ -12979,7 +12986,7 @@ async function loadRadar() {
             center: [lat, lon], zoom: 7, zoomControl: true,
             scrollWheelZoom: false, attributionControl: false
         });
-        L.tileLayer(window.CARTO_DARK, { maxZoom: 12, attribution: '&copy; OpenStreetMap, &copy; CARTO' }).addTo(radarMap);
+        L.tileLayer(window.CARTO_DARK, { maxZoom: 12, attribution: window.CARTO_ATTRIB }).addTo(radarMap);
         L.control.attribution({ prefix: false }).addTo(radarMap);
         L.circleMarker([lat, lon], {
             radius: 5, color: '#4caf50', fillColor: '#4caf50', fillOpacity: 0.9, weight: 2
@@ -13974,7 +13981,8 @@ async function loadStrava() {
                         touchZoom: false, tap: false,
                         attributionControl: false
                     });
-                    L.tileLayer(window.CARTO_DARK, { maxZoom: 19 }).addTo(map);
+                    L.tileLayer(window.CARTO_DARK, { maxZoom: 19, attribution: window.CARTO_ATTRIB }).addTo(map);
+                    L.control.attribution({ prefix: false }).addTo(map);
                     const line = L.polyline(coords, { color: '#fc4c02', weight: 3, opacity: 0.9 }).addTo(map);
 
                     // Fit after layout has settled, not on a fixed timeout.
@@ -15722,7 +15730,7 @@ window.cpUpdateSignal = function (tab) {
     if (!leafletMap) {
       el.innerHTML = "";
       leafletMap = L.map(el, { zoomControl: true, attributionControl: false, scrollWheelZoom: false, dragging: !L.Browser.mobile });
-      L.tileLayer(window.CARTO_DARK, { maxZoom: 12, attribution: "&copy; OpenStreetMap, &copy; CARTO" }).addTo(leafletMap);
+      L.tileLayer(window.CARTO_DARK, { maxZoom: 12, attribution: window.CARTO_ATTRIB }).addTo(leafletMap);
       L.control.attribution({ prefix: false }).addTo(leafletMap);
       planeMarker = null; fitted = false;
     }
@@ -16574,7 +16582,7 @@ window.cpUpdateSignal = function (tab) {
         const map = L.map('sl-map', { scrollWheelZoom: false, attributionControl: false })
                      .setView([32, -92], 4);
         L.tileLayer(window.CARTO_DARK,
-            { maxZoom: 10 }).addTo(map);
+            { maxZoom: 10, attribution: window.CARTO_ATTRIB }).addTo(map);
         L.control.attribution({ prefix: false }).addTo(map);
  
         SL.data.cities.forEach(c => {
@@ -16892,7 +16900,7 @@ window.cpUpdateSignal = function (tab) {
             return;
         }
         const map = L.map('dc-map', { scrollWheelZoom: false, attributionControl: false }).setView([38.5, -95], 4);
-        L.tileLayer(window.CARTO_DARK, { maxZoom: 10 }).addTo(map);
+        L.tileLayer(window.CARTO_DARK, { maxZoom: 10, attribution: window.CARTO_ATTRIB }).addTo(map);
         L.control.attribution({ prefix: false }).addTo(map);
         const maxMw = Math.max(...DC.data.markets.map(m => m.mw));
         DC.data.markets.forEach(m => {

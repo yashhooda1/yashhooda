@@ -3,7 +3,7 @@ import { notifyFailure } from './_notify.js';
 import { withTimeout, liteRedis, ragContext, memoryContext, saveTurn } from '../lib/liteContext.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser, isAdminRequest }  from '../lib/auth.js';
-import { guardRequest } from '../lib/contentGuard.js';
+import { guardRequest, screenReply } from '../lib/contentGuard.js';
 import { checkModelAccess } from '../lib/freeModels.js';
 import { MODEL_ADDITIONS, isAllowedModel, allowedModelOr, THINKS_BY_DEFAULT_RE, fallbackFor, isModelAccessError, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import { termsCheck } from '../lib/legal.js';
@@ -146,6 +146,8 @@ export default async function handler(req, res) {
   }
 
   // The reply has already streamed; persist the turn before the function is frozen.
+  // Dec 28, 2026: a flag on the spoken reply is reported to Yash (it can't be withheld after streaming).
+  if (spoken.trim()) await screenReply(req, authUser, spoken, { isAdmin: isAdminReq, surface: 'chat-voice', model: picked, streamed: true });
   if (spoken.trim()) await saveTurn(redis, { kind: 'voice', sessionId: sid, userText: queryText, reply: spoken.trim(), model: picked, ms: Date.now() - startedAt });
 
   try { res.end(); } catch (e) {}

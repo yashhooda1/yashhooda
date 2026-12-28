@@ -3,7 +3,7 @@
 // maxDuration = 60 solves the 504 timeout (Vercel Pro supports up to 300s)\
 
 import { getAuthUser, isAdminRequest }  from '../lib/auth.js';
-import { guardRequest } from '../lib/contentGuard.js';
+import { guardRequest, screenReply } from '../lib/contentGuard.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { checkModelAccess } from '../lib/freeModels.js';
 import { MODEL_ADDITIONS, isAllowedModel, isProOnlyModel, PRO_ONLY_ERROR, allowedModelOr, fallbackFor, isModelAccessError, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
@@ -106,6 +106,8 @@ export default async function handler(req, res) {
   const persist = async () => {
     if (saved || !answered.trim()) return;
     saved = true;
+    // Dec 28, 2026: the answer has already streamed, so a flag here is reported to Yash, not withheld.
+    await screenReply(req, authUser, answered, { isAdmin: isAdminReq, surface: 'chat-search', model: picked, streamed: true });
     await saveTurn(redis, { kind: 'search', sessionId: sid, userText: queryText, reply: answered.trim(), model: picked, ms: Date.now() - startedAt });
   };
 

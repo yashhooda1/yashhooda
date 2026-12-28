@@ -62,10 +62,10 @@
 <p>HoodaAgents shares data only with the services that run it. Each handles it under its own privacy policy.</p>
 <table>
 <tr><th>Service</th><th>What it receives</th><th>Why</th></tr>
-<tr><td>AI providers: Anthropic, OpenAI, xAI, Google, DeepSeek, Together AI</td><td>Your messages, attached files and images, and the conversation so far</td><td>Writing answers, web search, voice, images, answer checks</td></tr>
+<tr><td>AI providers: Anthropic, OpenAI, xAI, Google, DeepSeek, Together AI</td><td>Your messages, attached files and images, and the conversation so far</td><td>Writing answers, web search, voice, images, answer checks. OpenAI also screens every message and reply for content that breaks the terms.</td></tr>
 <tr><td>Runway</td><td>Your video prompt and any image you attach</td><td>Making video</td></tr>
 <tr><td>Stripe</td><td>Your email and payment details</td><td>Taking payments and managing your plan</td></tr>
-<tr><td>Resend</td><td>Your email address</td><td>Sending confirmation and password reset emails</td></tr>
+<tr><td>Resend</td><td>Your email address, and the details of a flagged message</td><td>Sending confirmation and password reset emails, and flag alerts to Yash</td></tr>
 <tr><td>Upstash</td><td>The data in section 2</td><td>Storing it</td></tr>
 <tr><td>Vercel</td><td>Every request, including your IP address</td><td>Hosting the site and its logs</td></tr>
 <tr><td>ipinfo.io</td><td>Your IP address</td><td>Checking whether it's a VPN, proxy or data center</td></tr>
@@ -76,6 +76,7 @@
 
 <h2>4. Monitoring, security and law enforcement</h2>
 <p>Messages, uploads and replies are screened automatically for content that breaks the terms of use and for attacks on the site. A flagged message can bring a strike, a suspension or a ban, which is recorded against your account and IP address.</p>
+<p>When something is flagged, Yash gets an alert by email, and a short notice by phone, with the category, the time, your account email or IP address, and a short excerpt of the flagged text. Flags are kept with the other logs.</p>
 <p>Every chat is subject to monitoring by the admin. Yash may read chats, flagged content, saved chats, recent questions and logs to enforce the terms and protect the site.</p>
 <p>Illegal content is reported to law enforcement, including the FBI, with the related records, such as messages, account details and IP addresses. He will also share data when a valid legal request requires it, or when it's needed to protect someone's safety.</p>
 <p>Passwords are stored only as a one-way hash, and the site uses HTTPS. No system is perfectly secure, so don't send passwords, card numbers or other secrets in a chat.</p>

@@ -13,7 +13,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import { checkKillSwitch } from '../lib/killSwitch.js';
 import { rateLimit }       from '../lib/rateLimit.js';
-import { guardRequest }    from '../lib/contentGuard.js';
+import { guardRequest, screenReply } from '../lib/contentGuard.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { FAST_MODEL, THINKS_BY_DEFAULT_RE, anthropicWithFallback } from '../lib/models.js';
 import { withTimeout, liteRedis, ragContext, memoryContext, saveTurn } from '../lib/liteContext.js';
@@ -186,8 +186,11 @@ export default async function handler(req, res) {
                 console.warn(`[WATCH] upstream ${aRes.status}: ${data?.error?.message || ''}`.slice(0, 300));
                 return res.status(502).json({ error: 'upstream_error', message: 'HoodaAgents is having trouble right now. Try again shortly.' });
             }
-            const reply = plainText((data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n'));
+            let reply = plainText((data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n'));
             const ms = Date.now() - started;
+            // Dec 28, 2026: harmful-output screen (keyword + AI); a flag alerts Yash and withholds the reply.
+            const outScreen = await screenReply(req, authUser, reply, { isAdmin, surface: 'watch', model: used });
+            if (outScreen.blocked) reply = "I can't help with that one.";
 
             await Promise.all([
                 recordSpend(data.usage),

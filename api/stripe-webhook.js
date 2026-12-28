@@ -13,6 +13,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 import Stripe from 'stripe';
+import { notifyEvent } from '../lib/alerts.js';
 // Dec 28, 2026: this used to import activatePremium as well, which lib/usageLimit.js
 // never exported. ES modules refuse to load with a missing named import, so every
 // webhook call failed before it ran and paid buyers never got Pro. Premium is read
@@ -100,6 +101,7 @@ async function handleEvent(event) {
             if (obj.customer) await saveStripeCustomer(e, obj.customer);
         }
         console.log(`[STRIPE] Checkout paid — plan: ${plan} | months: ${months} | emails: ${emails.length}`);
+        await notifyEvent({ kind: 'billing', title: 'New HoodaAgents payment', body: `Someone bought the ${plan || 'Pro'} plan${obj.amount_total ? ` ($${(obj.amount_total / 100).toFixed(2)})` : ''}.`, tags: 'moneybag' });
         return;
     }
 
@@ -113,6 +115,7 @@ async function handleEvent(event) {
             if (obj.customer) await saveStripeCustomer(e, obj.customer);
         }
         console.log(`[STRIPE] Invoice paid (${obj.billing_reason}) — plan: ${meta.plan} | until: ${periodEnd}`);
+        if (obj.billing_reason === 'subscription_cycle') await notifyEvent({ kind: 'billing', title: 'HoodaAgents plan renewed', body: `A ${meta.plan} plan renewed${obj.amount_paid ? ` ($${(obj.amount_paid / 100).toFixed(2)})` : ''}.`, tags: 'moneybag' });
         return;
     }
 
@@ -125,5 +128,6 @@ async function handleEvent(event) {
         const email = lower(meta.accountEmail);
         if (email) await deactivatePremium(email);
         console.log(`[STRIPE] Subscription ended (${obj.status}) — plan: ${meta.plan} | Pro turned off`);
+        await notifyEvent({ kind: 'billing', title: 'HoodaAgents plan ended', body: `A ${meta.plan} plan ended (${obj.status}).` });
     }
 }

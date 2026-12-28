@@ -9,7 +9,9 @@ import { Redis }         from '@upstash/redis';
 import { rateLimit }     from '../lib/rateLimit.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser, isAdminRequest } from '../lib/auth.js';
-import { guardRequest, screenOutput, recordStrike, resolveIdentity } from '../lib/contentGuard.js';
+import { guardRequest, screenReply, recordStrike, resolveIdentity, strikeLabel } from '../lib/contentGuard.js';
+import { imagesFromMessage } from '../lib/moderation.js';
+import { reportFlag } from '../lib/alerts.js';
 import { detectJailbreak, messageText, dropFlaggedHistory, isRawQuestionLog } from '../lib/jailbreakGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
 import { isFreePublicModel, checkFreeModelAccess, freeModelStatus } from '../lib/freeModels.js';
@@ -1264,6 +1266,8 @@ export default async function handler(req, res) {
             strike = await recordStrike(resolveIdentity(req, authUser), 'standard');
             console.warn(`[SECURITY] Jailbreak strike — action=${strike.action} strikes=${strike.strikes}`);
         }
+        // Dec 28, 2026: jailbreak flags go to Yash's daily digest (standard severity).
+        await reportFlag({ surface: freeModel ? 'chat (free)' : 'chat', direction: 'input', category: 'jailbreak', severity: 'standard', source: 'jailbreak', action: `refused, ${strikeLabel(strike)}`, identity: resolveIdentity(req, authUser), excerpt: messageText(newestUser) });
         const repeat = strike && strike.action !== 'warn';
         return res.status(200).json({
             reply: repeat
@@ -1308,7 +1312,8 @@ export default async function handler(req, res) {
         : lastUserMsg?.content?.find?.(c => c.type === 'text')?.text || '';
 
     // ── CONTENT SAFETY + AUTO-BAN ────────────────────────────────────────────
-    const guard = await guardRequest(req, authUser, queryText, { isAdmin: isAdminReq });
+    // Dec 28, 2026: also runs the AI screen on the message and one attached image, and alerts Yash on a flag.
+    const guard = await guardRequest(req, authUser, queryText, { isAdmin: isAdminReq, surface: freeModel ? 'chat (free)' : 'chat', images: imagesFromMessage(lastUserMsg) });
     if (!guard.ok) return res.status(guard.status).json(guard.body);
 
     const activeAgent = routeToAgent(queryText);
@@ -1714,8 +1719,9 @@ export default async function handler(req, res) {
         // ── LAYER 4b: HARMFUL-OUTPUT SCREEN (Dec 2026) ───────────────────────
         // The free Gemma models answer anyone, so every non-admin reply is checked for
         // sexual/CSAM, weapons, drug-synthesis and hate content before it goes out.
+        // Dec 28, 2026: screenReply adds the AI screen and alerts Yash on a flag.
         if (!isAdminReq) {
-            const outScreen = screenOutput(reply);
+            const outScreen = await screenReply(req, authUser, reply, { surface: freeModel ? 'chat (free)' : 'chat', model: picked });
             if (outScreen.blocked) {
                 const cat = outScreen.category === 'csam' ? '[redacted-zero-tolerance]' : outScreen.category;
                 console.warn(`[OUTPUT-GUARD] reply withheld — category=${cat} model=${picked} session=${sessionId}`);

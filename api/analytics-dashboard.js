@@ -2,6 +2,10 @@
 // Read-only endpoint — returns chatbot usage stats from Redis
 // for the Analytics tab in the chat window.
 // No writes happen here; all data is written by chat.js trackAnalytics().
+//
+// Dec 28, 2026: admin only. The response includes recent visitor questions, which
+// any signed-in account could read while this was auth: 'user'. The HoodaAgents
+// privacy policy says only Yash sees them.
 
 import { Redis } from "@upstash/redis";
 import { gate } from '../lib/gateway.js';
@@ -9,7 +13,7 @@ import { gate } from '../lib/gateway.js';
 export const maxDuration = 15;
 
 export default async function handler(req, res) {
-  const g = await gate(req, res, { endpoint: 'analytics-dashboard', methods: ['GET'], auth: 'user' });
+  const g = await gate(req, res, { endpoint: 'analytics-dashboard', methods: ['GET'], auth: 'admin' });
   if (!g.ok) return;
 
   if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {

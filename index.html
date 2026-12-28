@@ -8915,8 +8915,8 @@ function showUpgradeModal() {
                     font-size: 0.82rem; font-weight: 700;
                     letter-spacing: 0.03em;
                     transition: all 0.2s;
-                ">⚡ Pro — $5/month · Unlimited messages</button>
-                <button onclick="startCheckout('unlimited')" style="
+                ">⚡ Pro — $20 for 1 month · Unlimited messages</button>
+                <button onclick="startCheckout('supporter')" style="
                     background: transparent; color: #4caf50;
                     border: 1px solid rgba(76,175,80,0.4);
                     border-radius: 8px; padding: 0.85rem;
@@ -8925,8 +8925,11 @@ function showUpgradeModal() {
                     font-size: 0.82rem;
                     letter-spacing: 0.03em;
                     transition: all 0.2s;
-                ">🏆 Supporter — $12 for 3 months</button>
+                ">🏆 Supporter — $50 for 3 months</button>
             </div>
+            <p style="color: #6b7280; font-size: 0.72rem; line-height: 1.5; margin: -0.25rem 0 1rem;">
+                One-time payment. It doesn't renew, so you're never charged again.
+            </p>
             <button onclick="document.getElementById('upgrade-modal').remove()" style="
                 background: none; border: none;
                 color: #4b5563; cursor: pointer;
@@ -9687,7 +9690,10 @@ const SESSION_ID = localStorage.getItem('hooda_session_id') || (() => {
 
 // ── UI GATING ────────────────────────────────────────────────────────────────
 // login-only tabs + premium-only tabs. Server is the real wall.
-const LOGIN_TAB_HANDLERS   = ['switchHistoryTab', 'switchAnalyticsTab', 'saveCurrentChat'];   // Models tab is open to all (free Gemma 4)
+const LOGIN_TAB_HANDLERS   = ['switchHistoryTab', 'saveCurrentChat'];   // Models tab is open to all (free Gemma 4)
+// Dec 28, 2026: Analytics shows recent visitor questions, so only the admin sees it.
+// /api/analytics-dashboard enforces this too (auth: 'admin').
+const ADMIN_TAB_HANDLERS   = ['switchAnalyticsTab'];
 // Dec 2026: Prompts is open to signed-out visitors while a free Gemma 4 model is picked. Its questions
 // go through sendMsg on that model, so they count against the free limits like any typed message.
 const FREE_OPEN_TAB_HANDLERS = ['switchPromptsTab'];
@@ -9699,9 +9705,11 @@ const PREMIUM_TAB_HANDLERS = ['switchLabTab', 'switchAgentTab', 'vmSwitchTab', '
 function applyAuthGating() {
     const loggedIn  = !!(AUTH_TOKEN || ADMIN_PASSWORD_SESSION);
     const isPremium = !!ADMIN_PASSWORD_SESSION || AUTH_USER?.plan === 'premium' || AUTH_USER?.plan === 'admin';
+    const isAdminViewer = AUTH_USER?.plan === 'admin';
     document.querySelectorAll('.chat-tab').forEach(tab => {
         const oc = tab.getAttribute('onclick') || '';
-        if (PREMIUM_TAB_HANDLERS.some(fn => oc.includes(fn)))    tab.style.display = isPremium ? '' : 'none';
+        if (ADMIN_TAB_HANDLERS.some(fn => oc.includes(fn)))      tab.style.display = isAdminViewer ? '' : 'none';
+        else if (PREMIUM_TAB_HANDLERS.some(fn => oc.includes(fn))) tab.style.display = isPremium ? '' : 'none';
         else if (LOGIN_TAB_HANDLERS.some(fn => oc.includes(fn))) tab.style.display = loggedIn  ? '' : 'none';
         else if (FREE_OPEN_TAB_HANDLERS.some(fn => oc.includes(fn)))
             tab.style.display = (loggedIn || freeModelPicked()) ? '' : 'none';

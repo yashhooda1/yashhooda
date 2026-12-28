@@ -8915,7 +8915,7 @@ function showUpgradeModal() {
                     font-size: 0.82rem; font-weight: 700;
                     letter-spacing: 0.03em;
                     transition: all 0.2s;
-                ">⚡ Pro — $20 for 1 month · Unlimited messages</button>
+                ">⚡ Pro — $20/month · Unlimited messages</button>
                 <button onclick="startCheckout('supporter')" style="
                     background: transparent; color: #4caf50;
                     border: 1px solid rgba(76,175,80,0.4);
@@ -8925,10 +8925,10 @@ function showUpgradeModal() {
                     font-size: 0.82rem;
                     letter-spacing: 0.03em;
                     transition: all 0.2s;
-                ">🏆 Supporter — $50 for 3 months</button>
+                ">🏆 Supporter — $50 every 3 months</button>
             </div>
             <p style="color: #6b7280; font-size: 0.72rem; line-height: 1.5; margin: -0.25rem 0 1rem;">
-                One-time payment. It doesn't renew, so you're never charged again.
+                Renews automatically until you cancel. Cancel any time from your account menu. Payments aren't refundable.
             </p>
             <button onclick="document.getElementById('upgrade-modal').remove()" style="
                 background: none; border: none;
@@ -8959,13 +8959,25 @@ async function startCheckout(plan) {
         if (data.url) {
             window.location.href = data.url; // Redirect to Stripe
         } else {
-            alert('Something went wrong. Please try again.');
+            alert(data.message || 'Something went wrong. Please try again.');
         }
     } catch (err) {
         alert('Payment error — please try again.');
     }
 }
  
+// ── Billing portal (Dec 28, 2026): Stripe's page to cancel a plan or update a card ──
+async function openBillingPortal() {
+    try {
+        const res  = await fetch('/api/billing-portal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const data = await res.json();
+        if (data.url) { window.location.href = data.url; return; }
+        alert(data.message || 'Could not open billing. Please try again.');
+    } catch (err) {
+        alert('Could not open billing. Please try again.');
+    }
+}
+
 // ── Handle success/cancel redirects back from Stripe ──────────────────────────
 // Add this near the top of your script block:
 (function handleStripeReturn() {
@@ -10157,6 +10169,14 @@ function showUserMenu() {
             padding:0.5rem;cursor:pointer;font-family:'Space Mono',monospace;
             font-size:0.72rem;font-weight:700;margin-bottom:0.5rem;">
             ⚡ Upgrade to Pro
+        </button>` : ''}
+        ${AUTH_USER.plan === 'premium' ? `
+        <button onclick="openBillingPortal();document.getElementById('user-menu')?.remove()" style="
+            width:100%;background:transparent;color:#4caf50;
+            border:1px solid rgba(76,175,80,0.4);border-radius:6px;
+            padding:0.5rem;cursor:pointer;font-family:'Space Mono',monospace;
+            font-size:0.72rem;margin-bottom:0.5rem;">
+            Manage billing or cancel
         </button>` : ''}
         <button onclick="logout();document.getElementById('user-menu')?.remove()" style="
             width:100%;background:transparent;color:#4b5563;

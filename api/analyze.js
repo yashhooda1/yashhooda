@@ -12,6 +12,7 @@ import { guardRequest }    from '../lib/contentGuard.js';
 import { checkModelAccess } from '../lib/freeModels.js';
 
 import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
+import { termsCheck } from '../lib/legal.js';
 export const maxDuration = 60;
 
 const MAX_BASE64_LENGTH = 7_340_032;
@@ -202,6 +203,10 @@ export default async function handler(req, res) {
     // ── RESOLVE USER + ADMIN ──────────────────────────────────────────────────
     const authUser   = getAuthUser(req);
     const isAdminReq  = isAdminRequest(req, authUser); // Dec 27, 2026: shared server-side admin check
+
+    // Dec 28, 2026: everyone but the admin must have agreed to the terms (lib/legal.js).
+    const termsBlock = await termsCheck(req, authUser, isAdminReq);
+    if (termsBlock) return res.status(termsBlock.status).json(termsBlock.body);
 
     // ── 3. Usage limit check (email-keyed; admin bypass) ──────────────────────
     if (!isAdminReq) {

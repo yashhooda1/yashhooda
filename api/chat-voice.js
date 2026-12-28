@@ -6,6 +6,7 @@ import { getAuthUser, isAdminRequest }  from '../lib/auth.js';
 import { guardRequest } from '../lib/contentGuard.js';
 import { checkModelAccess } from '../lib/freeModels.js';
 import { MODEL_ADDITIONS, isAllowedModel, allowedModelOr, THINKS_BY_DEFAULT_RE, fallbackFor, isModelAccessError, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
+import { termsCheck } from '../lib/legal.js';
 
 
 export const maxDuration = 120;
@@ -37,6 +38,10 @@ export default async function handler(req, res) {
   const authUser   = getAuthUser(req);
   const userEmail  = authUser?.email || null;
   const isAdminReq = isAdminRequest(req, authUser); // Dec 27, 2026: shared server-side admin check
+
+  // Dec 28, 2026: everyone but the admin must have agreed to the terms (lib/legal.js).
+  const termsBlock = await termsCheck(req, authUser, isAdminReq);
+  if (termsBlock) return res.status(termsBlock.status).json(termsBlock.body);
   if (!isAdminReq && authUser?.plan !== 'premium') {
     return res.status(403).json({ error: 'premium_required', message: 'Voice chat is available on the Pro plan.' });
   }

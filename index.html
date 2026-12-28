@@ -8782,6 +8782,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
 
 <footer>
     <p>&copy; <span id="footer-year">2026</span> Yash Hooda. All rights reserved.</p>
+    <p><a href="/hoodaagents/terms">HoodaAgents Terms of Use</a> · <a href="/hoodaagents/privacy">Privacy Policy</a></p>
     <script>(function () { var el = document.getElementById('footer-year'); if (el) el.textContent = new Date().getFullYear(); })();</script>
 </footer>
 
@@ -8976,6 +8977,89 @@ async function openBillingPortal() {
     } catch (err) {
         alert('Could not open billing. Please try again.');
     }
+}
+
+// ── Terms agreement helpers (Dec 28, 2026) ──
+function termsExempt() {
+    return !!ADMIN_PASSWORD_SESSION || AUTH_USER?.plan === 'admin';
+}
+
+async function loadTermsState() {
+    const who = AUTH_USER?.email || 'anon';
+    try {
+        const res  = await fetch('/api/terms-accept');
+        const data = await res.json();
+        HOODA_TERMS.version  = data.version;
+        HOODA_TERMS.accepted = who === 'anon'
+            ? localStorage.getItem('hooda_terms_version') === data.version
+            : !!data.accepted;
+        HOODA_TERMS.who = who;
+    } catch (_) { /* the server still checks every request */ }
+}
+
+// Resolves true once agreed (shows the agreement first if needed), false if they close it.
+async function ensureTermsAgreed() {
+    if (termsExempt()) return true;
+    if (!HOODA_TERMS.version || HOODA_TERMS.who !== (AUTH_USER?.email || 'anon')) await loadTermsState();
+    if (HOODA_TERMS.accepted || !HOODA_TERMS.version) return true;
+    return new Promise(resolve => showTermsModal(resolve));
+}
+
+function showTermsModal(onDone) {
+    if (termsExempt()) { onDone && onDone(true); return; }
+    if (document.getElementById('terms-modal')) { onDone && onDone(false); return; }
+    const modal = document.createElement('div');
+    modal.id = 'terms-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:1rem;';
+    modal.innerHTML = `
+        <div style="background:#12181f;border:1px solid rgba(76,175,80,0.4);border-radius:16px;padding:1.75rem;max-width:400px;width:100%;font-family:'DM Sans',sans-serif;">
+            <h3 style="font-family:'Space Mono',monospace;color:#4caf50;font-size:0.95rem;margin:0 0 0.75rem;">Before you use HoodaAgents</h3>
+            <p style="color:#9ca3af;font-size:0.82rem;line-height:1.6;margin:0 0 1rem;">
+                Please read the <a href="/hoodaagents/terms" target="_blank" rel="noopener" style="color:#4caf50;">Terms of Use</a>
+                and <a href="/hoodaagents/privacy" target="_blank" rel="noopener" style="color:#4caf50;">Privacy Policy</a>.
+                Chats are screened and may be reviewed, and illegal content is reported to law enforcement.
+            </p>
+            <label style="display:flex;gap:0.5rem;align-items:flex-start;color:#e5e7eb;font-size:0.8rem;line-height:1.5;margin-bottom:1rem;cursor:pointer;">
+                <input id="terms-modal-check" type="checkbox" style="margin-top:0.2rem;">
+                <span>I'm 18 or older and I agree to the Terms of Use and Privacy Policy.</span>
+            </label>
+            <div id="terms-modal-msg" style="color:#f87171;font-size:0.75rem;min-height:1rem;margin-bottom:0.5rem;"></div>
+            <button id="terms-modal-agree" disabled style="width:100%;background:#4caf50;color:#000;border:none;border-radius:8px;padding:0.75rem;cursor:pointer;font-family:'Space Mono',monospace;font-size:0.8rem;font-weight:700;opacity:0.5;">Agree and continue</button>
+            <button id="terms-modal-cancel" style="width:100%;background:none;border:none;color:#6b7280;cursor:pointer;font-family:'Space Mono',monospace;font-size:0.75rem;margin-top:0.6rem;">Not now</button>
+        </div>`;
+    document.body.appendChild(modal);
+    const check = modal.querySelector('#terms-modal-check');
+    const agree = modal.querySelector('#terms-modal-agree');
+    const close = (ok) => { modal.remove(); onDone && onDone(ok); };
+    check.addEventListener('change', () => { agree.disabled = !check.checked; agree.style.opacity = check.checked ? '1' : '0.5'; });
+    modal.querySelector('#terms-modal-cancel').addEventListener('click', () => close(false));
+    agree.addEventListener('click', async () => {
+        if (!check.checked) return;
+        agree.disabled = true; agree.textContent = 'Saving...';
+        try {
+            if (!HOODA_TERMS.version) await loadTermsState();
+            const res  = await fetch('/api/terms-accept', {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body:    JSON.stringify({ sessionId: SESSION_ID, version: HOODA_TERMS.version }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                if (data.version) HOODA_TERMS.version = data.version;
+                modal.querySelector('#terms-modal-msg').textContent = data.message || data.error || 'Could not save. Please try again.';
+                agree.disabled = false; agree.textContent = 'Agree and continue';
+                return;
+            }
+            localStorage.setItem('hooda_terms_version', data.version);
+            HOODA_TERMS.version  = data.version;
+            HOODA_TERMS.accepted = true;
+            HOODA_TERMS.who      = AUTH_USER?.email || 'anon';
+            close(true);
+        } catch (_) {
+            modal.querySelector('#terms-modal-msg').textContent = 'Network error. Please try again.';
+            agree.disabled = false; agree.textContent = 'Agree and continue';
+        }
+    });
 }
 
 // ── Handle success/cancel redirects back from Stripe ──────────────────────────
@@ -9683,20 +9767,44 @@ const SESSION_ID = localStorage.getItem('hooda_session_id') || (() => {
     return id;
 })();
     
+// ── TERMS + PRIVACY AGREEMENT (Dec 28, 2026) ──────────────────────────────────
+// Everyone but the admin agrees to /hoodaagents/terms and /hoodaagents/privacy
+// before using HoodaAgents. The server checks it too (lib/legal.js): accounts by
+// a record saved per email, signed-out browsers by the X-Terms-Version header.
+const HOODA_TERMS = { version: null, accepted: false, who: null };
+
 // ── AUTH FETCH SHIM: attach JWT to every /api/ call ──────────────────────────
 (function () {
     const _fetch = window.fetch.bind(window);
     window.fetch = function (input, init) {
+        let url = '';
         try {
-            const url = typeof input === 'string' ? input : (input && input.url) || '';
-            if (url.startsWith('/api/') && AUTH_TOKEN && AUTH_TOKEN !== 'admin-session') {
+            url = typeof input === 'string' ? input : (input && input.url) || '';
+            if (url.startsWith('/api/')) {
                 init = Object.assign({}, init || {});
                 const h = new Headers(init.headers || (typeof input !== 'string' ? input.headers : undefined) || {});
-                if (!h.has('Authorization')) h.set('Authorization', `Bearer ${AUTH_TOKEN}`);
+                if (AUTH_TOKEN && AUTH_TOKEN !== 'admin-session' && !h.has('Authorization')) h.set('Authorization', `Bearer ${AUTH_TOKEN}`);
+                const agreed = localStorage.getItem('hooda_terms_version');
+                if (agreed && !h.has('X-Terms-Version')) h.set('X-Terms-Version', agreed);
                 init.headers = h;
             }
         } catch (_) {}
-        return _fetch(input, init);
+        const p = _fetch(input, init);
+        if (!url.startsWith('/api/') || url.startsWith('/api/terms-accept')) return p;
+        return p.then(res => {
+            try {
+                if (res.status === 403) {
+                    res.clone().json().then(d => {
+                        if (d && d.error === 'terms_required') {
+                            HOODA_TERMS.accepted = false;
+                            if (d.version) HOODA_TERMS.version = d.version;
+                            showTermsModal();
+                        }
+                    }).catch(() => {});
+                }
+            } catch (_) {}
+            return res;
+        });
     };
 })();
 
@@ -9884,6 +9992,10 @@ function showAuthModal(mode = 'login', resetToken = null) {
                 <input id="auth-signup-password" type="password" placeholder="Password (8+ chars, 1 uppercase, 1 number)" autocomplete="new-password"
                     style="${inputStyle()}"
                     onkeydown="if(event.key==='Enter') submitSignup()" />
+                <label style="display:flex;gap:0.5rem;align-items:flex-start;color:#9ca3af;font-size:0.75rem;line-height:1.5;margin:0.25rem 0 0.75rem;text-align:left;cursor:pointer;">
+                    <input id="auth-signup-terms" type="checkbox" style="margin-top:0.2rem;">
+                    <span>I'm 18 or older and I agree to the <a href="/hoodaagents/terms" target="_blank" rel="noopener" style="color:#4caf50;">Terms of Use</a> and <a href="/hoodaagents/privacy" target="_blank" rel="noopener" style="color:#4caf50;">Privacy Policy</a>.</span>
+                </label>
                 <button onclick="submitSignup()" style="${btnPrimary()}">Create Account — Free</button>
                 <div style="${divider()}">already have an account?</div>
                 <button onclick="showAuthModal('login')" style="${btnSecondary()}">Sign In</button>
@@ -10008,6 +10120,11 @@ async function submitSignup() {
     const email    = document.getElementById('auth-signup-email')?.value?.trim();
     const password = document.getElementById('auth-signup-password')?.value;
     if (!name || !email || !password) { showAuthMessage('Please fill in all fields.'); return; }
+    if (!document.getElementById('auth-signup-terms')?.checked) {
+        showAuthMessage('Please confirm you are 18 or older and agree to the Terms of Use and Privacy Policy.');
+        return;
+    }
+    if (!HOODA_TERMS.version) await loadTermsState();
  
     const btn = document.querySelector('#auth-view-signup button');
     if (btn) { btn.textContent = '⏳ Creating account...'; btn.disabled = true; }
@@ -10016,11 +10133,14 @@ async function submitSignup() {
         const res  = await fetch('/api/auth/signup', {
             method:  'POST',
             headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ name, email, password }),
+            body:    JSON.stringify({ name, email, password, acceptTerms: HOODA_TERMS.version }),
         });
         const data = await res.json();
  
         if (data.ok) {
+            localStorage.setItem('hooda_terms_version', HOODA_TERMS.version);
+            HOODA_TERMS.accepted = true;
+            HOODA_TERMS.who      = data.user?.email || email.toLowerCase();
             AUTH_TOKEN = data.token;
             localStorage.setItem('hooda_auth_token', data.token);
             onAuthSuccess(data.user, null);
@@ -11360,6 +11480,8 @@ async function generateRequestToken() {
     
 // ── SEND MESSAGE — with SSE streaming for web search ──
 async function sendMsg() {
+  // Dec 28, 2026: the terms and privacy policy must be agreed first (admin exempt).
+    if (!(await ensureTermsAgreed())) return;
   // Not signed in: only the free Gemma 4 models are open (Dec 2026)
     const anonymous = !AUTH_USER && !ADMIN_PASSWORD_SESSION;
     if (anonymous && !isFreeModel(selectedModel)) {

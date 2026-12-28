@@ -8,6 +8,7 @@ import { checkUsageLimit } from '../lib/usageLimit.js';
 import { checkModelAccess } from '../lib/freeModels.js';
 import { MODEL_ADDITIONS, isAllowedModel, isProOnlyModel, PRO_ONLY_ERROR, allowedModelOr, fallbackFor, isModelAccessError, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import { withTimeout, liteRedis, ragContext, memoryContext, saveTurn } from '../lib/liteContext.js';
+import { termsCheck } from '../lib/legal.js';
 
 export const maxDuration = 60; // seconds — requires Vercel Pro (you already have it)
 
@@ -33,6 +34,10 @@ export default async function handler(req, res) {
   // ── RESOLVE USER + CONTENT SAFETY (before stream headers) ──
   const authUser   = getAuthUser(req);
   const isAdminReq = isAdminRequest(req, authUser); // Dec 27, 2026: shared server-side admin check
+
+  // Dec 28, 2026: everyone but the admin must have agreed to the terms (lib/legal.js).
+  const termsBlock = await termsCheck(req, authUser, isAdminReq);
+  if (termsBlock) return res.status(termsBlock.status).json(termsBlock.body);
 
   const lastUser = [...messages].reverse().find(m => m.role === 'user');
   const queryText = typeof lastUser?.content === 'string'

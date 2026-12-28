@@ -112,6 +112,14 @@
       "destination": "/hoodarun/privacy/index.html"
     },
     {
+      "source": "/hoodaagents/terms",
+      "destination": "/hoodaagents/terms/index.html"
+    },
+    {
+      "source": "/hoodaagents/privacy",
+      "destination": "/hoodaagents/privacy/index.html"
+    },
+    {
       "source": "/running",
       "destination": "/running/index.html"
     }

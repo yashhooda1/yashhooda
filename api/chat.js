@@ -16,6 +16,7 @@ import { isFreePublicModel, checkFreeModelAccess, freeModelStatus } from '../lib
 import { isJobFitQuery, jobFitBrief } from '../lib/jobFit.js';
 import { MODEL_ADDITIONS, isProOnlyModel, PRO_ONLY_ERROR, FAST_MODEL, FAST_MODEL_OPTIONS, allowedModelOr, THINKS_BY_DEFAULT_RE, isModelAccessError as modelAccessError, fallbackFor, geminiMaxTokens, DEEPSEEK_BASE_URL, DEEPSEEK_CHAT_OPTIONS } from '../lib/models.js';
 import crypto            from 'crypto';
+import { termsCheck } from '../lib/legal.js';
 
 export const maxDuration = 60;
 
@@ -1201,6 +1202,10 @@ export default async function handler(req, res) {
     if (authUser && authUser.verified === false && !adminPassword) {
         return res.status(403).json({ error: 'email_unverified', message: 'Please verify your email before chatting.' });
     }    
+
+    // Dec 28, 2026: everyone but the admin must have agreed to the terms (lib/legal.js).
+    const termsBlock = await termsCheck(req, authUser, isAdminReq);
+    if (termsBlock) return res.status(termsBlock.status).json(termsBlock.body);
 
     // Dec 27, 2026: Opus 5.5 and ChatGPT 6.3 Astra are Pro/admin only. Checked before the usage
     // counter so a free account isn't charged a message for the refusal.

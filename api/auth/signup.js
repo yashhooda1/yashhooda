@@ -9,6 +9,7 @@ import { hashPassword, validateEmail, validatePassword, signToken, isAdminEmail 
 import { rateLimit }                                from '../../lib/rateLimit.js';
 import { checkSignupIp } from '../../lib/ipReputation.js';
 import crypto                                       from 'crypto';
+import { TERMS_VERSION, recordAccountAgreement } from '../../lib/legal.js';
 
 const redis = new Redis({
     url:   process.env.UPSTASH_REDIS_REST_URL,
@@ -58,7 +59,7 @@ export default async function handler(req, res) {
         }
     } catch { /* fail open on redis hiccup */ }
 
-    const { email, password, name } = req.body || {};
+    const { email, password, name, acceptTerms } = req.body || {};
 
     // ── Validate inputs ───────────────────────────────────────────────────────
     if (!email || !validateEmail(email)) {
@@ -66,6 +67,11 @@ export default async function handler(req, res) {
     }
     const cleanEmail = email.toLowerCase().trim();
     const domain     = cleanEmail.split('@')[1] || '';
+
+    // ── Terms + privacy agreement (Dec 28, 2026; admin exempt) ────────────────
+    if (!isAdminEmail(cleanEmail) && acceptTerms !== TERMS_VERSION) {
+        return res.status(400).json({ error: 'terms_required', version: TERMS_VERSION, message: 'Please confirm you are 18 or older and agree to the Terms of Use and Privacy Policy.' });
+    }
 
     // ── Block disposable / throwaway domains ──────────────────────────────────
     if (DISPOSABLE_DOMAINS.has(domain)) {
@@ -134,6 +140,7 @@ export default async function handler(req, res) {
             plan:          'free',
         };
         await redis.set(`user:${cleanEmail}`, JSON.stringify(user));
+        if (!isAdminEmail(cleanEmail)) await recordAccountAgreement(cleanEmail, req);
 
         // ── Store verify token (expires in 24h) ───────────────────────────────
         if (!isAdminEmail(cleanEmail)) {

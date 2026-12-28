@@ -201,8 +201,8 @@
       el.innerHTML = "";
       map = L.map(el, { zoomControl: true, attributionControl: false, scrollWheelZoom: false, dragging: !L.Browser.mobile });
       L.tileLayer(window.CARTO_DARK || "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-        { maxZoom: 13, attribution: window.CARTO_ATTRIB || "&copy; OpenStreetMap contributors, &copy; CARTO" }).addTo(map);
-      L.control.attribution({ prefix: false }).addTo(map);
+        { maxZoom: 13 }).addTo(map);
+      if (window.addMapCredit) window.addMapCredit(el);
     }
     mapLayers.forEach(function (l) { map.removeLayer(l); });
     mapLayers = [];

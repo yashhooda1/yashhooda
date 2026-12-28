@@ -1,29 +1,21 @@
 {
   "schema_version": 1,
   "status": "ok",
-  "generated_at": "2026-12-21T15:45:42Z",
+  "generated_at": "2026-12-28T16:36:24Z",
   "source": "Apple Health export",
-  "export_date": "2026-12-21 09:23:25 -0600",
+  "export_date": "2026-12-28 10:33:39 -0600",
   "pipeline": {
-    "bronze": 124,
-    "silver": 122,
+    "bronze": 133,
+    "silver": 131,
     "duplicates_removed": 0,
     "rejected": {
       "distance_out_of_range": 2
     }
   },
   "includes_vitals": true,
-  "data_through": "2026-12-20",
+  "data_through": "2026-12-27",
   "first_run": "2026-08-25",
   "weekly": [
-    {
-      "week_start": "2025-12-22",
-      "miles": 0,
-      "runs": 0,
-      "long_run_mi": 0,
-      "avg_pace_s_per_mi": null,
-      "avg_hr": null
-    },
     {
       "week_start": "2025-12-29",
       "miles": 0,
@@ -431,45 +423,53 @@
       "long_run_mi": 14.0,
       "avg_pace_s_per_mi": 452.8,
       "avg_hr": 159
+    },
+    {
+      "week_start": "2026-12-21",
+      "miles": 40.4,
+      "runs": 9,
+      "long_run_mi": 8.0,
+      "avg_pace_s_per_mi": 458.9,
+      "avg_hr": 154
     }
   ],
   "load": {
-    "acute_7d_mi": 41.8,
-    "chronic_28d_weekly_mi": 35.0,
-    "acwr": 1.19
+    "acute_7d_mi": 40.4,
+    "chronic_28d_weekly_mi": 37.6,
+    "acwr": 1.08
   },
   "yearly": [
     {
       "year": 2026,
-      "miles": 533.4,
-      "runs": 122,
-      "avg_pace_s_per_mi": 470.8
+      "miles": 573.8,
+      "runs": 131,
+      "avg_pace_s_per_mi": 469.9
     }
   ],
   "totals": {
-    "runs": 122,
-    "miles": 533.4,
-    "hours": 69.8,
+    "runs": 131,
+    "miles": 573.8,
+    "hours": 74.9,
     "longest_run_mi": 14.0
   },
   "pace_by_temperature": [
     {
       "band": "< 50\u00b0F",
-      "runs": 6,
-      "miles": 24.6,
-      "avg_pace_s_per_mi": 438.8
+      "runs": 7,
+      "miles": 25.6,
+      "avg_pace_s_per_mi": 440.9
     },
     {
       "band": "50s",
-      "runs": 17,
-      "miles": 80.3,
-      "avg_pace_s_per_mi": 458.4
+      "runs": 19,
+      "miles": 92.3,
+      "avg_pace_s_per_mi": 459.9
     },
     {
       "band": "60s",
-      "runs": 16,
-      "miles": 73.3,
-      "avg_pace_s_per_mi": 453.4
+      "runs": 17,
+      "miles": 77.8,
+      "avg_pace_s_per_mi": 454.5
     },
     {
       "band": "70s",
@@ -504,8 +504,8 @@
       },
       {
         "month": "2026-12",
-        "median": 286.0,
-        "n": 19293
+        "median": 285.0,
+        "n": 26544
       }
     ],
     "stride_m": [
@@ -516,8 +516,8 @@
       },
       {
         "month": "2026-12",
-        "median": 1.17,
-        "n": 8801
+        "median": 1.18,
+        "n": 12209
       }
     ],
     "ground_contact_ms": [
@@ -529,7 +529,7 @@
       {
         "month": "2026-12",
         "median": 232.0,
-        "n": 8717
+        "n": 12110
       }
     ],
     "vertical_osc_cm": [
@@ -541,7 +541,7 @@
       {
         "month": "2026-12",
         "median": 9.0,
-        "n": 8872
+        "n": 12293
       }
     ]
   },
@@ -559,8 +559,8 @@
       },
       {
         "month": "2026-12",
-        "median": 61.06,
-        "n": 30
+        "median": 61.01,
+        "n": 43
       }
     ],
     "resting_hr": [
@@ -576,8 +576,8 @@
       },
       {
         "month": "2026-12",
-        "median": 53.0,
-        "n": 21
+        "median": 51.0,
+        "n": 28
       }
     ]
   }

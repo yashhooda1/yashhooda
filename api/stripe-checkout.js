@@ -1,32 +1,35 @@
 // api/stripe-checkout.js
 // ══════════════════════════════════════════════════════════════════════════════
-// STRIPE CHECKOUT — Creates a payment session for premium access
-// Plans (one-time payments, nothing renews):
-//   - pro:       $20 for 1 month  — unlimited messages
-//   - supporter: $50 for 3 months — unlimited messages + supporter status
+// STRIPE CHECKOUT — Creates a subscription checkout for premium access
+// Plans (Dec 28, 2026: renewing Stripe subscriptions, cancel any time):
+//   - pro:       $20 every month    — unlimited messages
+//   - supporter: $50 every 3 months — unlimited messages + supporter status
 // The upgrade popup in index.html shows these same prices; keep the two in step.
+// Prices are created inline (price_data with recurring), so no Stripe dashboard
+// Price objects are needed. Cancelling goes through /api/billing-portal.
 //
-// Dec 28, 2026: when the buyer is signed in, Pro is tied to their account email
-// (sent to Stripe as customer_email and in metadata.accountEmail), so it unlocks
-// the account they paid from even if they type another email at checkout.
+// Buyers must be signed in. Pro is tied to their account email, which goes to
+// Stripe in metadata.accountEmail on both the session and the subscription, so
+// renewals and cancellations find the right account in /api/stripe-webhook.
 // ══════════════════════════════════════════════════════════════════════════════
 
 import Stripe from 'stripe';
 import { getAuthUser } from '../lib/auth.js';
+import { getStripeCustomer } from '../lib/usageLimit.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 const PLANS = {
     pro: {
         name:        'Pro — Unlimited AI Chat',
-        description: '1 month of unlimited access to Yash\'s AI Assistant across all models',
-        price:       2000,  // $20.00 in cents
+        description: 'Unlimited access to Yash\'s AI Assistant across all models, renews monthly',
+        price:       2000,  // $20.00 in cents, charged every month
         months:      1,
     },
     supporter: {
-        name:        'Supporter — 3 Months Unlimited',
-        description: '3 months of unlimited access + supporter status on yashhooda.ai',
-        price:       5000,  // $50.00 in cents
+        name:        'Supporter — Unlimited, billed every 3 months',
+        description: 'Unlimited access + supporter status on yashhooda.ai, renews every 3 months',
+        price:       5000,  // $50.00 in cents, charged every 3 months
         months:      3,
     },
 };
@@ -49,7 +52,7 @@ export default async function handler(req, res) {
 
     const selectedPlan = PLANS[plan];
 
-    // Signed-in buyer: their verified account email. Signed out: Stripe's email is used.
+    // A renewing plan has to belong to an account, so buyers must be signed in.
     let accountEmail = null;
     try {
         const authUser = getAuthUser(req);
@@ -57,6 +60,13 @@ export default async function handler(req, res) {
             accountEmail = authUser.email.toLowerCase().trim();
         }
     } catch { /* no JWT_SECRET or bad token: treat as signed out */ }
+    if (!accountEmail) {
+        return res.status(401).json({ error: 'login_required', message: 'Please sign in to upgrade.' });
+    }
+
+    // Reuse their Stripe customer if they've paid before, so the billing portal shows every plan.
+    const existingCustomer = await getStripeCustomer(accountEmail);
+    const meta = { plan, months: selectedPlan.months.toString(), accountEmail };
 
     try {
         const session = await stripe.checkout.sessions.create({
@@ -70,17 +80,14 @@ export default async function handler(req, res) {
                         images:      ['https://yashhooda.ai/images/og-image.png'],
                     },
                     unit_amount: selectedPlan.price,
+                    recurring:   { interval: 'month', interval_count: selectedPlan.months },
                 },
                 quantity: 1,
             }],
-            mode:     'payment',
-            ...(accountEmail ? { customer_email: accountEmail } : {}),
-            metadata: {
-                sessionId,
-                plan,
-                months: selectedPlan.months.toString(),
-                ...(accountEmail ? { accountEmail } : {}),
-            },
+            mode:     'subscription',
+            ...(existingCustomer ? { customer: existingCustomer } : { customer_email: accountEmail }),
+            metadata:          { sessionId, ...meta },
+            subscription_data: { metadata: meta },
             success_url: `https://yashhooda.ai/?payment=success&plan=${plan}`,
             cancel_url:  `https://yashhooda.ai/?payment=cancelled`,
         });

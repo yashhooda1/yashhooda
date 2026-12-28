@@ -21,6 +21,7 @@ import {
     bearerKey, resolveKey, touchKey, planFor, startPairing, pollPairing,
     checkWatchLimits, peekWatchUsage, recordSpend, MAX_MESSAGE_CHARS,
 } from '../lib/watchApi.js';
+import { termsCheck } from '../lib/legal.js';
 
 export const config = { runtime: 'nodejs' };
 
@@ -142,6 +143,10 @@ export default async function handler(req, res) {
             const authUser = { email: key.email };
             const plan     = await planFor(key.email);
             const isAdmin  = plan === 'admin';
+
+            // Dec 28, 2026: everyone but the admin must have agreed to the terms (lib/legal.js).
+            const termsBlock = await termsCheck(req, authUser, isAdmin);
+            if (termsBlock) return res.status(termsBlock.status).json(termsBlock.body);
 
             const guard = await guardRequest(req, authUser, message, { isAdmin });
             if (!guard.ok) return res.status(guard.status).json(guard.body);

@@ -20,6 +20,7 @@ import { guardRequest } from '../lib/contentGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
 
 import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
+import { termsCheck } from '../lib/legal.js';
 export const maxDuration = 90;
 
 const redis = new Redis({
@@ -312,6 +313,10 @@ export default async function handler(req, res) {
     const guard = await guardRequest(req, authUser, prompt, { isAdmin });
     if (!guard.ok) return res.status(guard.status).json(guard.body);
     const isAdminReq = isAdmin;
+
+    // Dec 28, 2026: everyone but the admin must have agreed to the terms (lib/legal.js).
+    const termsBlock = await termsCheck(req, authUser, isAdmin);
+    if (termsBlock) return res.status(termsBlock.status).json(termsBlock.body);
     const ks = await checkKillSwitch('code-agent', isAdminReq);
     if (!ks.ok) return res.status(ks.status).json(ks.body);
 

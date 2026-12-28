@@ -14,7 +14,7 @@ import { getStripeCustomer, saveStripeCustomer } from '../lib/usageLimit.js';
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 export default async function handler(req, res) {
-    const g = await gate(req, res, { endpoint: 'billing-portal', methods: ['POST'], auth: 'user' });
+    const g = await gate(req, res, { endpoint: 'billing-portal', methods: ['POST'], auth: 'user', terms: false }); // cancelling always works
     if (!g.ok) return;
 
     const email = g.user?.email?.toLowerCase().trim();

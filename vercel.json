@@ -194,6 +194,10 @@
     {
       "path": "/api/agent-learn",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/moderation-digest",
+      "schedule": "0 13 * * *"
     }
   ]
 }

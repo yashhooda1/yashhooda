@@ -1,8 +1,10 @@
 // ══════════════════════════════════════════════════════
 // AGENT FAILURE NOTIFIER
-// Sends email via Resend + push via ntfy.sh
+// Sends email via Resend + push via ntfy (lib/alerts.js)
 // Called from any API route on catch(err)
 // ══════════════════════════════════════════════════════
+
+import { sendEmail, notifyEvent } from '../lib/alerts.js';
 
 export async function notifyFailure({ route, model, error, userMessage, sessionId }) {
   const ts        = new Date().toISOString();
@@ -21,53 +23,12 @@ export async function notifyFailure({ route, model, error, userMessage, sessionI
   ].join('\n');
 
   // ── Fire both in parallel, never throw ──
+  // Dec 28, 2026: senders moved to lib/alerts.js. Email goes to ALERT_EMAIL (set in Vercel,
+  // no longer written in the code). Push needs NTFY_TOPIC: the old default topic
+  // 'yash-agent-alerts' was public, so anyone who subscribed to it saw visitors' messages.
+  // The push now carries the route and error only; the visitor's message stays in the email.
   await Promise.allSettled([
-    sendEmail(subject, body),
-    sendPush(subject, body),
+    sendEmail({ subject, text: body }),
+    notifyEvent({ kind: 'failure', title: subject, body: `${route} failed (${model || 'N/A'}): ${shortErr.slice(0, 150)}`, priority: 'high', tags: 'warning' }),
   ]);
-}
-
-async function sendEmail(subject, body) {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return;
-  try {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${key}`,
-        'Content-Type':  'application/json',
-      },
-      body: JSON.stringify({
-        // Nov 2026: was 'alerts@yashhooda1.vercel.app' — a vercel.app address can't be a verified
-        // Resend sender. Use the yashhooda.ai domain the signup/reset emails already send from.
-        from:    process.env.ALERT_FROM || 'HoodaAgents Alerts <noreply@yashhooda.ai>',
-        to:      'yash.hooda6@gmail.com',
-        subject,
-        text:    body,
-      }),
-    });
-    // A rejected send (bad sender, bad key) used to pass silently — surface it in Vercel logs.
-    if (!r.ok) console.error('[NOTIFY] Email rejected:', r.status, (await r.text()).slice(0, 200));
-  } catch (e) {
-    console.error('[NOTIFY] Email failed:', e.message);
-  }
-}
-
-async function sendPush(subject, body) {
-  const topic = process.env.NTFY_TOPIC || 'yash-agent-alerts';
-  try {
-    // Strip non-ASCII chars from headers — ntfy requires ByteString (0-255 only)
-    const safeSubject = subject.replace(/[^\x00-\xFF]/g, '?');
-    await fetch(`https://ntfy.sh/${topic}`, {
-      method:  'POST',
-      headers: {
-        'Title':    safeSubject,
-        'Priority': 'high',
-        'Tags':     'warning,robot',
-      },
-      body: body.replace(/[^\x00-\xFF]/g, '?'),
-    });
-  } catch (e) {
-    console.error('[NOTIFY] Push failed:', e.message);
-  }
 }

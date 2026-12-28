@@ -16,7 +16,7 @@ import { Redis }         from '@upstash/redis';
 import { rateLimit }     from '../lib/rateLimit.js';
 import { notifyFailure } from './_notify.js';
 import { getAuthUser, isAdminRequest } from '../lib/auth.js';
-import { guardRequest } from '../lib/contentGuard.js';
+import { guardRequest, screenReply } from '../lib/contentGuard.js';
 import { checkKillSwitch } from '../lib/killSwitch.js';
 
 import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
@@ -452,6 +452,16 @@ export default async function handler(req, res) {
 
         const elapsed = Date.now() - startTime;
         console.log(`[CODE-AGENT] Complete in ${elapsed}ms`);
+
+        // Dec 28, 2026: harmful-output screen (keyword + AI); a flag alerts Yash and withholds the code.
+        const outScreen = await screenReply(req, authUser, `${code}\n${explanation || ''}`, { isAdmin, surface: 'code-agent', model: cfg.model });
+        if (outScreen.blocked) {
+            return res.status(200).json({
+                code: '', language, taskType, plan,
+                explanation: "I can't help with that one. Try rephrasing your request.",
+                review: null, suggestions: [], modelUsed: cfg.model, elapsed,
+            });
+        }
 
         return res.status(200).json({
             code,

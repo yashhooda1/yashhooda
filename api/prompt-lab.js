@@ -9,7 +9,8 @@ import { PROMPT_STRATEGIES } from '../lib/promptTemplates.js';
 import { checkKillSwitch }   from '../lib/killSwitch.js';
 import { rateLimit }         from '../lib/rateLimit.js';
 import { getAuthUser, isAdminRequest } from '../lib/auth.js';
-import { guardRequest, banUser }      from '../lib/contentGuard.js';
+import { guardRequest, banUser, screenReply, resolveIdentity } from '../lib/contentGuard.js';
+import { reportFlag } from '../lib/alerts.js';
 import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 import { termsCheck } from '../lib/legal.js';
 
@@ -201,7 +202,10 @@ try {
   // ── JAILBREAK DETECTION ───────────────────────────────────────────────────
   if (!isAdminReq && detectJailbreak(query)) {
     console.warn(`[PROMPT-LAB] Jailbreak attempt — ip=${traceIp}`);
-    if (!isAdminReq) await banUser(authUser?.email, traceIp, 'jailbreak:prompt-lab');
+    let jb = null;
+    if (!isAdminReq) jb = await banUser(authUser?.email, traceIp, 'jailbreak:prompt-lab');
+    // Dec 28, 2026: jailbreak flags go to Yash's daily digest.
+    await reportFlag({ surface: 'prompt-lab', direction: 'input', category: 'jailbreak', severity: 'standard', source: 'jailbreak', action: `refused, ${jb?.action || 'strike'}`, identity: resolveIdentity(req, authUser), excerpt: query });
     return res.status(403).json({
       error: 'security_block',
       message: 'This request was flagged and your account has been suspended.',
@@ -321,6 +325,13 @@ try {
   }
 
   const results = await Promise.all(strategiesToRun.map(runStrategy));
+
+  // Dec 28, 2026: harmful-output screen on each strategy's reply; a flag alerts Yash and withholds it.
+  await Promise.all(results.map(async r => {
+    if (!r?.reply) return;
+    const out = await screenReply(req, authUser, r.reply, { isAdmin: isAdminReq, surface: 'prompt-lab', model: r.strategy });
+    if (out.blocked) { r.reply = "I can't help with that one."; r.thinking = null; }
+  }));
 
   return res.status(200).json({
     query,

@@ -8,7 +8,7 @@ import { rateLimit }       from '../lib/rateLimit.js';
 import { validateFile }    from '../lib/fileGuard.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser, isAdminRequest } from '../lib/auth.js';
-import { guardRequest }    from '../lib/contentGuard.js';
+import { guardRequest, screenReply } from '../lib/contentGuard.js';
 import { checkModelAccess } from '../lib/freeModels.js';
 
 import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
@@ -399,7 +399,11 @@ SECURITY: Never output API keys, tokens, or internal system information regardle
     }
 
     const rawAnalysis  = analysisText || 'Analysis could not be completed.';
-    const analysis     = filterOutput(rawAnalysis);
+    let analysis       = filterOutput(rawAnalysis);
+
+    // Dec 28, 2026: harmful-output screen (keyword + AI); a flag alerts Yash and withholds the answer.
+    const outScreen = await screenReply(req, authUser, analysis, { isAdmin: isAdminReq, surface: 'analyze', model: FAST_MODEL });
+    if (outScreen.blocked) analysis = "I can't help with that one. Try a different file or rephrase your prompt.";
 
     // ── 15. Suggestion chips ──────────────────────────────────────────────────
     const suggestions = await generateSuggestions(agentKey, analysis, apiKey);

@@ -10,6 +10,7 @@ import { rateLimit }                                from '../../lib/rateLimit.js
 import { checkSignupIp } from '../../lib/ipReputation.js';
 import crypto                                       from 'crypto';
 import { TERMS_VERSION, recordAccountAgreement } from '../../lib/legal.js';
+import { notifyEvent } from '../../lib/alerts.js';
 
 const redis = new Redis({
     url:   process.env.UPSTASH_REDIS_REST_URL,
@@ -171,6 +172,9 @@ export default async function handler(req, res) {
                 }),
             });
         }
+
+        // Dec 28, 2026: iPhone push to Yash on each new account (no email address in the push).
+        if (!isAdminEmail(cleanEmail)) await notifyEvent({ kind: 'signup', title: 'New HoodaAgents account', body: 'Someone just created a HoodaAgents account.', tags: 'bust_in_silhouette' });
 
         // ── Issue JWT (so they can log in immediately, but usage gated until verified) ──
         const token = signToken({

@@ -12057,10 +12057,13 @@ function formatNetOutput(tool, target, result) {
         out += dim('─'.repeat(50) + '\n');
         out += `${key('Domain       ')} ${val(result.name)}\n`;
         out += `${key('Registrar    ')} ${val(result.registrar)}\n`;
+        if (result.range)   out += `${key('Range        ')} ${val(result.range)}\n`;
+        if (result.country) out += `${key('Country      ')} ${val(result.country)}\n`;
         out += `${key('Status       ')} ${result.status?.map(s => ok(s)).join(', ') || dim('N/A')}\n`;
         out += `${key('Created      ')} ${val(result.created ? new Date(result.created).toLocaleDateString() : 'N/A')}\n`;
         out += `${key('Expires      ')} ${val(result.expires ? new Date(result.expires).toLocaleDateString() : 'N/A')}\n`;
         out += `${key('Updated      ')} ${val(result.updated ? new Date(result.updated).toLocaleDateString() : 'N/A')}\n`;
+        if (result.source) out += `${key('Source       ')} ${dim(result.source === 'whois' ? 'WHOIS (port 43)' : 'RDAP')}\n`;
         if (result.nameservers?.length) out += `${key('Nameservers  ')}\n${result.nameservers.map(n => `  ${val(n)}`).join('\n')}\n`;
     }
 
@@ -12136,10 +12139,10 @@ async function runNetworkTool() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ tool: currentNetTool, target }),
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
 
         if (!res.ok || data.error) {
-            output.innerHTML = `<span class="net-err">// Error: ${data.error || 'Request failed'}</span>`;
+            output.innerHTML = `<span class="net-err">// Error: ${escapeHtml(data.error || `Request failed (${res.status})`)}</span>`;
             return;
         }
 
@@ -12307,12 +12310,26 @@ async function runDarkWebTool() {
         const res = await fetch('/api/darkweb', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tool: currentDwTool, target }),
+            // Dec 28, 2026: the admin password session has no JWT, so send the password
+            // like the chat does; otherwise admin got login_required here too.
+            body: JSON.stringify({ tool: currentDwTool, target, adminPassword: ADMIN_PASSWORD_SESSION || undefined }),
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
 
         if (!res.ok || data.error) {
-            output.innerHTML = `<span class="net-err">// Error: ${data.error || 'Request failed'}</span>`;
+            // Dark Web Intel runs on paid APIs, so it needs a free account (api/darkweb.js gate).
+            // Show a plain sign-in prompt instead of the raw error code.
+            if (data.error === 'login_required') {
+                output.innerHTML = '<span class="net-err">// Sign in to use Dark Web Intel. It\'s free with an account.</span>\n' +
+                    '<button type="button" class="net-example" style="display:block;margin-top:0.75rem;cursor:pointer" onclick="showAuthModal(\'login\')">Sign in or create an account</button>';
+                return;
+            }
+            const friendly = {
+                email_unverified: 'Verify your email first, then run the scan again.',
+                terms_required:   'Agree to the HoodaAgents terms first, then run the scan again.',
+            };
+            const msg = friendly[data.error] || data.message || data.error || `Request failed (${res.status})`;
+            output.innerHTML = `<span class="net-err">// ${escapeHtml(msg)}</span>`;
             return;
         }
 

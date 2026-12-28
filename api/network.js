@@ -1,6 +1,7 @@
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import dns from 'dns';
+import { lookupWhois, WhoisError } from '../lib/whois.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -42,30 +43,15 @@ export default async function handler(req, res) {
     }
 
     if (tool === 'whois') {
-      // WHOIS via whois.iana.org HTTP API
-      const whoisRes = await fetch(`https://www.whois.com/whois/${sanitized}`, {
-        headers: { 'User-Agent': 'Mozilla/5.0' },
-        signal: AbortSignal.timeout(8000),
-      });
-      // Use rdap instead — more reliable JSON API
-      const rdapRes = await fetch(`https://rdap.org/domain/${sanitized}`, {
-        signal: AbortSignal.timeout(8000),
-      });
-      if (rdapRes.ok) {
-        const rdap = await rdapRes.json();
-        const formatted = {
-          name: rdap.ldhName || sanitized,
-          status: rdap.status || [],
-          registrar: rdap.entities?.find(e => e.roles?.includes('registrar'))?.vcardArray?.[1]?.find(v => v[0] === 'fn')?.[3] || 'Unknown',
-          created: rdap.events?.find(e => e.eventAction === 'registration')?.eventDate || null,
-          expires: rdap.events?.find(e => e.eventAction === 'expiration')?.eventDate || null,
-          updated: rdap.events?.find(e => e.eventAction === 'last changed')?.eventDate || null,
-          nameservers: rdap.nameservers?.map(n => n.ldhName) || [],
-          raw: rdap,
-        };
+      // Dec 28, 2026: registry RDAP → rdap.org → port-43 WHOIS (lib/whois.js).
+      // rdap.org alone failed for yashhooda.ai and gave no reason.
+      try {
+        const formatted = await lookupWhois(sanitized);
         return res.status(200).json({ tool, target: sanitized, result: formatted });
+      } catch (e) {
+        if (e instanceof WhoisError) return res.status(e.status).json({ error: e.message });
+        throw e;
       }
-      return res.status(502).json({ error: 'WHOIS lookup failed' });
     }
 
     if (tool === 'ping') {

@@ -17,7 +17,10 @@ export const maxDuration = 60;
 
 const MAX_BASE64_LENGTH = 7_340_032;
 const MAX_IMAGES        = 4;   // Dec 2026: an image message can carry up to 4 (keep in step with index.html)
-const MAX_TEXT_CHARS    = 40_000;
+const MAX_DOCS          = 4;   // Dec 29, 2026: and up to 4 PDF/text files, in the same message
+const MAX_ATTACHMENTS   = MAX_IMAGES + MAX_DOCS;
+const MAX_TEXT_CHARS    = 40_000;   // per text file
+const MAX_TOTAL_TEXT    = 100_000;  // all text files in one message together
 
 // ── OUTPUT FILTER ─────────────────────────────────────────────────────────────
 const OUTPUT_BLOCKLIST = [
@@ -198,7 +201,7 @@ export default async function handler(req, res) {
         return res.status(413).json({ error: 'Request too large.' });
     }
 
-    const { file, mimeType, fileName, userPrompt, sessionId, adminPassword, enableWebSearch = false, extraImages } = req.body;
+    const { file, mimeType, fileName, userPrompt, sessionId, adminPassword, enableWebSearch = false, extraImages, extraFiles } = req.body;
 
     // ── RESOLVE USER + ADMIN ──────────────────────────────────────────────────
     const authUser   = getAuthUser(req);
@@ -251,19 +254,24 @@ export default async function handler(req, res) {
         });
     }
 
-    // ── 6b. Extra images (Dec 2026) — only with an image, up to MAX_IMAGES in all, each checked like the first
+    // ── 6b. Extra attachments — images since Dec 2026, PDF/text files too since Dec 29, 2026.
+    // extraFiles carries any allowed type; extraImages is the older images-only field, still
+    // accepted for pages loaded before this change. Each one is checked like the first file.
     const extras = [];
-    if (extraImages !== undefined) {
-        if (!mime.startsWith('image/') || !Array.isArray(extraImages))
-            return res.status(400).json({ error: 'extraImages is only accepted with an image.' });
-        if (extraImages.length + 1 > MAX_IMAGES)
-            return res.status(400).json({ error: `Too many images. Maximum is ${MAX_IMAGES} per message.` });
-        for (const x of extraImages) {
+    for (const [field, list] of [['extraImages', extraImages], ['extraFiles', extraFiles]]) {
+        if (list === undefined) continue;
+        if (!Array.isArray(list))
+            return res.status(400).json({ error: `${field} must be an array.` });
+        if (extras.length + list.length + 1 > MAX_ATTACHMENTS)
+            return res.status(400).json({ error: `Too many attachments. Maximum is ${MAX_IMAGES} images and ${MAX_DOCS} files per message.` });
+        for (const x of list) {
             const xMime = String(x?.mimeType || '').toLowerCase().trim();
             const xFile = x?.file;
-            const xName = typeof x?.fileName === 'string' ? x.fileName.slice(0, 200) : 'image';
-            if (typeof xFile !== 'string' || !xMime.startsWith('image/'))
-                return res.status(400).json({ error: 'Each extra image needs base64 data and an image type.' });
+            const xName = typeof x?.fileName === 'string' ? x.fileName.slice(0, 200) : (xMime.startsWith('image/') ? 'image' : 'file');
+            if (typeof xFile !== 'string' || !xMime)
+                return res.status(400).json({ error: 'Each extra attachment needs base64 data and a file type.' });
+            if (field === 'extraImages' && !xMime.startsWith('image/'))
+                return res.status(400).json({ error: 'extraImages only takes images.' });
             const check = validateFile(xFile, xMime, xName);
             if (!check.valid) return res.status(400).json({ error: 'File rejected.', reasons: check.errors });
             if (xFile.length > MAX_BASE64_LENGTH)
@@ -271,6 +279,12 @@ export default async function handler(req, res) {
             extras.push({ file: xFile, mime: xMime, name: xName });
         }
     }
+    const attachments = [{ file, mime, name: fileName || (mime.startsWith('image/') ? 'image' : 'file') }, ...extras];
+    const imageCount  = attachments.filter(a => a.mime.startsWith('image/')).length;
+    if (imageCount > MAX_IMAGES)
+        return res.status(400).json({ error: `Too many images. Maximum is ${MAX_IMAGES} per message.` });
+    if (attachments.length - imageCount > MAX_DOCS)
+        return res.status(400).json({ error: `Too many files. Maximum is ${MAX_DOCS} PDF or text files per message.` });
 
     // ── 7. API key ────────────────────────────────────────────────────────────
     const apiKey = process.env.ANTHROPIC_API_KEY;
@@ -283,12 +297,24 @@ export default async function handler(req, res) {
     const isText  = mime.startsWith('text/');
     const isPDF   = mime === 'application/pdf';
 
-    let contentSample = '';
-    if (isText) contentSample = decodeTextFile(file) || '';
+    // Dec 29, 2026: every text attachment is decoded (MAX_TEXT_CHARS each, MAX_TOTAL_TEXT together).
+    let textBudget = MAX_TOTAL_TEXT;
+    for (const a of attachments) {
+        if (!a.mime.startsWith('text/')) continue;
+        const decoded = decodeTextFile(a.file);
+        if (decoded === null) continue;
+        a.text = decoded.slice(0, Math.max(0, textBudget));
+        a.leftOut  = !a.text && decoded.length > 0;
+        a.cutShort = !a.leftOut && a.text.length < decoded.length;
+        textBudget -= a.text.length;
+    }
+    const texts = attachments.filter(a => a.text).map(a => a.text);
+    const contentSample = texts.join('\n');
 
     // ── 8b. CONTENT SAFETY + AUTO-BAN ─────────────────────────────────────────
     // Screen the user's prompt and any decoded text content before spending tokens.
-    const screenText = `${prompt}\n${contentSample}`.slice(0, 8000);
+    // Each text file gets the same first-8,000-character screen a single file always had.
+    const screenText = [prompt, ...texts.map(t => t.slice(0, 8000))].join('\n').slice(0, 8000 * Math.max(1, texts.length));
     const guard = await guardRequest(req, authUser, screenText, { isAdmin: isAdminReq });
     if (!guard.ok) return res.status(guard.status).json(guard.body);
 
@@ -297,19 +323,33 @@ export default async function handler(req, res) {
     const agentMeta = AGENT_META[agentKey];
     const systemExt = AGENT_SYSTEM_EXT[agentKey] || AGENT_SYSTEM_EXT.general;
 
-    console.log(`[ANALYZE] agent=${agentKey} mime=${mime} file=${fileName || 'unnamed'} prompt="${prompt.slice(0, 60)}"`);
+    console.log(`[ANALYZE] agent=${agentKey} mime=${mime} file=${fileName || 'unnamed'} attachments=${attachments.length} prompt="${prompt.slice(0, 60)}"`);
 
     // ── 10. Build Claude messages ─────────────────────────────────────────────
     let userContent = [];
 
-    if (isImage) {
-        const names = [fileName || 'image', ...extras.map(x => x.name)];
+    if (extras.length) {
+        // Several attachments (Dec 29, 2026): each one goes to the model in order, named, then the prompt.
+        for (const a of attachments) {
+            if (a.mime.startsWith('image/')) {
+                userContent.push({ type: 'image', source: { type: 'base64', media_type: a.mime, data: a.file } });
+            } else if (a.mime === 'application/pdf') {
+                userContent.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: a.file }, title: a.name });
+            } else if (a.mime.startsWith('text/')) {
+                const body = a.text === undefined ? '(could not decode file)'
+                    : a.leftOut ? '(left out: the files in this message are too long to read together)'
+                    : a.text;
+                userContent.push({ type: 'text', text: `Here is the content of "${a.name}"${a.cutShort ? ' (cut short for length)' : ''}:\n\n\`\`\`\n${body}\n\`\`\`` });
+            } else {
+                return res.status(400).json({ error: `Unsupported file type: ${a.mime}` });
+            }
+        }
+        const order = attachments.map((a, i) => `${i + 1}. ${a.name}`).join(', ');
+        userContent.push({ type: 'text', text: `${prompt}\n\nThere are ${attachments.length} attachments, in this order: ${order}\nPlease provide a thorough, structured analysis that covers each attachment and how they relate.` });
+    } else if (isImage) {
         userContent = [
             { type: 'image', source: { type: 'base64', media_type: mime, data: file } },
-            ...extras.map(x => ({ type: 'image', source: { type: 'base64', media_type: x.mime, data: x.file } })),
-            { type: 'text',  text: extras.length
-                ? `${prompt}\n\nThere are ${names.length} images, in this order: ${names.join(', ')}\nPlease provide a thorough, structured analysis that covers each image and how they relate.`
-                : `${prompt}\n\nFile name: ${fileName || 'image'}\nPlease provide a thorough, structured analysis.` },
+            { type: 'text',  text: `${prompt}\n\nFile name: ${fileName || 'image'}\nPlease provide a thorough, structured analysis.` },
         ];
     } else if (isPDF) {
         userContent = [

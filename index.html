@@ -4297,7 +4297,7 @@
     <input type="file" id="img-file-input" multiple accept="image/*,application/pdf,text/plain,text/csv,text/markdown,.md,.csv,.txt,.pdf" style="display:none" onchange="handleImageSelect(event)" />
     <div class="chat-input-row">
         <button class="chat-icon-btn" id="voice-btn" onclick="toggleVoice()" title="Voice input">🎤</button>
-        <button class="chat-icon-btn" id="img-btn" onclick="document.getElementById('img-file-input').click()" title="Send up to 4 images, or one file">🖼️</button>
+        <button class="chat-icon-btn" id="img-btn" onclick="document.getElementById('img-file-input').click()" title="Send up to 4 images and 4 files at once">🖼️</button>
         <input class="chat-input" id="chat-input" type="text" placeholder="Ask anything..." onkeydown="if(event.key==='Enter') sendMsg()" />
         <button class="chat-send" onclick="sendMsg()">➤</button>
     </div>
@@ -10533,6 +10533,15 @@ async function loadHistoryList() {
     }
 }
 
+// Dec 29, 2026: a saved message with images shows how many, plus its text, instead of "[media message]".
+function mediaSummary(content) {
+    if (!Array.isArray(content)) return '[media message]';
+    const n = content.filter(b => b && b.type === 'image').length;
+    const t = content.filter(b => b && b.type === 'text').map(b => b.text).join(' ');
+    const out = (n ? '🖼️ ' + n + ' image' + (n > 1 ? 's' : '') + (t ? ' · ' : '') : '') + t;
+    return out || '[media message]';
+}
+
 // ── NEW: Load a saved chat back into the chat window ──
 async function loadSavedChat(chatId) {
     try {
@@ -10554,7 +10563,7 @@ async function loadSavedChat(chatId) {
         messages.forEach(m => {
             const d = document.createElement('div');
             d.className = `msg ${m.role === 'user' ? 'user' : 'bot'}`;
-            d.textContent = typeof m.content === 'string' ? m.content : '[media message]';
+            d.textContent = typeof m.content === 'string' ? m.content : mediaSummary(m.content);
             msgs.appendChild(d);
         });
         msgs.scrollTop = msgs.scrollHeight;
@@ -10828,11 +10837,14 @@ const ANALYZE_ALLOWED = new Set([
   'application/pdf','text/plain','text/csv','text/markdown',
 ]);
  
-// Dec 2026: up to MAX_IMAGES_PER_MESSAGE images in one message, or one document on its own.
+// Dec 2026: up to MAX_IMAGES_PER_MESSAGE images in one message. Dec 29, 2026: plus up to
+// MAX_FILES_PER_MESSAGE PDF/text files in the same message; any message with a file goes to the analyzer.
 // pendingImageBase64 / pendingImageType / pendingFileName always mirror the FIRST pending
 // file, so the routes that take one file (image edit, video, code agent checks) keep working.
 let pendingFiles = [];                       // [{ base64, type, name, dataUrl, isImage }]
 const MAX_IMAGES_PER_MESSAGE = 4;            // keep in step with api/chat.js and api/analyze.js
+const MAX_FILES_PER_MESSAGE  = 4;            // PDF/text files; keep in step with MAX_DOCS in api/analyze.js
+const MAX_TOTAL_ATTACH_B64   = 4_200_000;    // everything in one analyzer message (Vercel caps a request body at 4.5 MB)
 const IMAGE_MAX_EDGE         = 1568;         // px on the longer side after downscaling
 const IMAGE_KEEP_BYTES       = 900 * 1024;   // a small image under the edge limit goes as-is
 const MAX_TOTAL_IMAGE_B64    = 3_600_000;    // all images in one message (Vercel caps a request body at 4.5 MB)
@@ -10846,7 +10858,23 @@ function syncPendingGlobals() {
     pendingImageBase64      = first ? first.base64 : null;
     pendingImageType        = first ? first.type   : null;
     pendingFileName         = first ? first.name   : null;
-    pendingFileIsAnalyzable = !!first && !first.isImage;
+    pendingFileIsAnalyzable = pendingFiles.some(p => !p.isImage);   // any PDF/text file sends the message to the analyzer
+}
+
+// True when one more attachment of this size still lets the message send.
+function fitsInMessage(base64, isImage) {
+    const all  = pendingFiles.reduce((n, p) => n + p.base64.length, 0);
+    const imgs = pendingFiles.filter(p => p.isImage).reduce((n, p) => n + p.base64.length, 0);
+    if (all + base64.length > MAX_TOTAL_ATTACH_B64) return false;
+    return !isImage || imgs + base64.length <= MAX_TOTAL_IMAGE_B64;
+}
+
+// "3 images and 2 files", for labels.
+function attachmentLabel(imgCount, docCount) {
+    const parts = [];
+    if (imgCount) parts.push(imgCount + ' image' + (imgCount > 1 ? 's' : ''));
+    if (docCount) parts.push(docCount + ' file' + (docCount > 1 ? 's' : ''));
+    return parts.join(' and ');
 }
 
 function readFileAsDataUrl(file) {
@@ -10900,35 +10928,36 @@ async function handleImageSelect(e) {
     const images = files.filter(f => f.type.startsWith('image/'));
     const docs   = files.filter(f => !f.type.startsWith('image/'));
 
-    // A PDF or text file goes on its own, one at a time.
-    if (docs.length) {
-        if (images.length || docs.length > 1) {
-            addBotMsg('❌ Send one PDF or text file at a time, on its own. Images can go up to ' + MAX_IMAGES_PER_MESSAGE + ' per message.');
-            return;
-        }
-        const f = docs[0];
+    // PDF and text files (Dec 29, 2026): added next to any images already waiting, up to MAX_FILES_PER_MESSAGE.
+    const docRoom = MAX_FILES_PER_MESSAGE - pendingFiles.filter(p => !p.isImage).length;
+    if (docs.length > docRoom) {
+        addBotMsg(docRoom > 0
+            ? 'Only the first ' + docRoom + ' file' + (docRoom > 1 ? 's were' : ' was') + ' added. You can send up to ' + MAX_FILES_PER_MESSAGE + ' files in one message.'
+            : 'You can send up to ' + MAX_FILES_PER_MESSAGE + ' files in one message.');
+    }
+    for (const f of docs.slice(0, Math.max(0, docRoom))) {
         if (f.size > 5 * 1024 * 1024) {
-            addBotMsg('❌ File is too large (' + (f.size/1048576).toFixed(1) + ' MB). Max is 5 MB.');
-            return;
+            addBotMsg('❌ "' + f.name + '" is too large (' + (f.size/1048576).toFixed(1) + ' MB). Max is 5 MB.');
+            continue;
         }
-        const dataUrl = await readFileAsDataUrl(f);
-        pendingFiles = [{ base64: dataUrl.split(',')[1], type: f.type, name: f.name, dataUrl, isImage: false }];
-        syncPendingGlobals();
-        renderPendingFiles();
-        return;
+        let dataUrl;
+        try { dataUrl = await readFileAsDataUrl(f); } catch { addBotMsg('❌ Could not read "' + f.name + '".'); continue; }
+        const base64 = dataUrl.split(',')[1] || '';
+        if (!fitsInMessage(base64, false)) {
+            addBotMsg('❌ "' + f.name + '" would make this message too large to send. Send it in your next message.');
+            continue;
+        }
+        pendingFiles.push({ base64, type: f.type, name: f.name, dataUrl, isImage: false });
     }
 
-    // Images: a pending document is replaced; otherwise new images are added to the ones waiting.
-    if (pendingFiles.some(p => !p.isImage)) pendingFiles = [];
-    const room = MAX_IMAGES_PER_MESSAGE - pendingFiles.length;
-    if (room <= 0) {
+    // Images: added to the ones already waiting, up to MAX_IMAGES_PER_MESSAGE.
+    const room = MAX_IMAGES_PER_MESSAGE - pendingFiles.filter(p => p.isImage).length;
+    if (images.length && room <= 0) {
         addBotMsg('You can send up to ' + MAX_IMAGES_PER_MESSAGE + ' images in one message.');
-        return;
-    }
-    if (images.length > room) {
+    } else if (images.length > room) {
         addBotMsg('Only the first ' + room + ' image' + (room > 1 ? 's were' : ' was') + ' added. You can send up to ' + MAX_IMAGES_PER_MESSAGE + ' in one message.');
     }
-    for (const f of images.slice(0, room)) {
+    for (const f of images.slice(0, Math.max(0, room))) {
         const maxBytes = f.type === 'image/gif' ? 3 * 1024 * 1024 : 20 * 1024 * 1024;
         if (f.size > maxBytes) {
             addBotMsg('❌ "' + f.name + '" is too large (' + (f.size/1048576).toFixed(1) + ' MB). Max is ' + (maxBytes/1048576) + ' MB.');
@@ -10937,8 +10966,7 @@ async function handleImageSelect(e) {
         let prepared;
         try { prepared = await prepareImage(f); } catch { addBotMsg('❌ Could not read "' + f.name + '".'); continue; }
         const base64 = prepared.dataUrl.split(',')[1];
-        const used = pendingFiles.reduce((n, p) => n + p.base64.length, 0);
-        if (used + base64.length > MAX_TOTAL_IMAGE_B64) {
+        if (!fitsInMessage(base64, true)) {
             addBotMsg('❌ "' + f.name + '" would make this message too large to send. Send it in your next message.');
             continue;
         }
@@ -10977,10 +11005,14 @@ function renderPendingFiles() {
         wrap.appendChild(item);
     });
     const imgCount = pendingFiles.filter(p => p.isImage).length;
-    if (imgCount > 1) {
+    const docCount = pendingFiles.length - imgCount;
+    if (pendingFiles.length > 1) {
         const c = document.createElement('span');
         c.className = 'img-preview-count';
-        c.textContent = imgCount + '/' + MAX_IMAGES_PER_MESSAGE + ' images';
+        const parts = [];
+        if (imgCount) parts.push(imgCount + '/' + MAX_IMAGES_PER_MESSAGE + ' images');
+        if (docCount) parts.push(docCount + '/' + MAX_FILES_PER_MESSAGE + ' files');
+        c.textContent = parts.join(' · ');
         wrap.appendChild(c);
     }
     wrap.classList.toggle('has-img', pendingFiles.length > 0);
@@ -11077,24 +11109,33 @@ function addBotMsg(text) {
 async function analyzeFile(userPrompt) {
     if (!pendingImageBase64 || !pendingImageType) return false;
     const msgs = document.getElementById('chat-messages');
-    const fileName = pendingFileName || 'file';
-    const mimeType = pendingImageType;
-    const fileData = pendingImageBase64;
-    const isImage  = mimeType.startsWith('image/');
-    // Dec 2026: every pending image goes to the analyzer, not just the first.
-    const allImages   = isImage ? pendingFiles.filter(p => p.isImage) : [];
-    const extraImages = allImages.slice(1).map(p => ({ file: p.base64, mimeType: p.type, fileName: p.name }));
-    const fileLabel   = allImages.length > 1 ? allImages.length + ' images' : fileName;
+    // Dec 2026: every pending image goes to the analyzer. Dec 29, 2026: every pending PDF/text file too.
+    const all = pendingFiles.length ? pendingFiles.slice()
+        : [{ base64: pendingImageBase64, type: pendingImageType, name: pendingFileName || 'file', isImage: pendingImageType.startsWith('image/') }];
+    const fileName   = all[0].name || 'file';
+    const mimeType   = all[0].type;
+    const fileData   = all[0].base64;
+    const extraFiles = all.slice(1).map(p => ({ file: p.base64, mimeType: p.type, fileName: p.name }));
+    const allImages  = all.filter(p => p.isImage);
+    const allDocs    = all.filter(p => !p.isImage);
+    const fileLabel  = all.length > 1 ? attachmentLabel(allImages.length, allDocs.length) : fileName;
  
     const userDiv = document.createElement('div');
     userDiv.className = 'msg user';
-    if (isImage) {
-        if (userPrompt) userDiv.textContent = userPrompt;
-        appendImagesToBubble(userDiv, allImages.length ? allImages : [{ type: mimeType, base64: fileData }]);
-    } else {
-        const icons = { 'application/pdf':'📄', 'text/plain':'📝', 'text/csv':'📊', 'text/markdown':'📝' };
-        userDiv.textContent = (icons[mimeType] || '📎') + ' ' + fileName + (userPrompt ? '\n' + userPrompt : '');
+    if (!allDocs.length && userPrompt) userDiv.textContent = userPrompt;
+    if (allDocs.length) {
+        allDocs.forEach(p => {
+            const line = document.createElement('div');
+            line.textContent = (FILE_ICONS[p.type] || '📎') + ' ' + p.name;
+            userDiv.appendChild(line);
+        });
+        if (userPrompt) {
+            const promptLine = document.createElement('div');
+            promptLine.textContent = userPrompt;
+            userDiv.appendChild(promptLine);
+        }
     }
+    if (allImages.length) appendImagesToBubble(userDiv, allImages);
     msgs.appendChild(userDiv);
  
     const progressDiv = document.createElement('div');
@@ -11114,7 +11155,7 @@ async function analyzeFile(userPrompt) {
             },
             body: JSON.stringify({
                 file: fileData, mimeType, fileName,
-                ...(extraImages.length ? { extraImages } : {}),
+                ...(extraFiles.length ? { extraFiles } : {}),
                 userPrompt: userPrompt || 'Analyze this file in detail.',
                 sessionId: SESSION_ID,
                 enableWebSearch: needsWebSearch(userPrompt || ''),
@@ -11136,7 +11177,7 @@ async function analyzeFile(userPrompt) {
         pill.textContent = data.agentEmoji + ' ' + data.agentLabel;
         const fnSpan = document.createElement('span');
         fnSpan.className = 'analysis-filename';
-        fnSpan.textContent = extraImages.length ? fileLabel : (data.fileName || fileName);
+        fnSpan.textContent = extraFiles.length ? fileLabel : (data.fileName || fileName);
         fnSpan.title = fnSpan.textContent;
         header.appendChild(pill); header.appendChild(fnSpan);
         card.appendChild(header);
@@ -11167,7 +11208,11 @@ async function analyzeFile(userPrompt) {
         }
  
         msgs.appendChild(card);
-        chatHistory.push({ role: 'user', content: userPrompt || '[Analyzed file: ' + fileLabel + ']' });
+        // Several attachments keep their names in the saved text, so History and the admin view show them.
+        const attachNote = '[Attached: ' + all.map(p => p.name).join(', ') + ']';
+        chatHistory.push({ role: 'user', content: all.length > 1
+            ? (userPrompt ? userPrompt + '\n' : '') + attachNote
+            : (userPrompt || '[Analyzed file: ' + fileLabel + ']') });
         chatHistory.push({ role: 'assistant', content: '[File Analysis — ' + data.agentLabel + ']\n' + data.analysis });
         msgs.scrollTop = msgs.scrollHeight;
         return true;
@@ -11591,7 +11636,7 @@ async function sendMsg() {
   }
 
   // ── ROUTE TO ANIMATE IMAGE (upload + animate trigger) ──
-  if (pendingImageBase64 && IMAGE_ANIMATE_TRIGGERS.test(text)) {
+  if (pendingImageBase64 && !pendingFileIsAnalyzable && IMAGE_ANIMATE_TRIGGERS.test(text)) {
       const userDiv = document.createElement('div');
       userDiv.className = 'msg user';
       userDiv.textContent = text;

@@ -145,13 +145,22 @@
       <div class="msg-row">
         ${(chat.messages || []).map(m => `
           <div class="msg-label ${m.role}">${m.role === 'user' ? 'User' : 'TARS'}</div>
-          <div class="msg-bubble ${m.role}">${escHtml(typeof m.content === 'string' ? m.content : '[media]')}</div>
+          <div class="msg-bubble ${m.role}">${escHtml(typeof m.content === 'string' ? m.content : mediaSummary(m.content))}</div>
         `).join('')}
       </div>
     `;
   }
 
-  function escHtml(str) {
+  // Dec 29, 2026: a message with images shows how many, plus its text, instead of "[media]".
+function mediaSummary(content) {
+  if (!Array.isArray(content)) return '[media]';
+  const n = content.filter(b => b && b.type === 'image').length;
+  const t = content.filter(b => b && b.type === 'text').map(b => b.text).join(' ');
+  const out = (n ? '🖼️ ' + n + ' image' + (n > 1 ? 's' : '') + (t ? ' · ' : '') : '') + t;
+  return out || '[media]';
+}
+
+function escHtml(str) {
     if (typeof str !== 'string') str = String(str);
     return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }

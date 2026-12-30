@@ -10,6 +10,7 @@ import { checkKillSwitch }   from '../lib/killSwitch.js';
 import { rateLimit }         from '../lib/rateLimit.js';
 import { getAuthUser, isAdminRequest } from '../lib/auth.js';
 import { guardRequest, banUser, screenReply, resolveIdentity } from '../lib/contentGuard.js';
+import { withNotice } from '../lib/violationNotice.js';
 import { reportFlag } from '../lib/alerts.js';
 import { FAST_MODEL, FAST_MODEL_OPTIONS } from '../lib/models.js';
 import { termsCheck } from '../lib/legal.js';
@@ -208,7 +209,7 @@ try {
     await reportFlag({ surface: 'prompt-lab', direction: 'input', category: 'jailbreak', severity: 'standard', source: 'jailbreak', action: `refused, ${jb?.action || 'strike'}`, identity: resolveIdentity(req, authUser), excerpt: query });
     return res.status(403).json({
       error: 'security_block',
-      message: 'This request was flagged and your account has been suspended.',
+      message: withNotice('This request was flagged and your account has been suspended.', jb?.notice),
     }); // fixed Oct 2026: was `}),` — a syntax error that broke the whole Prompt Lab function
   }
 

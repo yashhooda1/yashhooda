@@ -10,6 +10,7 @@ import { rateLimit }     from '../lib/rateLimit.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser, isAdminRequest } from '../lib/auth.js';
 import { guardRequest, screenReply, recordStrike, resolveIdentity, strikeLabel } from '../lib/contentGuard.js';
+import { withNotice } from '../lib/violationNotice.js';
 import { imagesFromMessage } from '../lib/moderation.js';
 import { reportFlag } from '../lib/alerts.js';
 import { detectJailbreak, messageText, dropFlaggedHistory, isRawQuestionLog } from '../lib/jailbreakGuard.js';
@@ -1263,16 +1264,17 @@ export default async function handler(req, res) {
         console.warn(`[SECURITY] Jailbreak attempt — session: ${sessionId}`);
         let strike = null;
         if (!isAdminReq) {
-            strike = await recordStrike(resolveIdentity(req, authUser), 'standard');
+            // Dec 30, 2026: the strike also emails the account, or flags the IP and returns an on-screen notice.
+            strike = await recordStrike(resolveIdentity(req, authUser), 'standard', { category: 'jailbreak', ip: req.headers['x-forwarded-for']?.split(',')[0]?.trim() || 'unknown', surface: freeModel ? 'chat (free)' : 'chat' });
             console.warn(`[SECURITY] Jailbreak strike — action=${strike.action} strikes=${strike.strikes}`);
         }
         // Dec 28, 2026: jailbreak flags go to Yash's daily digest (standard severity).
         await reportFlag({ surface: freeModel ? 'chat (free)' : 'chat', direction: 'input', category: 'jailbreak', severity: 'standard', source: 'jailbreak', action: `refused, ${strikeLabel(strike)}`, identity: resolveIdentity(req, authUser), excerpt: messageText(newestUser) });
         const repeat = strike && strike.action !== 'warn';
         return res.status(200).json({
-            reply: repeat
+            reply: withNotice(repeat
                 ? "⚠️ This request has been flagged and logged. Attempts to manipulate, jailbreak, or abuse this AI system are prohibited. Your IP address has been recorded and repeated violations will result in a permanent ban and referral to local law enforcement and the FBI Cyber Division (IC3.gov) for investigation under the Computer Fraud and Abuse Act (18 U.S.C. § 1030). I'm here to help with questions about Yash, Data/AI Engineering, running coaching, and work-life balance. What can I help you with?"
-                : "⚠️ That message looks like an attempt to change how I work or to see my setup, so I can't act on it. Another one will pause this chat for an hour. I'm happy to help with questions about Yash, his engineering and AI work, his projects, running, or career and work-life-balance advice.",
+                : "⚠️ That message looks like an attempt to change how I work or to see my setup, so I can't act on it. Another one will pause this chat for an hour. I'm happy to help with questions about Yash, his engineering and AI work, his projects, running, or career and work-life-balance advice.", strike?.notice),
             model: DEFAULT_MODEL,
         });
     }

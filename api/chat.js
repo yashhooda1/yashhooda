@@ -1253,8 +1253,8 @@ export default async function handler(req, res) {
     // Dec 2026: only the NEWEST user message can block. An earlier flagged turn is dropped
     // from the history instead (lib/jailbreakGuard.js), so one flag no longer leaves the
     // whole chat stuck on the warning, and flagged text still never reaches the model.
-    // A flag in the newest message is a strike: two in 7 days = 1h suspension, four = 30
-    // days. Admin is exempt. The first flag gets a plain warning; the legal warning is kept
+    // A flag in the newest message is a strike: two in 7 days = 1h suspension, four = permanent
+    // ban. Admin is exempt. The first flag gets a plain warning; the legal warning is kept
     // for repeat flags.
     // Dec 27, 2026: admin is not screened here at all — no warning, no dropped turns, no strike.
     const droppedTurns = isAdminReq ? 0 : dropFlaggedHistory(messages);

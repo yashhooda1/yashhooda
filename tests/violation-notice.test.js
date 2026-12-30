@@ -38,6 +38,7 @@ test('the notice names the violation, action, date, terms and consequences', () 
 test('zero-tolerance violations are only named generically', () => {
     assert.equal(categoryLabel('csam'), 'Prohibited content (zero-tolerance category)');
     const n = buildNotice({ category: 'csam', action: 'long_ban' });
+    assert.match(n.text, /Action taken: Access to HoodaAgents permanently banned/);
     assert.doesNotMatch(n.text, /child|minor|csam|sexual/i);
 });
 

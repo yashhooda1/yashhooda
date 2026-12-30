@@ -5681,7 +5681,13 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 sometimes delays or skips runs) and counts only new reports per run,
                 so the two sets of numbers measure different things.
             </p>
- 
+            <p style="font-size:0.8rem;opacity:0.7;margin:0 0 1.25rem">
+                <strong>Runs when I run it.</strong> This pipeline runs locally on my Mac
+                (Redpanda in Docker, plus the Spark job and producer), so these numbers only
+                update when I've actually started it. If I haven't run it in a while, they
+                can be days or weeks out of date.
+            </p>
+
             <div class="pipe-grid" id="pipe-grid"></div>
             <div class="medallion" id="pipe-medallion"></div>
             <div class="pipe-stale" id="pipe-stale"></div>
@@ -5701,6 +5707,8 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
                 against each other. That diff is the last number below. dbt reads the
                 same Silver table as the streaming card, so its observation count
                 matches that card rather than the batch numbers at the top.
+                Like the streaming pipeline, dbt runs on my Mac, so this card only
+                updates when I run it and can be out of date.
             </p>
  
             <div class="pipe-grid" id="dbt-grid"></div>
@@ -5732,7 +5740,7 @@ document.querySelectorAll('.nav-links a').forEach(function (a) {
             <p style="font-size:0.8rem;opacity:0.7;margin:0">
                 Until September 2026 this pipeline ran on my Lenovo IdeaPad 5 Pro. In December I moved it to a
                 MacBook Pro with the M5 Pro chip — same <code>start.sh</code>, same Compose stack, same dbt layer —
-                and it now runs there around the clock.
+                and it runs there whenever I start it.
             </p>
             <div class="metar-shots">
                 <figure onclick="openMetarShot('images/metar/metar-macbook-caffeinate.png')">
@@ -13271,7 +13279,7 @@ loadWeather();
  
     const fmt = (n) => n.toLocaleString();
     const when = (iso) => new Date(iso).toLocaleString(undefined,
-        { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
  
     fetch(SRC)
         .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -15530,7 +15538,7 @@ window.cpUpdateSignal = function (tab) {
     const $ = (id) => document.getElementById(id);
     const fmt = (n) => Number(n).toLocaleString();
     const when = (iso) => new Date(iso).toLocaleString(undefined,
-        { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
  
     fetch(SRC)
         .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -15569,7 +15577,7 @@ window.cpUpdateSignal = function (tab) {
         // window.from/to are naive timestamps from Spark; show the dates only so
         // the browser's time zone can't shift them.
         const day = (s) => new Date(String(s).slice(0, 10) + 'T12:00:00')
-            .toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            .toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
         $('pipe-when').textContent = 'last run ' + when(d.generated_at) +
             (d.window && d.window.from && d.window.to
                 ? ' · data from ' + day(d.window.from) + ' to ' + day(d.window.to)
@@ -15601,10 +15609,10 @@ window.cpUpdateSignal = function (tab) {
         let note = 'Zero duplicate keys across all runs. ';
         if (newestMs && dataAgeH > 3) {
             note += 'No new reports have come in since ' + when(newestMs) +
-                ' — the pipeline runs locally, not continuously.';
+                ' — the pipeline only runs when I start it on my Mac.';
         } else if (ageH > 24) {
             note += 'This snapshot is ' + Math.round(ageH / 24) +
-                ' day(s) old — the pipeline runs locally, not continuously.';
+                ' day(s) old — the pipeline only runs when I start it on my Mac.';
         } else {
             note += 'Full benchmarks, including failure-recovery results, are in the repository.';
         }
@@ -16023,7 +16031,7 @@ window.cpUpdateSignal = function (tab) {
     const $ = (id) => document.getElementById(id);
     const fmt = (n) => Number(n).toLocaleString();
     const when = (iso) => new Date(iso).toLocaleString(undefined,
-        { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
  
     fetch(SRC)
         .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })

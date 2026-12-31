@@ -11778,7 +11778,9 @@ async function sendMsg() {
  
     } else {
       // ── STANDARD PATH for /api/chat (non-search) ──
-      const res = await fetch('/api/chat', {
+      // Dec 31, 2026: a short "slow down" (429/503 + Retry-After) is retried up to twice with
+      // backoff and jitter (js/fetch-backoff.js); falls back to plain fetch if that file didn't load.
+      const res = await (window.fetchWithBackoff || fetch)('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json',
         'Authorization': AUTH_TOKEN && AUTH_TOKEN !== 'admin-session' 
@@ -19692,6 +19694,7 @@ if (buildlogSection) buildlogObserver.observe(buildlogSection);
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" defer></script>
+<script src="/js/fetch-backoff.js" defer></script>
 <script src="/js/ui-shell.js" defer></script>
 <script src="/js/preflight.js" defer></script>
 <script src="/js/docshield.js" defer></script>

@@ -13,6 +13,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import { checkKillSwitch } from '../lib/killSwitch.js';
 import { rateLimit }       from '../lib/rateLimit.js';
+import { acquireSlot }     from '../lib/concurrency.js';
 import { guardRequest, screenReply } from '../lib/contentGuard.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { FAST_MODEL, THINKS_BY_DEFAULT_RE, anthropicWithFallback } from '../lib/models.js';
@@ -154,6 +155,13 @@ export default async function handler(req, res) {
             const lim = await checkWatchLimits(key.hash, plan);
             setLimitHeaders(res, lim);
             if (!lim.ok) return res.status(lim.status).json({ error: lim.error, message: lim.message, retryAfter: lim.retryAfter });
+
+            // Dec 31, 2026: agent lane — at most a few requests running at once per key and for
+            // all API-key traffic, apart from site chat (lib/concurrency.js). Admin isn't counted.
+            if (!isAdmin) {
+                const slot = await acquireSlot('agent', `key:${key.hash}`, res);
+                if (!slot.ok) return res.status(slot.status).json(slot.body);
+            }
 
             // Free accounts share the site's 20/month quota; premium/admin pass straight through.
             if (plan === 'free') {

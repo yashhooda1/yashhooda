@@ -6,7 +6,8 @@
 import { notifyFailure } from './_notify.js';
 import { Index }         from '@upstash/vector';
 import { Redis }         from '@upstash/redis';
-import { rateLimit }     from '../lib/rateLimit.js';
+import { rateLimit, clientIdentity } from '../lib/rateLimit.js';
+import { acquireSlot }   from '../lib/concurrency.js';
 import { checkUsageLimit } from '../lib/usageLimit.js';
 import { getAuthUser, isAdminRequest } from '../lib/auth.js';
 import { guardRequest, screenReply, recordStrike, resolveIdentity, strikeLabel } from '../lib/contentGuard.js';
@@ -1148,6 +1149,12 @@ export default async function handler(req, res) {
             endpoint:       'chat',
         });
         if (!rlAllowed) return;
+
+        // Dec 31, 2026: traffic isolation — a cap on replies running at once per person and for
+        // all site chat, kept apart from the API-key agent lane (lib/concurrency.js). Freed when
+        // the response closes. Admin is never counted.
+        const slot = await acquireSlot('interactive', clientIdentity(req, authUser).key, res);
+        if (!slot.ok) return res.status(slot.status).json(slot.body);
     }
 
     // ── REQUEST SIGNING ───────────────────────────────────────────────────────

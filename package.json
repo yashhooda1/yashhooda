@@ -18,6 +18,7 @@
     "test:jailbreak": "node --test tests/jailbreak-guard.test.js",
     "test:moderation": "node --test tests/moderation.test.js",
     "test:notices": "node --test tests/violation-notice.test.js",
+    "test:ratelimit": "node --test tests/rate-limit.test.js",
     "eval:docshield": "node docshield/eval.js --check",
     "docshield": "node docshield/cli.js",
     "ingest": "node --env-file=.env.local scripts/ingest.mjs"

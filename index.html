@@ -15962,12 +15962,15 @@ window.cpUpdateSignal = function (tab) {
       };
       drawEta(); etaTick = setInterval(drawEta, 1000);
     } else {
-      $("if-eta").textContent = data.status === "last" ? "arrived" : "—";
+      // a flight that ended in the air (paused on Autopilot+) didn't arrive
+      $("if-eta").textContent = data.status === "last" ? (data.landed === false ? "not landed" : "arrived") : "—";
       $("if-countdown").textContent = "";
     }
  
      $("if-track-note").textContent = data.note || (data.mode === "offline"
       ? "Flown offline in solo / Autopilot+ — route logged by hand, no live position."
+      : data.landed === false
+      ? "Ended in the air short of the destination. Infinite Flight holds an Autopilot+ flight for 48 hours, then it expires and drops off here."
       : "");
  
     renderWaypoints(data);

@@ -684,10 +684,22 @@ function metaToEntry(m) {
   };
 }
 
+// A logbook entry for a flight that expired on AutoPilot+. IF entries carry landings and the
+// takeoff time; recorded ones go by their track.
+async function expiredEntry(e, replayId = e.replayId) {
+  if (e.inProgress || e.source === "offline" || e.landings > 0) return false;
+  const dep = Date.parse(e.date);
+  if (!dep || Date.now() - dep < AP_PLUS_MS) return false;
+  const samples = replayId ? await cleanSamples(replayId) : [];
+  const departedMs = e.source === "if" ? dep : takeoffMs(samples) || dep;
+  return apPlusExpired({ landings: e.landings ?? null, airborneEnd: endsAirborne(samples), departedMs });
+}
+
 async function buildLogbook() {
   const metas = await hAllMeta();
   let entries = [];
   let source = "recorded";
+  const expired = new Set();   // flights that expired on AutoPilot+ (see apPlusExpired)
 
   if (IF_KEY && process.env.IF_USERNAME) {
     try {
@@ -696,7 +708,7 @@ async function buildLogbook() {
         const page = await ifGet(`/users/${uid}/flights?page=1`);
         const list = Array.isArray(page) ? page : page?.data || [];
         const [fleet, liveries] = await Promise.all([fleetMap(), liveryMap()]);
-        entries = list
+        const listed = list
           .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))
           .map((f) => ({
             id: f.id,
@@ -716,12 +728,19 @@ async function buildLogbook() {
             inProgress: false,
             source: "if",
           }))
-          .filter((e) => !isNonFlight(e))
-          .slice(0, LOGBOOK_SIZE);
+          .filter((e) => !isNonFlight(e));
+        entries = [];
+        for (const e of listed) {
+          if (entries.length >= LOGBOOK_SIZE) break;
+          if (await expiredEntry(e, e.id)) { expired.add(e.id); continue; }
+          entries.push(e);
+        }
         source = "if";
       }
     } catch { entries = []; source = "recorded"; }
   }
+
+  for (const m of metas) if (expired.has(m.id)) m.matched = true;
 
   // Attach recorded replays to IF logbook entries (by id, else by time overlap).
   const missing = [];
@@ -754,7 +773,7 @@ async function buildLogbook() {
   for (const m of metas) {
     if (m.matched) continue;
     const e = metaToEntry(m);
-    if (!isNonFlight(e)) entries.push(e);
+    if (!isNonFlight(e) && !(await expiredEntry(e))) entries.push(e);
   }
 
   entries.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
@@ -848,6 +867,122 @@ async function finishLast(last) {
   return done;
 }
 
+/* ------------------------------------------------- Autopilot+ expiry */
+// AutoPilot+ keeps a flight going on Infinite Flight's servers, pauses it about 30 minutes
+// before arrival and holds it for 48 hours. One that's never picked back up expires in the app
+// without landing: Dec 29 UA10 KIAH-EDDF stopped at 08:11Z on Dec 30 at FL356, 558 kt and
+// 278 nm out, and the site kept showing it as arrived. The Live API has no "expired" flag:
+// the flight drops off the server and Infinite Flight's logbook lists it with landingCount 0.
+// So a flight counts as expired once it never landed (no landing in the IF logbook, or a
+// recorded track that ends in the air) and 48 hours have passed since takeoff, the earliest
+// AutoPilot+ could have gone on. It's left out on read, not deleted, so a flight that's
+// picked back up comes back with its live reading.
+const AP_PLUS_MS = 48 * 3600 * 1000;
+const AIRBORNE_KT = 60;
+
+// samples are cleaned ([ms, lat, lon, alt, gs, trk]); null when there's nothing to go on
+function endsAirborne(samples) {
+  const end = samples && samples[samples.length - 1];
+  return end && end[4] != null ? end[4] >= AIRBORNE_KT : null;
+}
+function takeoffMs(samples) {
+  const s = (samples || []).find((x) => x[4] != null && x[4] >= AIRBORNE_KT);
+  return s ? s[0] : null;
+}
+// landings from the IF logbook (null when unknown) outrank the track; a track that ends on
+// the ground keeps a 0-landing session (a taxi, a spawn) from counting as an expired flight
+function unlanded(landings, airborneEnd) {
+  if (landings > 0) return false;
+  if (landings === 0) return airborneEnd !== false;
+  return airborneEnd === true;
+}
+function apPlusExpired({ landings = null, airborneEnd = null, departedMs, now = Date.now() }) {
+  return unlanded(landings, airborneEnd) && !!departedMs && now - departedMs >= AP_PLUS_MS;
+}
+
+// Landing count and takeoff time from the IF logbook, remembered for a while.
+async function ifLandings(id) {
+  const none = { landings: null, created: null };
+  if (!IF_KEY || !process.env.IF_USERNAME || !id || id.startsWith("manual-")) return none;
+  const key = `if:landed:${id}`;
+  const hit = await rGet(key);
+  if (hit) return hit;
+  let out = none;
+  try {
+    const uid = await ifUserId();
+    const f = uid ? await ifGet(`/users/${uid}/flights/${id}`) : null;
+    if (f) out = { landings: f.landingCount ?? null, created: f.created || null };
+  } catch { /* not in the logbook yet, or IF is down */ }
+  await rSet(key, out, out.landings > 0 ? 30 * 86400 : 600);
+  return out;
+}
+
+async function cleanSamples(id) {
+  return dropSpikes((await rGet(KEY_REPLAY + id)) || [], sampleLL);
+}
+
+// The card for a flight that ended: did it land, and has it expired on AutoPilot+?
+async function lastStatus(last) {
+  const gs = last.position && last.position.groundSpeedKts;
+  const airborneEnd = gs == null ? null : gs >= AIRBORNE_KT;
+  if (airborneEnd === false) return { unlanded: false, expired: false };
+  const { landings, created } = await ifLandings(last.flightId);
+  const departedMs = Date.parse(created || "") || Date.parse(last.startedAt || "") || null;
+  return {
+    unlanded: unlanded(landings, airborneEnd),
+    expired: apPlusExpired({ landings, airborneEnd, departedMs }),
+  };
+}
+
+// When the last flight expired, show the newest recorded flight that landed instead.
+async function previousLanded(skipId) {
+  const metas = (await hAllMeta())
+    .filter((m) => m.id !== skipId && !m.manual && m.count >= 2 && !isNonFlight(metaToEntry(m)))
+    .sort((a, b) => (Date.parse(b.endedAt) || 0) - (Date.parse(a.endedAt) || 0));
+  for (const m of metas.slice(0, 3)) {
+    const samples = await cleanSamples(m.id);
+    if (samples.length < 2 || endsAirborne(samples) !== false) continue;
+    return lastFromReplay(m, samples);
+  }
+  return null;
+}
+
+async function lastFromReplay(m, samples) {
+  const sum = summarize(samples);
+  const { samples: flown } = resumeTrim(samples);
+  const end = samples[samples.length - 1];
+  const apt = async (icao, pos) => {
+    if (!icao) return null;
+    const a = pos ? { lat: pos[0], lon: pos[1] } : await airportInfo(icao);
+    return { icao, lat: a ? a.lat : null, lon: a ? a.lon : null };
+  };
+  const [origin, destination] = await Promise.all([apt(m.origin, m.originPos), apt(m.destination, m.destinationPos)]);
+  const here = { lat: end[1], lon: end[2] };
+  return {
+    status: "last",
+    mode: "online",
+    server: m.server || null,
+    flightId: m.id,
+    callsign: m.callsign || null,
+    username: process.env.IF_USERNAME || null,
+    aircraft: m.aircraft || null,
+    origin,
+    destination,
+    waypoints: [origin, destination].filter((a) => a && a.lat != null).map((a) => ({ name: a.icao, lat: a.lat, lon: a.lon })),
+    position: { lat: end[1], lon: end[2], altitudeFt: end[3], groundSpeedKts: end[4],
+      verticalSpeedFpm: 0, headingDeg: end[5], trackDeg: end[5] },
+    track: flown.map((s) => [s[1], s[2]]),
+    startedAt: sum.startedAt,
+    durationSec: sum.durationSec,
+    etaSec: null,
+    distanceNm: { flown: sum.distanceNm, total: sum.distanceNm,
+      remaining: destination && destination.lat != null ? Math.round(nm(here, destination)) : null },
+    progressPct: 100,
+    updatedAt: sum.endedAt,
+    endedAt: sum.endedAt,
+  };
+}
+
 // Where a recorded track has holes, say so instead of passing a straight line off as flown.
 // Gaps of PAUSE_MS or more while the aircraft kept moving are estimated stretches. A track
 // that starts in the air (Dec 12 UA1897 KFLL-KIAH: first fix at 16:34Z west of Tampa at
@@ -934,6 +1069,16 @@ async function handleReplay(res, id) {
     return res.status(404).json({ error: "No recorded track for this flight." });
   }
   samples = dropSpikes(samples, sampleLL);   // stored as recorded; cleaned on read
+  if (!airborne && !id.startsWith("manual-") && endsAirborne(samples)) {
+    const dep = takeoffMs(samples);
+    if (dep && Date.now() - dep >= AP_PLUS_MS) {
+      const { landings, created } = await ifLandings(id);
+      if (apPlusExpired({ landings, airborneEnd: true, departedMs: Date.parse(created || "") || dep })) {
+        res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+        return res.status(404).json({ error: "This flight expired on Autopilot+ before landing.", expired: true });
+      }
+    }
+  }
   const sum = summarize(samples);
   const trimmed = resumeTrim(samples);
   if (trimmed.samples[0] && trimmed.samples[0][3] > AIRBORNE_FT) meta = await departureOf(id, meta);
@@ -1106,6 +1251,13 @@ export default async function handler(req, res) {
     // or a manually logged offline flight.
     let [last, manual] = await Promise.all([rGet(KEY_LAST), rGet(KEY_MANUAL)]);
     last = await finishLast(last).catch(() => last);
+    // A flight that ended in the air didn't arrive; once it has expired on AutoPilot+ it
+    // isn't shown at all, and the newest flight that landed takes its place.
+    if (last && last.flightId && last.mode !== "offline") {
+      const st = await lastStatus(last).catch(() => null);
+      if (st && st.expired) last = await previousLanded(last.flightId).catch(() => null);
+      else if (st && st.unlanded) last = { ...last, landed: false };
+    }
     const newest =
       last && manual
         ? new Date(manual.updatedAt) > new Date(last.updatedAt)
@@ -1136,4 +1288,5 @@ export default async function handler(req, res) {
 }
 
 // for tests/if-track.test.js
-export { dropSpikes, stillFlying, isNonFlight, startsAway, resumeTrim, summarize, estimatedParts };
+export { dropSpikes, stillFlying, isNonFlight, startsAway, resumeTrim, summarize, estimatedParts,
+  endsAirborne, takeoffMs, unlanded, apPlusExpired };

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropSpikes, stillFlying, isNonFlight, startsAway, resumeTrim, summarize, estimatedParts } from "../api/infinite-flight.js";
+import { dropSpikes, stillFlying, isNonFlight, startsAway, resumeTrim, summarize, estimatedParts,
+  endsAirborne, takeoffMs, unlanded, apPlusExpired } from "../api/infinite-flight.js";
 
 const ll = (s) => ({ lat: s[1], lon: s[2], ms: s[0] });
 
@@ -149,4 +150,33 @@ test("estimatedParts leaves a track that starts on the ground, and pauses, alone
   assert.deepEqual(estimatedParts(ground, [], KFLL_META).estimated, []);
   const { samples, pauses } = resumeTrim(UA1079);
   assert.deepEqual(estimatedParts(samples, pauses, {}).estimated, []);
+});
+
+// Dec 29 UA10 KIAH-EDDF: paused by AutoPilot+ at FL356, 558 kt, 278 nm out, then expired.
+const H = 3600 * 1000;
+const ua10 = [[0, 29.99, -95.34, 115, 0, 130], [60000, 30.0, -95.3, 900, 150, 60], [8 * H, 52.37, 2.16, 35600, 558, 112]];
+const landed = [[0, 41.97, -87.9, 650, 0, 180], [60000, 41.9, -87.95, 1000, 160, 200], [2 * H, 29.98, -95.34, 97, 0, 90]];
+
+test("a track that ends at cruise didn't land; one that ends parked did", () => {
+  assert.equal(endsAirborne(ua10), true);
+  assert.equal(endsAirborne(landed), false);
+  assert.equal(endsAirborne([]), null);
+  assert.equal(takeoffMs(ua10), 60000);
+});
+
+test("the IF logbook's landing count outranks the track", () => {
+  assert.equal(unlanded(1, true), false);
+  assert.equal(unlanded(0, null), true);
+  assert.equal(unlanded(0, false), false);   // a 0-landing session that ended on the ground
+  assert.equal(unlanded(null, true), true);
+  assert.equal(unlanded(null, null), false);
+});
+
+test("an unlanded flight expires 48 hours after takeoff, a landed one never does", () => {
+  const dep = Date.parse("2026-12-30T00:25:16Z");
+  assert.equal(apPlusExpired({ landings: 0, airborneEnd: true, departedMs: dep, now: dep + 47 * H }), false);
+  assert.equal(apPlusExpired({ landings: 0, airborneEnd: true, departedMs: dep, now: dep + 48 * H }), true);
+  assert.equal(apPlusExpired({ landings: 1, airborneEnd: true, departedMs: dep, now: dep + 100 * H }), false);
+  assert.equal(apPlusExpired({ landings: null, airborneEnd: false, departedMs: dep, now: dep + 100 * H }), false);
+  assert.equal(apPlusExpired({ landings: 0, airborneEnd: true, departedMs: null, now: dep + 100 * H }), false);
 });

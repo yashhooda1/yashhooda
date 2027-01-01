@@ -13,7 +13,7 @@
       title: 'New York City for New Year’s',
       date: 'Dec 30, 2026 – Jan 1, 2027',
       icon: '🎆',
-      blurb: 'Flew to New York to ring in 2027 at the NYRR Midnight Run: a hilly 4 miles through Central Park at midnight, about 31°F at the start, and 39th overall out of 4,040. Plus Times Square by day and by night, the subway, and a spot in NYRR’s New Year’s Instagram story.',
+      blurb: 'Flew to New York to ring in 2027 at the NYRR Midnight Run: a hilly 4 miles through Central Park at midnight, about 31°F at the start, and 39th overall out of 4,040. Plus Times Square by day and by night, the subway, a spot in NYRR’s New Year’s Instagram story, and a last look at the skyline, the Statue of Liberty and Central Park after takeoff from Newark on the way home.',
       folder: 'images/travel/nyc-nye-2026',
       race: {
         name: 'NYRR Midnight Run (4 mi, Central Park)',
@@ -43,6 +43,13 @@
         { file: 'nye11', caption: 'Happy New Year billboards in Times Square' },
         { file: 'nye12', caption: 'Midtown crowds under the skyscrapers' },
         { file: 'nye13', caption: 'One more Times Square selfie' },
+        { file: 'nye14', caption: 'Climbing out of Newark, Manhattan on the horizon' },
+        { file: 'nye15', caption: 'Statue of Liberty in the harbor after takeoff' },
+        { file: 'nye16', caption: 'Lower Manhattan across the Hudson' },
+        { file: 'nye17', caption: 'The Manhattan skyline from the climb out of EWR' },
+        { file: 'nye18', caption: 'Manhattan beyond the wing' },
+        { file: 'nye19', caption: 'Golden hour over New Jersey and the city' },
+        { file: 'nye20', caption: 'One last look at Manhattan on the way home' },
       ],
     },
     {
